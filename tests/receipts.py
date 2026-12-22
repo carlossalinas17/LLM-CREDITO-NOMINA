@@ -6,8 +6,11 @@ thing at a time with `dataclasses.replace`.
 
 from datetime import date
 
+from app.core.document import DocumentText
 from app.core.money import Money
 from app.core.receipt import ExtractedField, FieldName, LineKind, PayrollLine, PayrollType, Receipt
+from app.core.review import Finding
+from app.core.validation.rule import RuleContext, ValidationRule
 
 SOURCE_TEXT = """\
 MANUFACTURAS ZYLTHERÁ
@@ -68,3 +71,7 @@ CLEAN_RECEIPT = Receipt(
         _line(LineKind.OTHER_PAYMENT, "VIÁTICOS", "400.00", 40_000),
     ),
 )
+
+
+def findings_of(rule: ValidationRule, receipt: Receipt, source: str = SOURCE_TEXT) -> list[Finding]:
+    return list(rule.check(RuleContext(receipt, DocumentText(source))))

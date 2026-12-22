@@ -71,22 +71,22 @@ Extra edges: S4a -> S6a; S3b -> S5b; S5a -> S5b; S5b -> S8a
 - [x] 3a.2 GREEN `app/core/document.py`, `app/core/receipt.py` (`ExtractedField`, `PayrollLine`, `Receipt`, `RawExtraction`, `ExtractionMeta`, `ReferenceReceipt`, `ReferenceUnreadable`, `REQUIRED_FIELDS`), `app/core/review.py`.
 - [x] 3a.3 RED `tests/unit/core/validation/test_evidence_rule.py`: RV "Evidence check" (Evidence found, Evidence missing or not in the text), value outside the fragment, NFC and whitespace; RE "Fixed extraction schema" (Missing required field, No other payments).
 - [x] 3a.4 GREEN `app/core/validation/rule.py` (`ValidationRule`, `RuleContext`), `app/core/validation/evidence_rule.py`.
-- [ ] 3a.5 RED `tests/unit/core/validation/test_identifier_rules.py`: RV "RFC validation" (Wrong check digit), RV "CURP format validation" (Month outside the pattern): review, never rejection.
-- [ ] 3a.6 GREEN `app/core/validation/identifier_rules.py`.
-- [ ] 3a.7 REFACTOR; GATE; SHIP `feat(core): add receipt entities, findings and evidence rules`.
+- [x] 3a.5 RED `tests/unit/core/validation/test_identifier_rules.py`: RV "RFC validation" (Wrong check digit), RV "CURP format validation" (Month outside the pattern): review, never rejection.
+- [x] 3a.6 GREEN `app/core/validation/identifier_rules.py`.
+- [x] 3a.7 REFACTOR; GATE; SHIP `feat(core): add receipt entities, findings and evidence rules`.
 
 ### S3b: Arithmetic, period, extraordinary (~220) | needs S3a | feat/s3b-arithmetic-rules
 
-- [ ] 3b.1 RED `tests/unit/core/validation/test_net_pay_rule.py`: RV "Net pay arithmetic" (Totals agree, One cent off); no income total; a printed but unparsed total is skipped.
-- [ ] 3b.2 GREEN `app/core/validation/net_pay_rule.py`.
-- [ ] 3b.3 RED `tests/unit/core/validation/test_line_totals_rule.py`: RV "Line sums match totals" (Deduction lines agree, Omitted loan line; its capacity half is in 4c.3).
-- [ ] 3b.4 GREEN `app/core/validation/line_totals_rule.py`.
-- [ ] 3b.5 RED `tests/unit/core/validation/test_period_rule.py`: RV "Coherent period" (Valid period, Reversed period); impossible calendar date.
-- [ ] 3b.6 GREEN `app/core/validation/period_rule.py`.
-- [ ] 3b.7 RED `tests/unit/core/validation/test_default_rules.py`: RV "Review outcome" (Clean ordinary receipt, Extraordinary receipt); spec tension: an absent total deductions counts as zero in the arithmetic and still goes to review as a missing required field.
-- [ ] 3b.8 GREEN `app/core/validation/extraordinary_rule.py`, `app/core/validation/__init__.py` (`default_rules()`).
-- [ ] 3b.9 Close the tension: add one sentence stating both behaviours to `openspec/changes/m1-extraction-validation/specs/receipt-validation/spec.md`.
-- [ ] 3b.10 REFACTOR; GATE; SHIP `feat(core): add arithmetic, period and extraordinary payroll rules`.
+- [x] 3b.1 RED `tests/unit/core/validation/test_net_pay_rule.py`: RV "Net pay arithmetic" (Totals agree, One cent off); no income total; a printed but unparsed total is skipped.
+- [x] 3b.2 GREEN `app/core/validation/net_pay_rule.py`.
+- [x] 3b.3 RED `tests/unit/core/validation/test_line_totals_rule.py`: RV "Line sums match totals" (Deduction lines agree, Omitted loan line; its capacity half is in 4c.3).
+- [x] 3b.4 GREEN `app/core/validation/line_totals_rule.py`.
+- [x] 3b.5 RED `tests/unit/core/validation/test_period_rule.py`: RV "Coherent period" (Valid period, Reversed period); impossible calendar date.
+- [x] 3b.6 GREEN `app/core/validation/period_rule.py`.
+- [x] 3b.7 RED `tests/unit/core/validation/test_default_rules.py`: RV "Review outcome" (Clean ordinary receipt, Extraordinary receipt); spec tension: an absent total deductions counts as zero in the arithmetic and still goes to review as a missing required field.
+- [x] 3b.8 GREEN `app/core/validation/extraordinary_rule.py`, `app/core/validation/__init__.py` (`default_rules()`).
+- [x] 3b.9 Close the tension: add one sentence stating both behaviours to `openspec/changes/m1-extraction-validation/specs/receipt-validation/spec.md`.
+- [x] 3b.10 REFACTOR; GATE; SHIP `feat(core): add arithmetic, period and extraordinary payroll rules`.
 
 ### S4a: Capacity and ports (~270) | needs S3a | parallel with S3b, S4b | feat/s4a-capacity-ports
 
