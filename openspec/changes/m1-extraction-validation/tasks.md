@@ -99,9 +99,9 @@ Extra edges: S4a -> S6a; S3b -> S5b; S5a -> S5b; S5b -> S8a
 
 ### S4b: Normalization (~200) | needs S3a | feat/s4b-normalization
 
-- [ ] 4b.1 RED `tests/unit/core/test_normalization.py`: RE "Values as printed, with evidence" (Amount as printed); unparseable text gives no value plus a finding (RV "Amounts in integer cents": Ambiguous amount); dates; empty line parts are missing; "Extraordinaria" never reads as ordinary.
-- [ ] 4b.2 GREEN `app/core/normalization.py`.
-- [ ] 4b.3 REFACTOR; GATE; SHIP `feat(core): normalize printed values`.
+- [x] 4b.1 RED `tests/unit/core/test_normalization.py`: RE "Values as printed, with evidence" (Amount as printed); unparseable text gives no value plus a finding (RV "Amounts in integer cents": Ambiguous amount); dates; empty line parts are missing; "Extraordinaria" never reads as ordinary.
+- [x] 4b.2 GREEN `app/core/normalization.py`.
+- [x] 4b.3 REFACTOR; GATE; SHIP `feat(core): normalize printed values`.
 
 ### S4c: Use case (~290) | needs S3b, S4a, S4b | feat/s4c-use-case
 
