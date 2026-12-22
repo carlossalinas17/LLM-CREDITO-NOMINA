@@ -105,12 +105,12 @@ Extra edges: S4a -> S6a; S3b -> S5b; S5a -> S5b; S5b -> S8a
 
 ### S4c: Use case (~290) | needs S3b, S4a, S4b | feat/s4c-use-case
 
-- [ ] 4c.1 Create `tests/fakes.py`: reader, audit log, and an extractor that fails the test if called after a `ReadFailure`.
-- [ ] 4c.2 RED `tests/unit/core/test_analyze_receipt.py`: DR "Documents that cannot be read" (No text layer, Damaged file: extractor not called); RE "Values as printed, with evidence" (Response outside the schema); RV "XML comparison" (unreadable XML goes to review).
-- [ ] 4c.3 RED same file: clean receipt accepted with capacity; RV "Line sums match totals" (Omitted loan line: capacity withheld); RE "Fixed extraction schema" (Missing required field).
-- [ ] 4c.4 RED `tests/unit/test_log_redaction.py`: RE "No personal data in logs" (Processing fails): canary name, RFC, CURP, amount and source text are absent.
-- [ ] 4c.5 GREEN `app/core/analyze_receipt.py`, `app/infrastructure/__init__.py`, `app/infrastructure/in_memory_audit_log.py`.
-- [ ] 4c.6 REFACTOR; GATE; SHIP `feat(core): add receipt analysis use case`.
+- [x] 4c.1 Create `tests/fakes.py`: reader, audit log, and an extractor that fails the test if called after a `ReadFailure`.
+- [x] 4c.2 RED `tests/unit/core/test_analyze_receipt.py`: DR "Documents that cannot be read" (No text layer, Damaged file: extractor not called); RE "Values as printed, with evidence" (Response outside the schema); RV "XML comparison" (unreadable XML goes to review).
+- [x] 4c.3 RED same file: clean receipt accepted with capacity; RV "Line sums match totals" (Omitted loan line: capacity withheld); RE "Fixed extraction schema" (Missing required field).
+- [x] 4c.4 RED `tests/unit/test_log_redaction.py`: RE "No personal data in logs" (Processing fails): canary name, RFC, CURP, amount and source text are absent.
+- [x] 4c.5 GREEN `app/core/analyze_receipt.py`, `app/infrastructure/__init__.py`, `app/infrastructure/in_memory_audit_log.py`.
+- [x] 4c.6 REFACTOR; GATE; SHIP `feat(core): add receipt analysis use case`.
 
 ## Phase 3: Synthetic corpus
 

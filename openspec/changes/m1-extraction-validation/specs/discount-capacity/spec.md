@@ -74,7 +74,7 @@ A test cap is needed here because 4000 basis points of a whole number of cents n
 
 **Slice**: S4
 
-Capacity MUST be withheld when any required field is in review or the payroll type is extraordinary. A withheld result MUST carry its reasons and no amount, so it cannot be confused with a capacity of zero.
+Capacity MUST be withheld when any required field is in review or the payroll type is extraordinary. A withheld result MUST carry its reasons and no amount, so it cannot be confused with a capacity of zero. An optional field or line that is printed and in review, for example because its value could not be parsed, MUST also withhold the capacity; only an absent optional field is neutral.
 
 #### Scenario: Required field in review
 

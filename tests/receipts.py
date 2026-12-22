@@ -1,14 +1,26 @@
-"""A clean synthetic receipt and its source text, shared by the rule tests.
+"""A clean synthetic receipt, its source text and its raw extraction, shared by the tests.
 
 The identities are invented and carry an impossible birth date. Tests change one
 thing at a time with `dataclasses.replace`.
 """
 
+from dataclasses import replace
 from datetime import date
 
 from app.core.document import DocumentText
 from app.core.money import Money
-from app.core.receipt import ExtractedField, FieldName, LineKind, PayrollLine, PayrollType, Receipt
+from app.core.receipt import (
+    ExtractedField,
+    ExtractionMeta,
+    FieldName,
+    LineKind,
+    PayrollLine,
+    PayrollType,
+    RawExtraction,
+    RawField,
+    RawLine,
+    Receipt,
+)
 from app.core.review import Finding
 from app.core.validation.rule import RuleContext, ValidationRule
 
@@ -71,6 +83,21 @@ CLEAN_RECEIPT = Receipt(
         _line(LineKind.OTHER_PAYMENT, "VIÁTICOS", "400.00", 40_000),
     ),
 )
+
+
+CLEAN_EXTRACTION = RawExtraction(
+    header={field.name: RawField(field.raw, field.evidence) for field in CLEAN_RECEIPT.header},
+    lines=tuple(
+        RawLine(line.kind, line.sat_code, line.concept, line.printed_amount, line.evidence)
+        for line in CLEAN_RECEIPT.lines
+    ),
+    meta=ExtractionMeta("model", "v1", input_tokens=900, output_tokens=300, latency_ms=1_200),
+)
+
+
+def printing(field: FieldName, printed: str | None) -> RawExtraction:
+    header = {**CLEAN_EXTRACTION.header, field: RawField(printed, evidence=printed)}
+    return replace(CLEAN_EXTRACTION, header=header)
 
 
 def findings_of(rule: ValidationRule, receipt: Receipt, source: str = SOURCE_TEXT) -> list[Finding]:
