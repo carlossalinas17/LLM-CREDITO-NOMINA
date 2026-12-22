@@ -1,0 +1,71 @@
+# SDD configuration. AGENTS.md is the source of truth for goal, architecture,
+# hard rules and milestones; this file only adds what the SDD phases need.
+schema: spec-driven
+
+context: |
+  Project: payroll-loan pre-analysis demo. "The LLM reads, the rules decide."
+  State: greenfield on 2026-12-22; no source code, manifest or tests yet.
+  Planned stack: Python 3.12, FastAPI, Pydantic, pytest, ruff, mypy.
+  Planned cloud: Lambda, S3, Textract, Bedrock, FAISS on S3, DynamoDB.
+  Architecture: hexagonal; the domain imports no framework, SDK or cloud.
+  Layout (planned): app/{core,infrastructure,api}, eval/, data/synthetic/, tests/, infra/.
+  Source of truth: AGENTS.md. Presentable by 2027-01-02.
+
+artifact_store: hybrid
+delivery_strategy: ask-on-risk
+
+# User preference. It takes effect once a verified test runner exists;
+# until then the apply and verify phases have no runner to use.
+strict_tdd: true
+
+testing:
+  detected: "2026-12-22"
+  runner_available: false
+  workspace_test_command: ""   # none exists yet
+  projects: []                 # no project manifest found
+  layers:
+    unit: { available: false, planned: pytest }
+    integration: { available: false, planned: "" }
+    e2e: { available: false, planned: "" }
+  coverage: { available: false, planned: "" }
+  quality:
+    linter: { available: false, planned: ruff }
+    type_checker: { available: false, planned: mypy }
+    formatter: { available: false, planned: "" }
+
+rules:
+  proposal:
+    - Name the AGENTS.md milestone the change serves and its due date
+    - State what is cut if time runs out
+    - Include a rollback plan for risky changes
+  specs:
+    - Use Given/When/Then for scenarios
+    - Use RFC 2119 keywords (MUST, SHALL, SHOULD, MAY)
+    - Cover the missing-evidence and "not in the policy" paths where they apply
+  design:
+    - Keep the domain free of framework, SDK and cloud imports; use Protocol ports
+    - Keep validation, arithmetic and the business rule in deterministic code
+    - Document architecture decisions with rationale
+  tasks:
+    - Group by phase, use hierarchical numbering
+    - Keep tasks completable in one session
+    - In the first change, set up the test runner before any domain task
+    - Forecast the 400-line review budget
+  apply:
+    guidelines:
+      - Write tests first for validation, arithmetic and the business rule
+      - Use synthetic data only; never log personal data, even synthetic
+      - Represent money in integer cents; round once, half away from zero
+      - Ask before creating billable AWS resources or calling Bedrock or Textract
+    tdd: true
+    test_command: ""   # fill in after the command has been run successfully
+  verify:
+    test_command: ""
+    build_command: ""
+    coverage_threshold: 0
+    guidelines:
+      - Report a check as passing only after running it and reading its output
+      - Re-run the results table when a prompt or model changes
+  archive:
+    - Warn before merging destructive deltas
+    - Update AGENTS.md when the change altered a decision recorded there
