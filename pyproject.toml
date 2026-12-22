@@ -24,8 +24,7 @@ target-version = "py312"
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 
 [tool.ruff.format]
-# Code blocks in the documentation are illustrative; only real code is formatted.
-exclude = ["*.md"]
+exclude = ["*.md"]  # code blocks in the documentation are illustrative
 
 [tool.mypy]
 strict = true
@@ -40,8 +39,7 @@ addopts = [
     "--import-mode=importlib",
     "--strict-config",
     "--strict-markers",
-    "-m",
-    "not live and not ocr",
+    "-m", "not live and not ocr",
     "--cov=app/core",
     "--cov-branch",
     "--cov-report=term-missing",
@@ -51,3 +49,6 @@ markers = [
     "live: calls a real, billable service; deselected by default",
     "ocr: needs the local OCR group; deselected by default",
 ]
+
+[tool.coverage.report]
+precision = 2  # without it, 89.5% rounds to 90 and passes the gate
