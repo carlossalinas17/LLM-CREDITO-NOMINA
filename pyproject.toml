@@ -5,6 +5,7 @@ description = "Pre-analysis of a payroll-loan application: the LLM reads, the ru
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "defusedxml>=0.7.1",
+    "pydantic>=2.14.4",
     "pypdfium2>=5.16.0",
 ]
 

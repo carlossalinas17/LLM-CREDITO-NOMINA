@@ -153,13 +153,13 @@ Extra edges: S4a -> S6a; S3b -> S5b; S5a -> S5b; S5b -> S8a
 
 ### S7a: Schema, prompt, record/replay, no AWS (~300) | needs S4c | feat/s7a-schema-replay
 
-- [ ] 7a.1 RED `tests/unit/infrastructure/test_extraction_schema.py`: RE "Fixed extraction schema" (exact fields, 11 unions, 0 optional, no additional properties); document text sits inside document tags.
-- [ ] 7a.2 RED same file: RE "Values as printed, with evidence" (Amount as printed; Response outside the schema: malformed or extra field is rejected without message text).
-- [ ] 7a.3 GREEN `app/infrastructure/extraction_schema.py` (Pydantic models, JSON schema, prompt, `PROMPT_VERSION`, `prompt_sha256`); add pydantic.
-- [ ] 7a.4 RED `tests/unit/infrastructure/test_replay_extractor.py`: RE "Recording validity" (Prompt changed: fails, never a real call); keyed by text hash, prompt version and profile id; keeps response, tokens, latency and date; a rejection round-trips.
-- [ ] 7a.5 GREEN `app/infrastructure/replay_extractor.py` (store, recording decorator, replay).
-- [ ] 7a.6 RED then GREEN `tests/contract/test_field_extractor_contract.py` (fake, replay): RE "Interchangeable model providers" (Replay without credentials); evidence per value, string amounts, full meta, no values on rejection.
-- [ ] 7a.7 REFACTOR; GATE; SHIP `feat(extraction): add schema, prompt and record/replay`.
+- [x] 7a.1 RED `tests/unit/infrastructure/test_extraction_schema.py`: RE "Fixed extraction schema" (exact fields, 11 unions, 0 optional, no additional properties); document text sits inside document tags.
+- [x] 7a.2 RED same file: RE "Values as printed, with evidence" (Amount as printed; Response outside the schema: malformed or extra field is rejected without message text).
+- [x] 7a.3 GREEN `app/infrastructure/extraction_schema.py` (Pydantic models, JSON schema, prompt, `PROMPT_VERSION`, `prompt_sha256`); add pydantic.
+- [x] 7a.4 RED `tests/unit/infrastructure/test_replay_extractor.py`: RE "Recording validity" (Prompt changed: fails, never a real call); keyed by text hash, prompt version and profile id; keeps response, tokens, latency and date; a rejection round-trips.
+- [x] 7a.5 GREEN `app/infrastructure/replay_extractor.py` (store, recording decorator, replay).
+- [x] 7a.6 RED then GREEN `tests/contract/test_field_extractor_contract.py` (fake, replay): RE "Interchangeable model providers" (Replay without credentials); evidence per value, string amounts, full meta, no values on rejection.
+- [x] 7a.7 REFACTOR; GATE; SHIP `feat(extraction): add schema, prompt and record/replay`.
 
 ### S7b: Bedrock adapter, guard, recorded run (~290) | needs S6b, S7a | feat/s7b-bedrock
 
