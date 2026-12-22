@@ -56,12 +56,12 @@ Extra edges: S4a -> S6a; S3b -> S5b; S5a -> S5b; S5b -> S8a
 
 ### S2: Money and identifiers (~320) | needs S1 | feat/s2-money-identifiers
 
-- [ ] 2.1 Open item: find an authoritative source for the RFC mod 11 character table and compute the test vectors by hand.
-- [ ] 2.2 RED `tests/unit/core/test_money.py`: RV "Amounts in integer cents" (Printed amount, Ambiguous amount); three decimals and signs rejected; `times_basis_points` rounds half away from zero, negative ties included.
-- [ ] 2.3 GREEN `app/core/money.py`: `Money(cents)`, exact `from_text`, integer `times_basis_points`; no floats.
-- [ ] 2.4 RED `tests/unit/core/test_identifiers.py`: RV "RFC validation" (Impossible date, Wrong check digit), RV "CURP format validation" (Impossible date, Month outside the pattern).
-- [ ] 2.5 GREEN `app/core/identifiers.py`: RFC pattern and mod 11 with the source cited; CURP pattern only.
-- [ ] 2.6 REFACTOR; GATE; SHIP `feat(core): add money parsing and identifier validation`.
+- [x] 2.1 Open item: find an authoritative source for the RFC mod 11 character table and compute the test vectors by hand.
+- [x] 2.2 RED `tests/unit/core/test_money.py`: RV "Amounts in integer cents" (Printed amount, Ambiguous amount); three decimals and signs rejected; `times_basis_points` rounds half away from zero, negative ties included.
+- [x] 2.3 GREEN `app/core/money.py`: `Money(cents)`, exact `from_text`, integer `times_basis_points`; no floats.
+- [x] 2.4 RED `tests/unit/core/test_identifiers.py`: RV "RFC validation" (Impossible date, Wrong check digit), RV "CURP format validation" (Impossible date, Month outside the pattern).
+- [x] 2.5 GREEN `app/core/identifiers.py`: RFC pattern and mod 11 with the source cited; CURP pattern only.
+- [x] 2.6 REFACTOR; GATE; SHIP `feat(core): add money parsing and identifier validation`.
 
 ### S3a: Entities, findings, first rules (~330) | needs S2 | parallel with S5a | feat/s3a-entities-evidence
 
