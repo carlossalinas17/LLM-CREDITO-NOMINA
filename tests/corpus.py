@@ -13,7 +13,13 @@ from reportlab.pdfgen.canvas import Canvas
 
 from app.core.receipt import FieldName, LineKind, RawExtraction, RawField, RawLine
 from eval.corpus.identities import synthetic_employee, synthetic_employer
-from eval.corpus.records import TRAVEL_EXPENSES, PayrollEntry, SyntheticReceipt
+from eval.corpus.records import (
+    TRAVEL_EXPENSES,
+    PayrollEntry,
+    PrintedReceipt,
+    SyntheticReceipt,
+    as_printed,
+)
 from tests.receipts import CLEAN_EXTRACTION
 
 
@@ -35,6 +41,7 @@ def receipt_from_seed(seed: int) -> SyntheticReceipt:
 
 
 RECEIPT = receipt_from_seed(1)
+PRINTED = as_printed(RECEIPT)
 
 
 def pdf_with_pages(*pages: str, password: str | None = None) -> bytes:
@@ -49,7 +56,7 @@ def pdf_with_pages(*pages: str, password: str | None = None) -> bytes:
     return buffer.getvalue()
 
 
-def extraction_of(receipt: SyntheticReceipt) -> RawExtraction:
+def extraction_of(receipt: PrintedReceipt) -> RawExtraction:
     """Every value as layout A prints it. The evidence of a line is its whole row."""
     printed = {
         FieldName.EMPLOYEE_NAME: receipt.employee.name,
@@ -71,7 +78,7 @@ def extraction_of(receipt: SyntheticReceipt) -> RawExtraction:
     )
 
 
-def _lines(receipt: SyntheticReceipt) -> Iterator[RawLine]:
+def _lines(receipt: PrintedReceipt) -> Iterator[RawLine]:
     for kind, entries in (
         (LineKind.EARNING, receipt.earnings),
         (LineKind.DEDUCTION, receipt.deductions),

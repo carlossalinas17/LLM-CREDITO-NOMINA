@@ -11,7 +11,7 @@ from datetime import date
 from reportlab.lib.pagesizes import LETTER
 from reportlab.pdfgen.canvas import Canvas
 
-from eval.corpus.records import PayrollEntry, SyntheticReceipt
+from eval.corpus.records import PayrollEntry, PrintedReceipt
 
 _NOTICE = "DOCUMENTO SINTÉTICO, SIN VALIDEZ FISCAL"
 _PAYROLL_TYPES = {"O": "ORDINARIA", "E": "EXTRAORDINARIA"}
@@ -37,7 +37,7 @@ class _Page:
         self._y -= _ROW_HEIGHT
 
 
-def render_layout_a(receipt: SyntheticReceipt) -> bytes:
+def render_layout_a(receipt: PrintedReceipt) -> bytes:
     """Render one page. The same receipt always gives the same bytes."""
     buffer = io.BytesIO()
     canvas = Canvas(buffer, pagesize=LETTER, invariant=1)  # no timestamp, no random id
