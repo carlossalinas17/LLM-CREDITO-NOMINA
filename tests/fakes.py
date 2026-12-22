@@ -3,6 +3,8 @@
 The audit log needs no fake: the in-memory adapter already keeps what it was given.
 """
 
+from typing import Any
+
 import pytest
 
 from app.core.document import DocumentText
@@ -29,3 +31,34 @@ class FakeExtractor:
             # Not an Exception, so the code under test cannot catch it by accident.
             pytest.fail("the extractor was called")
         return self._result
+
+
+class StubConverseClient:
+    """Stands in for the Bedrock client: answers every request alike and keeps them all.
+
+    The response has the documented shape. It has not been compared with a real one yet.
+    """
+
+    def __init__(
+        self,
+        *blocks: dict[str, Any],
+        stop_reason: str = "end_turn",
+        input_tokens: int = 900,
+        output_tokens: int = 300,
+        latency_ms: int = 1_200,
+    ) -> None:
+        self.requests: list[dict[str, Any]] = []
+        self._response = {
+            "output": {"message": {"role": "assistant", "content": list(blocks)}},
+            "stopReason": stop_reason,
+            "usage": {
+                "inputTokens": input_tokens,
+                "outputTokens": output_tokens,
+                "totalTokens": input_tokens + output_tokens,
+            },
+            "metrics": {"latencyMs": latency_ms},
+        }
+
+    def converse(self, **request: Any) -> dict[str, Any]:
+        self.requests.append(request)
+        return self._response

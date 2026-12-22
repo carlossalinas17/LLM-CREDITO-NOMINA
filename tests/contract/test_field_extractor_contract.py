@@ -3,6 +3,7 @@
 Each entry builds an extractor whose provider answers with the given result.
 """
 
+import json
 import socket
 from collections.abc import Callable
 from dataclasses import replace
@@ -16,6 +17,7 @@ from app.core.ports import ExtractionRejected, FieldExtractor, RejectionCode
 from app.core.receipt import ExtractionMeta, RawExtraction
 from app.core.review import ReviewReason
 from app.core.validation import default_rules
+from app.infrastructure.bedrock_extractor import BedrockExtractor
 from app.infrastructure.extraction_schema import PROMPT_VERSION
 from app.infrastructure.in_memory_audit_log import InMemoryAuditLog
 from app.infrastructure.replay_extractor import (
@@ -23,15 +25,16 @@ from app.infrastructure.replay_extractor import (
     RecordingStore,
     ReplayExtractor,
 )
-from app.settings import CAPACITY_POLICY
-from tests.fakes import FakeExtractor, FakeReader
-from tests.receipts import CLEAN_EXTRACTION, CLEAN_RECEIPT, SOURCE_TEXT
+from app.infrastructure.spend_guard import SpendGuard
+from app.settings import BUDGET_MICRO_USD, CAPACITY_POLICY, EXTRACTION_MODEL_ID, MODEL_PRICES
+from tests.fakes import FakeExtractor, FakeReader, StubConverseClient
+from tests.receipts import CLEAN_EXTRACTION, CLEAN_RECEIPT, SOURCE_TEXT, response_of
 
 type Result = RawExtraction | ExtractionRejected
 type Build = Callable[[Result], FieldExtractor]
 
 DOCUMENT = DocumentText(SOURCE_TEXT)
-META = replace(CLEAN_EXTRACTION.meta, prompt_version=PROMPT_VERSION)
+META = replace(CLEAN_EXTRACTION.meta, model_id=EXTRACTION_MODEL_ID, prompt_version=PROMPT_VERSION)
 ACCEPTED = replace(CLEAN_EXTRACTION, meta=META)
 REJECTED = ExtractionRejected(RejectionCode.MALFORMED, META)
 
@@ -46,7 +49,22 @@ def replayed(result: Result, directory: Path) -> FieldExtractor:
     return ReplayExtractor(RecordingStore(path), META.model_id)
 
 
-EXTRACTORS = [pytest.param(fake, id="fake"), pytest.param(replayed, id="replay")]
+def bedrock(result: Result, directory: Path) -> FieldExtractor:
+    """The real adapter with a stub client, whose text is a valid response or not JSON."""
+    text = "not JSON"
+    if isinstance(result, RawExtraction):
+        text = json.dumps(response_of(result))
+    ledger = directory / "spend-ledger.json"
+    guard = SpendGuard(ledger, MODEL_PRICES, BUDGET_MICRO_USD, budget_alert="demo-alert")
+    client = StubConverseClient({"text": text})
+    return BedrockExtractor(client, guard, META.model_id, 16_000, 2_000)
+
+
+EXTRACTORS = [
+    pytest.param(fake, id="fake"),
+    pytest.param(replayed, id="replay"),
+    pytest.param(bedrock, id="bedrock"),
+]
 
 
 @pytest.fixture(params=EXTRACTORS)

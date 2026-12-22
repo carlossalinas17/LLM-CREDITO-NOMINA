@@ -6,6 +6,7 @@ thing at a time with `dataclasses.replace`.
 
 from dataclasses import replace
 from datetime import date
+from typing import Any
 
 from app.core.document import DocumentText
 from app.core.money import Money
@@ -114,6 +115,20 @@ CLEAN_EXTRACTION = RawExtraction(
     ),
     meta=ExtractionMeta("model", "v1", input_tokens=900, output_tokens=300, latency_ms=1_200),
 )
+
+
+def response_of(extraction: RawExtraction) -> dict[str, Any]:
+    """The JSON that a model would return for that extraction."""
+    header = {
+        name: {"value": field.value, "evidence": field.evidence}
+        for name, field in extraction.header.items()
+    }
+    lines: dict[str, list[dict[str, str | None]]] = {kind.value: [] for kind in LineKind}
+    for line in extraction.lines:
+        code = {"sat_code": line.sat_code} if line.kind is LineKind.DEDUCTION else {}
+        values = {"concept": line.concept, "amount": line.amount, "evidence": line.evidence}
+        lines[line.kind].append(code | values)
+    return header | lines
 
 
 def printing(field: FieldName, printed: str | None) -> RawExtraction:

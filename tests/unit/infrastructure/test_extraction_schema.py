@@ -18,23 +18,9 @@ from app.infrastructure.extraction_schema import (
     prompt_sha256,
     user_message,
 )
-from tests.receipts import CLEAN_EXTRACTION, SOURCE_TEXT
+from tests.receipts import CLEAN_EXTRACTION, SOURCE_TEXT, response_of
 
 META = CLEAN_EXTRACTION.meta
-
-
-def response_of(extraction: RawExtraction) -> dict[str, Any]:
-    """The JSON that a model would return for that extraction."""
-    header = {
-        name: {"value": field.value, "evidence": field.evidence}
-        for name, field in extraction.header.items()
-    }
-    lines: dict[str, list[dict[str, str | None]]] = {kind.value: [] for kind in LineKind}
-    for line in extraction.lines:
-        code = {"sat_code": line.sat_code} if line.kind is LineKind.DEDUCTION else {}
-        values = {"concept": line.concept, "amount": line.amount, "evidence": line.evidence}
-        lines[line.kind].append(code | values)
-    return header | lines
 
 
 RESPONSE = response_of(CLEAN_EXTRACTION)

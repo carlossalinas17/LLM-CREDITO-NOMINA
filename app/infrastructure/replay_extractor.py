@@ -15,6 +15,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, model_validator
 from app.core.document import DocumentText
 from app.core.ports import ExtractionRejected, FieldExtractor, RejectionCode
 from app.core.receipt import ExtractionMeta, FieldName, RawExtraction, RawField, RawLine
+from app.infrastructure.atomic_file import replace_text
 from app.infrastructure.extraction_schema import PROMPT_VERSION, prompt_sha256
 
 
@@ -96,11 +97,7 @@ class RecordingStore:
             json.dumps(kept.model_dump(mode="json"), sort_keys=True, ensure_ascii=False)
             for _, kept in sorted(self._recordings.items())
         ]
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        # Replaced in one step: an interrupted write must not lose the earlier recordings.
-        partial = self._path.with_suffix(".tmp")
-        partial.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
-        partial.replace(self._path)
+        replace_text(self._path, "\n".join(lines) + "\n")
 
 
 def _utc_now() -> datetime:
