@@ -5,6 +5,7 @@ description = "Pre-analysis of a payroll-loan application: the LLM reads, the ru
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "defusedxml>=0.7.1",
+    "pypdfium2>=5.16.0",
 ]
 
 [dependency-groups]
@@ -14,9 +15,13 @@ dev = [
     "pytest-cov>=7.1.0",
     "ruff>=0.17.8",
 ]
+eval = [
+    "reportlab>=5.2.0",
+]
 
 [tool.uv]
 package = false
+default-groups = ["dev", "eval"]  # the tests render PDFs, so a plain "uv run pytest" needs both
 
 [tool.ruff]
 line-length = 100
@@ -35,8 +40,8 @@ files = ["app", "eval", "tests", "tools"]
 explicit_package_bases = true
 
 [[tool.mypy.overrides]]
-module = "defusedxml.*"
-ignore_missing_imports = true  # it ships no type information
+module = ["defusedxml.*", "pypdfium2.*", "reportlab.*"]
+ignore_missing_imports = true  # they ship no type information
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
