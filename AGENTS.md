@@ -107,6 +107,7 @@ Only commands that exist and have been run are listed here.
 | `uv run mypy` | Type-check, strict |
 | `uv run pytest` | Tests, with at least 90% coverage of `app/core` |
 | `uv run pytest <path> --no-cov` | Focused run, without the coverage gate |
+| `uv run python -m eval corpus` | Generate the synthetic receipts and their manifest |
 
 ## Hard rules
 
