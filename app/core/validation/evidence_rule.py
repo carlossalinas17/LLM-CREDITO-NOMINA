@@ -4,7 +4,7 @@ import re
 import unicodedata
 from collections.abc import Iterator, Sequence
 
-from app.core.receipt import REQUIRED_FIELDS, LineKind, Receipt
+from app.core.receipt import LineKind, Receipt
 from app.core.review import Finding, ReviewReason
 from app.core.validation.rule import RuleContext
 
@@ -27,7 +27,7 @@ class EvidenceRule:
 
 def _header_findings(receipt: Receipt, source: str) -> Iterator[Finding]:
     for field in receipt.header:
-        if field.is_absent and field.name not in REQUIRED_FIELDS:
+        if field.is_absent and field.name not in receipt.required_fields:
             continue
         reason = _problem((field.raw,), field.evidence, source)
         if reason is not None:
@@ -37,9 +37,7 @@ def _header_findings(receipt: Receipt, source: str) -> Iterator[Finding]:
 def _line_findings(receipt: Receipt, source: str) -> Iterator[Finding]:
     for kind in LineKind:
         lines = receipt.lines_of(kind)
-        # Other payment lines become required when their total is printed.
-        required = kind.field in REQUIRED_FIELDS or not receipt.total_other_payments.is_absent
-        if required and not lines:
+        if kind.field in receipt.required_fields and not lines:
             yield Finding(kind.field, ReviewReason.MISSING_VALUE, _RULE)
         for position, line in enumerate(lines):
             reason = _problem(line.printed_values, line.evidence, source)

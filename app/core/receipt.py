@@ -27,7 +27,7 @@ class FieldName(StrEnum):
     OTHER_PAYMENT_LINES = "other_payment_lines"
 
 
-# Other payment lines become required when their total is printed.
+# Required in every receipt; Receipt.required_fields adds what one receipt also needs.
 REQUIRED_FIELDS = frozenset(FieldName) - {
     FieldName.TOTAL_OTHER_PAYMENTS,
     FieldName.OTHER_PAYMENT_LINES,
@@ -156,6 +156,13 @@ class Receipt:
             self.net_pay,
             self.total_other_payments,
         )
+
+    @property
+    def required_fields(self) -> frozenset[FieldName]:
+        """Other payment lines become required when their total is printed."""
+        if self.total_other_payments.is_absent:
+            return REQUIRED_FIELDS
+        return REQUIRED_FIELDS | {FieldName.OTHER_PAYMENT_LINES}
 
     def lines_of(self, kind: LineKind) -> tuple[PayrollLine, ...]:
         return tuple(line for line in self.lines if line.kind is kind)

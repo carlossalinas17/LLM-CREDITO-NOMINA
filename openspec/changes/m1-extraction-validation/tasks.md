@@ -90,12 +90,12 @@ Extra edges: S4a -> S6a; S3b -> S5b; S5a -> S5b; S5b -> S8a
 
 ### S4a: Capacity and ports (~270) | needs S3a | parallel with S3b, S4b | feat/s4a-capacity-ports
 
-- [ ] 4a.1 RED `tests/unit/core/test_capacity.py`: DC "Existing loan classification" (Loan codes, Code 004 matches the list, Code 004 does not match); accents ignored; ABONO, AHORRO, CUOTA, SEGURO do not match.
-- [ ] 4a.2 RED same file: DC "Capacity formula" (Reference example, Zero floor, Rounded once, Exact half); DC "Withheld capacity" (Required field in review, Extraordinary receipt, Zero is not withheld).
-- [ ] 4a.3 GREEN `app/core/capacity.py` (`CapacityPolicy`, `discount_capacity`, calculated or withheld result), `app/settings.py`.
-- [ ] 4a.4 RED `tests/unit/core/test_ports.py`: failure values are immutable and carry no message text; `AuditEntry` holds ids, enums and counts only (RE "No personal data in logs").
-- [ ] 4a.5 GREEN `app/core/ports.py` (`DocumentReader`, `FieldExtractor`, `AuditLog`, `ReadFailure`, `ExtractionRejected`, `AuditEntry`).
-- [ ] 4a.6 REFACTOR; GATE; SHIP `feat(core): add discount capacity and ports`.
+- [x] 4a.1 RED `tests/unit/core/test_capacity.py`: DC "Existing loan classification" (Loan codes, Code 004 matches the list, Code 004 does not match); accents ignored; ABONO, AHORRO, CUOTA, SEGURO do not match.
+- [x] 4a.2 RED same file: DC "Capacity formula" (Reference example, Zero floor, Rounded once, Exact half); DC "Withheld capacity" (Required field in review, Extraordinary receipt, Zero is not withheld).
+- [x] 4a.3 GREEN `app/core/capacity.py` (`CapacityPolicy`, `discount_capacity`, calculated or withheld result), `app/settings.py`.
+- [x] 4a.4 RED `tests/unit/core/test_ports.py`: failure values are immutable and carry no message text; `AuditEntry` holds ids, enums and counts only (RE "No personal data in logs").
+- [x] 4a.5 GREEN `app/core/ports.py` (`DocumentReader`, `FieldExtractor`, `AuditLog`, `ReadFailure`, `ExtractionRejected`, `AuditEntry`).
+- [x] 4a.6 REFACTOR; GATE; SHIP `feat(core): add discount capacity and ports`.
 
 ### S4b: Normalization (~200) | needs S3a | feat/s4b-normalization
 
