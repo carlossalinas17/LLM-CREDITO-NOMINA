@@ -4,8 +4,8 @@ schema: spec-driven
 
 context: |
   Project: payroll-loan pre-analysis demo. "The LLM reads, the rules decide."
-  State: greenfield on 2026-12-22; no source code, manifest or tests yet.
-  Planned stack: Python 3.12, FastAPI, Pydantic, pytest, ruff, mypy.
+  State: toolchain and CI in place since 2026-12-22; the domain comes next.
+  Stack: Python 3.12, uv, pytest, ruff, mypy. Planned: FastAPI, Pydantic.
   Planned cloud: Lambda, S3, Textract, Bedrock, FAISS on S3, DynamoDB.
   Architecture: hexagonal; the domain imports no framework, SDK or cloud.
   Layout (planned): app/{core,infrastructure,api}, eval/, data/synthetic/, tests/, infra/.
@@ -20,18 +20,18 @@ strict_tdd: true
 
 testing:
   detected: "2026-12-22"
-  runner_available: false
-  workspace_test_command: ""   # none exists yet
-  projects: []                 # no project manifest found
+  runner_available: true
+  workspace_test_command: "uv run pytest"
+  projects: [pyproject.toml]
   layers:
-    unit: { available: false, planned: pytest }
+    unit: { available: true, command: "uv run pytest tests/unit --no-cov" }
     integration: { available: false, planned: "" }
     e2e: { available: false, planned: "" }
-  coverage: { available: false, planned: "" }
+  coverage: { available: true, command: "uv run pytest", scope: app/core, threshold: 90 }
   quality:
-    linter: { available: false, planned: ruff }
-    type_checker: { available: false, planned: mypy }
-    formatter: { available: false, planned: "" }
+    linter: { available: true, command: "uv run ruff check ." }
+    type_checker: { available: true, command: "uv run mypy" }
+    formatter: { available: true, command: "uv run ruff format --check ." }
 
 rules:
   proposal:
@@ -58,11 +58,11 @@ rules:
       - Represent money in integer cents; round once, half away from zero
       - Ask before creating billable AWS resources or calling Bedrock or Textract
     tdd: true
-    test_command: ""   # fill in after the command has been run successfully
+    test_command: "uv run pytest"
   verify:
-    test_command: ""
+    test_command: "uv run pytest"
     build_command: ""
-    coverage_threshold: 0
+    coverage_threshold: 90
     guidelines:
       - Report a check as passing only after running it and reading its output
       - Re-run the results table when a prompt or model changes

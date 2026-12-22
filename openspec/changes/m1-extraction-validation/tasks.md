@@ -29,27 +29,27 @@ Extra edges: S4a -> S6a; S3b -> S5b; S5a -> S5b; S5b -> S8a
 
 ### S0: Bootstrap (no PR)
 
-- [ ] 0.1 Install uv, then Python 3.12 with `uv python install 3.12`; verify both versions.
-- [ ] 0.2 Confirm `git config --local user.email` is the personal address already set. Check the effective `user.name`; if it is not the intended public author name, ask before setting it with `--local`. Never change global git config.
-- [ ] 0.3 (user) Check that `AGENTS.md` (read-only), `CLAUDE.md` (read-only) and `openspec/` (read-only) hold nothing that must stay private: the repository will be public.
-- [ ] 0.4 On the user's request, commit those files and `.gitignore` (read-only) on main (`chore: bootstrap project documentation and SDD artifacts`) and push. If the push is rejected, stop and report; never switch the `gh` account unasked.
-- [ ] 0.5 Create develop from main and push it.
+- [x] 0.1 Install uv, then Python 3.12 with `uv python install 3.12`; verify both versions.
+- [x] 0.2 Confirm `git config --local user.email` is the personal address already set. Check the effective `user.name`; if it is not the intended public author name, ask before setting it with `--local`. Never change global git config.
+- [x] 0.3 (user) Check that `AGENTS.md` (read-only), `CLAUDE.md` (read-only) and `openspec/` (read-only) hold nothing that must stay private: the repository will be public.
+- [x] 0.4 On the user's request, commit those files and `.gitignore` (read-only) on main (`chore: bootstrap project documentation and SDD artifacts`) and push. If the push is rejected, stop and report; never switch the `gh` account unasked.
+- [x] 0.5 Create develop from main and push it.
 - [ ] 0.6 (user) GitHub settings: make the repository public and set develop as the default branch.
 - [ ] 0.7 (user) Rulesets for main and develop: PR required with 0 approvals, no force push or deletion. main allows merge commits only; develop allows squash, plus merge commits for the release back-merge (open item: per-branch merge methods).
 - [ ] 0.8 (user) Start the long-lead AWS prerequisites today, without calling Bedrock: payment method, Marketplace Subscribe, Unsubscribe and ViewSubscriptions permissions, local profile, budget alert.
 
 ### S1: Toolchain, CI, Gitflow (~300) | needs S0 | feat/s1-toolchain
 
-- [ ] 1.1 Create `pyproject.toml` (Python >=3.12,<3.13; dev group; ruff E,F,I,B,UP,SIM,RUF at 100; mypy strict; branch coverage on `app/core` with fail-under 90; markers live and ocr deselected; repository root on the test path), `.python-version`, `uv.lock`; extend `.gitignore`.
-- [ ] 1.2 RED then GREEN: `tests/test_smoke.py` (imports app.core, Python 3.12), `app/__init__.py`, `app/core/__init__.py`; DP "Reproducible toolchain" (Clean install). Open item: observe the coverage gate on zero statements and settle the config.
-- [ ] 1.3 RED `tests/unit/tools/test_branch_policy.py`: DP "Gitflow branches" (Release targets main, Feature targets main); threat matrix: hotfix allowed, xrelease/1 denied, release/$(id) stays literal text, any head into develop allowed.
-- [ ] 1.4 GREEN `tools/branch_policy.py`: `is_allowed(base, head)`, deny by default, refs read from environment variables.
-- [ ] 1.5 RED then GREEN `tests/architecture/test_core_imports.py`: `app/core` imports only the standard library and app.core (D11); first prove the checker flags a synthetic violation.
-- [ ] 1.6 Create `.github/workflows/ci.yml`: PRs and pushes on develop and main, `contents: read`, actions pinned by SHA, no secrets, no pull_request_target; jobs branch-policy (head ref through env) and quality (locked sync, format, lint, mypy, pytest). DP "Single credential-free workflow" (Pull request to develop), DP "Quality gates" (All checks pass).
-- [ ] 1.7 Prove the gates fail, then revert: a dependency missing from the lock (DP "Reproducible toolchain": Lock file out of date) and core coverage under 90% (DP "Quality gates": Coverage below the gate).
-- [ ] 1.8 Run the four GATE commands, read the output, then record the verified test, lint and type-check commands in `openspec/config.yaml` and `AGENTS.md`.
-- [ ] 1.9 Update `AGENTS.md`: Gitflow conventions; net pay = earnings + other payments - deductions; local readers in Milestone 1; API moved to Milestone 3; SOLID, TDD, SDD and CI/CD notes.
-- [ ] 1.10 GATE; SHIP `chore: set up toolchain, CI and Gitflow`.
+- [x] 1.1 Create `pyproject.toml` (Python >=3.12,<3.13; dev group; ruff E,F,I,B,UP,SIM,RUF at 100; mypy strict; branch coverage on `app/core` with fail-under 90; markers live and ocr deselected; repository root on the test path), `.python-version`, `uv.lock`; extend `.gitignore`.
+- [x] 1.2 RED then GREEN: `tests/test_smoke.py` (imports app.core, Python 3.12), `app/__init__.py`, `app/core/__init__.py`; DP "Reproducible toolchain" (Clean install). Open item: observe the coverage gate on zero statements and settle the config.
+- [x] 1.3 RED `tests/unit/tools/test_branch_policy.py`: DP "Gitflow branches" (Release targets main, Feature targets main); threat matrix: hotfix allowed, xrelease/1 denied, release/$(id) stays literal text, any head into develop allowed.
+- [x] 1.4 GREEN `tools/branch_policy.py`: `is_allowed(base, head)`, deny by default, refs read from environment variables.
+- [x] 1.5 RED then GREEN `tests/architecture/test_core_imports.py`: `app/core` imports only the standard library and app.core (D11); first prove the checker flags a synthetic violation.
+- [x] 1.6 Create `.github/workflows/ci.yml`: PRs and pushes on develop and main, `contents: read`, actions pinned by SHA, no secrets, no pull_request_target; jobs branch-policy (head ref through env) and quality (locked sync, format, lint, mypy, pytest). DP "Single credential-free workflow" (Pull request to develop), DP "Quality gates" (All checks pass).
+- [x] 1.7 Prove the gates fail, then revert: a dependency missing from the lock (DP "Reproducible toolchain": Lock file out of date) and core coverage under 90% (DP "Quality gates": Coverage below the gate).
+- [x] 1.8 Run the four GATE commands, read the output, then record the verified test, lint and type-check commands in `openspec/config.yaml` and `AGENTS.md`.
+- [x] 1.9 Update `AGENTS.md`: Gitflow conventions; net pay = earnings + other payments - deductions; local readers in Milestone 1; API moved to Milestone 3; SOLID, TDD, SDD and CI/CD notes.
+- [x] 1.10 GATE; SHIP `chore: set up toolchain, CI and Gitflow`.
 - [ ] 1.11 (user) Add branch-policy and quality as required checks in both rulesets; confirm with a throwaway PR that feat to main is blocked (DP "Gitflow branches": Feature targets main).
 
 ## Phase 2: Domain
