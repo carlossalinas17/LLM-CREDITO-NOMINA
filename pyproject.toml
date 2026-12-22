@@ -3,7 +3,9 @@ name = "llm-credito-nomina"
 version = "0.1.0"
 description = "Pre-analysis of a payroll-loan application: the LLM reads, the rules decide."
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "defusedxml>=0.7.1",
+]
 
 [dependency-groups]
 dev = [
@@ -31,6 +33,10 @@ strict = true
 python_version = "3.12"
 files = ["app", "eval", "tests", "tools"]
 explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = "defusedxml.*"
+ignore_missing_imports = true  # it ships no type information
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

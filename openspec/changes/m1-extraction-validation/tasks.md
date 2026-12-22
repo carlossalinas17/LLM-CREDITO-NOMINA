@@ -125,11 +125,11 @@ Extra edges: S4a -> S6a; S3b -> S5b; S5a -> S5b; S5b -> S8a
 
 ### S5b: XML reader and comparison (~240) | needs S3b, S5a | feat/s5b-xml-reader
 
-- [ ] 5b.1 RED `tests/integration/test_cfdi_round_trip.py`: SC "XML ground truth" (Values survive a round trip); malformed XML and entity expansion give `ReferenceUnreadable`.
-- [ ] 5b.2 GREEN `app/infrastructure/cfdi_xml_reader.py`; add defusedxml in `pyproject.toml` and `uv.lock`.
-- [ ] 5b.3 RED `tests/unit/core/validation/test_reference_rule.py`: RV "XML comparison" (Net pay differs, No XML).
-- [ ] 5b.4 GREEN `app/core/validation/reference_rule.py`; register it in `app/core/validation/__init__.py`.
-- [ ] 5b.5 REFACTOR; GATE; SHIP `feat(xml): read the CFDI reference and compare fields`.
+- [x] 5b.1 RED `tests/integration/test_cfdi_round_trip.py`: SC "XML ground truth" (Values survive a round trip); malformed XML and entity expansion give `ReferenceUnreadable`.
+- [x] 5b.2 GREEN `app/infrastructure/cfdi_xml_reader.py`; add defusedxml in `pyproject.toml` and `uv.lock`.
+- [x] 5b.3 RED `tests/unit/core/validation/test_reference_rule.py`: RV "XML comparison" (Net pay differs, No XML).
+- [x] 5b.4 GREEN `app/core/validation/reference_rule.py`; register it in `app/core/validation/__init__.py`.
+- [x] 5b.5 REFACTOR; GATE; SHIP `feat(xml): read the CFDI reference and compare fields`.
 
 ### S6a: Layout A and PDF reader (~230) | needs S4a, S5a | feat/s6a-pdf-layout
 

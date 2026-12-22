@@ -6,6 +6,7 @@ from app.core.validation.identifier_rules import CurpRule, RfcRule
 from app.core.validation.line_totals_rule import LineTotalsRule
 from app.core.validation.net_pay_rule import NetPayRule
 from app.core.validation.period_rule import PeriodRule
+from app.core.validation.reference_rule import ReferenceRule
 from app.core.validation.rule import ValidationRule
 
 
@@ -19,4 +20,5 @@ def default_rules() -> list[ValidationRule]:
         LineTotalsRule(),
         PeriodRule(),
         ExtraordinaryPayrollRule(),
+        ReferenceRule(),
     ]

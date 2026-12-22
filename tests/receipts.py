@@ -20,6 +20,7 @@ from app.core.receipt import (
     RawField,
     RawLine,
     Receipt,
+    ReferenceReceipt,
 )
 from app.core.review import Finding
 from app.core.validation.rule import RuleContext, ValidationRule
@@ -85,6 +86,26 @@ CLEAN_RECEIPT = Receipt(
 )
 
 
+# The XML of the same receipt: equal values, with nothing printed and no evidence.
+CLEAN_REFERENCE = ReferenceReceipt(
+    employee_name="XANDREL ZUVANDRI QUELTAR",
+    employee_rfc="ZUQX850230AB4",
+    employee_curp="ZUQX850230HDFRRL07",
+    employer_name="MANUFACTURAS ZYLTHERÁ",
+    period_start=date(2026, 11, 1),
+    period_end=date(2026, 11, 15),
+    payroll_type=PayrollType.ORDINARY,
+    total_earnings=Money(1_250_000),
+    total_deductions=Money(290_000),
+    net_pay=Money(1_000_000),
+    total_other_payments=Money(40_000),
+    lines=tuple(
+        PayrollLine(line.kind, line.concept, line.amount, line.sat_code)
+        for line in CLEAN_RECEIPT.lines
+    ),
+)
+
+
 CLEAN_EXTRACTION = RawExtraction(
     header={field.name: RawField(field.raw, field.evidence) for field in CLEAN_RECEIPT.header},
     lines=tuple(
@@ -100,5 +121,10 @@ def printing(field: FieldName, printed: str | None) -> RawExtraction:
     return replace(CLEAN_EXTRACTION, header=header)
 
 
-def findings_of(rule: ValidationRule, receipt: Receipt, source: str = SOURCE_TEXT) -> list[Finding]:
-    return list(rule.check(RuleContext(receipt, DocumentText(source))))
+def findings_of(
+    rule: ValidationRule,
+    receipt: Receipt,
+    source: str = SOURCE_TEXT,
+    reference: ReferenceReceipt | None = None,
+) -> list[Finding]:
+    return list(rule.check(RuleContext(receipt, DocumentText(source), reference)))

@@ -4,15 +4,28 @@ from dataclasses import replace
 
 from app.core.identifiers import IdentifierProblem
 from app.core.money import Money
-from app.core.receipt import ExtractedField, FieldName, LineKind, PayrollType, Receipt
+from app.core.receipt import (
+    ExtractedField,
+    FieldName,
+    LineKind,
+    PayrollType,
+    Receipt,
+    ReferenceReceipt,
+)
 from app.core.review import Finding, ReviewOutcome, ReviewReason, ReviewStatus
 from app.core.validation import default_rules
-from tests.receipts import CLEAN_RECEIPT, SOURCE_TEXT, findings_of
+from tests.receipts import CLEAN_RECEIPT, CLEAN_REFERENCE, SOURCE_TEXT, findings_of
 
 
-def review(receipt: Receipt, source: str = SOURCE_TEXT) -> ReviewOutcome:
+def review(
+    receipt: Receipt, source: str = SOURCE_TEXT, reference: ReferenceReceipt | None = None
+) -> ReviewOutcome:
     return ReviewOutcome(
-        tuple(finding for rule in default_rules() for finding in findings_of(rule, receipt, source))
+        tuple(
+            finding
+            for rule in default_rules()
+            for finding in findings_of(rule, receipt, source, reference)
+        )
     )
 
 
@@ -70,7 +83,8 @@ def test_every_rule_runs_and_reports_in_order() -> None:
         total_earnings=replace(CLEAN_RECEIPT.total_earnings, value=Money(1)),
     )
 
-    reasons = {finding.rule: finding.reason for finding in review(receipt).findings}
+    outcome = review(receipt, reference=CLEAN_REFERENCE)
+    reasons = {finding.rule: finding.reason for finding in outcome.findings}
 
     assert list(reasons.items()) == [
         ("evidence", ReviewReason.MISSING_VALUE),
@@ -80,4 +94,5 @@ def test_every_rule_runs_and_reports_in_order() -> None:
         ("line_totals", ReviewReason.LINE_TOTALS_MISMATCH),
         ("period", ReviewReason.PERIOD_INCOHERENT),
         ("extraordinary_payroll", ReviewReason.EXTRAORDINARY_PAYROLL),
+        ("reference", ReviewReason.REFERENCE_MISMATCH),
     ]

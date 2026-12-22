@@ -21,6 +21,7 @@ from app.core.receipt import (
     REQUIRED_FIELDS,
     FieldName,
     RawExtraction,
+    ReferenceReceipt,
     ReferenceUnreadable,
 )
 from app.core.review import Finding, ReviewOutcome, ReviewReason, ReviewStatus
@@ -29,7 +30,13 @@ from app.core.validation.rule import RuleContext, ValidationRule
 from app.infrastructure.in_memory_audit_log import InMemoryAuditLog
 from app.settings import CAPACITY_POLICY
 from tests.fakes import FakeExtractor, FakeReader
-from tests.receipts import CLEAN_EXTRACTION, CLEAN_RECEIPT, SOURCE_TEXT, printing
+from tests.receipts import (
+    CLEAN_EXTRACTION,
+    CLEAN_RECEIPT,
+    CLEAN_REFERENCE,
+    SOURCE_TEXT,
+    printing,
+)
 
 SOURCE = DocumentText(SOURCE_TEXT)
 CONTENT = b"%PDF synthetic"
@@ -52,7 +59,7 @@ class RuleReporting:
 def analyze(
     extraction: RawExtraction | ExtractionRejected | None,
     read: DocumentText | ReadFailure = SOURCE,
-    reference: ReferenceUnreadable | None = None,
+    reference: ReferenceReceipt | ReferenceUnreadable | None = None,
     rules: Sequence[ValidationRule] | None = None,
 ) -> tuple[ReceiptAnalysis, AuditEntry]:
     audit = InMemoryAuditLog()
@@ -129,8 +136,21 @@ def test_an_unreadable_xml_is_reported_besides_an_unread_document() -> None:
     ]
 
 
-def test_a_clean_receipt_is_accepted_with_its_capacity() -> None:
-    analysis, entry = analyze(CLEAN_EXTRACTION)
+def test_a_net_pay_that_differs_from_the_xml_goes_to_review_and_is_not_overwritten() -> None:
+    reference = replace(CLEAN_REFERENCE, net_pay=Money(960_000))
+
+    analysis, _ = analyze(CLEAN_EXTRACTION, reference=reference)
+
+    assert analysis.outcome.findings == (
+        Finding(FieldName.NET_PAY, ReviewReason.REFERENCE_MISMATCH, "reference"),
+    )
+    assert analysis.receipt.net_pay.value == Money(1_000_000)
+    assert analysis.capacity == withheld_for(FieldName.NET_PAY)
+
+
+@pytest.mark.parametrize("reference", [None, CLEAN_REFERENCE], ids=["no XML", "same XML"])
+def test_a_clean_receipt_is_accepted_with_its_capacity(reference: ReferenceReceipt | None) -> None:
+    analysis, entry = analyze(CLEAN_EXTRACTION, reference=reference)
 
     assert analysis == ReceiptAnalysis(
         DOCUMENT_ID, CLEAN_EXTRACTION, CLEAN_RECEIPT, ReviewOutcome(()), CLEAN_CAPACITY
