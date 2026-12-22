@@ -140,6 +140,26 @@ class Receipt:
     total_other_payments: ExtractedField[Money]
     lines: tuple[PayrollLine, ...]
 
+    @property
+    def header(self) -> tuple[ExtractedField[object], ...]:
+        """Every field except the lines."""
+        return (
+            self.employee_name,
+            self.employee_rfc,
+            self.employee_curp,
+            self.employer_name,
+            self.period_start,
+            self.period_end,
+            self.payroll_type,
+            self.total_earnings,
+            self.total_deductions,
+            self.net_pay,
+            self.total_other_payments,
+        )
+
+    def lines_of(self, kind: LineKind) -> tuple[PayrollLine, ...]:
+        return tuple(line for line in self.lines if line.kind is kind)
+
 
 @dataclass(frozen=True, slots=True)
 class ReferenceReceipt:
