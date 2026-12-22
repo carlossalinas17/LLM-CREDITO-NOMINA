@@ -29,7 +29,7 @@ exclude = ["*.md"]  # code blocks in the documentation are illustrative
 [tool.mypy]
 strict = true
 python_version = "3.12"
-files = ["app", "tests", "tools"]
+files = ["app", "eval", "tests", "tools"]
 explicit_package_bases = true
 
 [tool.pytest.ini_options]
