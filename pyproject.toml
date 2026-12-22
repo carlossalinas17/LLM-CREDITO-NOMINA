@@ -1,0 +1,54 @@
+[project]
+name = "llm-credito-nomina"
+version = "0.1.0"
+description = "Pre-analysis of a payroll-loan application: the LLM reads, the rules decide."
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.8",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.ruff.format]
+exclude = ["*.md"]  # code blocks in the documentation are illustrative
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+files = ["app", "tests", "tools"]
+explicit_package_bases = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = [
+    "--import-mode=importlib",
+    "--strict-config",
+    "--strict-markers",
+    "-m", "not live and not ocr",
+    "--cov=app/core",
+    "--cov-branch",
+    "--cov-report=term-missing",
+    "--cov-fail-under=90",
+]
+markers = [
+    "live: calls a real, billable service; deselected by default",
+    "ocr: needs the local OCR group; deselected by default",
+]
+
+[tool.coverage.report]
+precision = 2  # without it, 89.5% rounds to 90 and passes the gate

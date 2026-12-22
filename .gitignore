@@ -3,3 +3,16 @@
 
 # Local, unpublished notes
 CLAUDE.local.md
+
+# Python environment, caches and coverage
+.venv/
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+
+# Local configuration and secrets
+.env
+.env.*
