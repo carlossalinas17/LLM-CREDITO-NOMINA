@@ -4,7 +4,8 @@ The client is given, so this module imports no AWS package. Every call spends mo
 extractor cannot be built without a SpendGuard.
 
 The shapes of the request and of the response follow the documentation. No real call has
-confirmed them yet: `converse_request` and `_text_of` hold all that such a call may correct.
+confirmed them yet. What such a call may correct is in `converse_request`, in `_text_of` and in
+the names of the usage and latency fields that `extract` reads.
 """
 
 import json
