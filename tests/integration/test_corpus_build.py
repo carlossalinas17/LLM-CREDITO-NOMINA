@@ -1,6 +1,7 @@
 """The generated corpus: every case is there, every label is true, and a seed fixes it all."""
 
 import json
+import re
 from collections import Counter
 from datetime import date
 from pathlib import Path
@@ -11,7 +12,16 @@ import pytest
 from app.core.analyze_receipt import AnalyzeReceipt, ReceiptAnalysis
 from app.core.capacity import CapacityCalculated
 from app.core.document import DocumentText
-from app.core.receipt import FieldName, LineKind, PayrollType, ReferenceReceipt
+from app.core.normalization import normalize
+from app.core.receipt import (
+    FieldName,
+    LineKind,
+    PayrollType,
+    RawExtraction,
+    RawField,
+    RawLine,
+    ReferenceReceipt,
+)
 from app.core.validation import default_rules
 from app.infrastructure.cfdi_xml_reader import read_cfdi
 from app.infrastructure.in_memory_audit_log import InMemoryAuditLog
@@ -21,6 +31,7 @@ from eval.corpus.build import DATA_DIR, build_corpus
 from eval.corpus.cases import SEED, CorpusReceipt, corpus_receipts
 from tests.corpus import extraction_of
 from tests.fakes import FakeExtractor
+from tests.receipts import CLEAN_EXTRACTION
 
 RECEIPTS = corpus_receipts(SEED)
 CLEAN = [receipt for receipt in RECEIPTS if receipt.tampering is None]
@@ -218,3 +229,52 @@ def test_the_same_seed_gives_the_same_files_and_another_seed_other_texts(
 
 def test_the_committed_manifest_is_the_one_the_generator_writes(built: Path) -> None:
     assert manifest_of(DATA_DIR) == manifest_of(built)
+
+
+@pytest.mark.parametrize("receipt", RECEIPTS, ids=lambda receipt: receipt.id)
+def test_every_printed_amount_date_and_payroll_type_of_the_frozen_text_can_be_normalized(
+    built: Path, receipt: CorpusReceipt
+) -> None:
+    """The text is the one of the committed manifest, so a paid extraction can be scored."""
+    document = PdfTextReader().read((built / "corpus" / f"{receipt.id}.pdf").read_bytes())
+    assert isinstance(document, DocumentText)
+    frozen = {entry["id"]: entry["text_sha256"] for entry in manifest_of(DATA_DIR)["receipts"]}
+    assert document.sha256 == frozen[receipt.id]
+
+    # Taken from the text itself, in printed order, and not from what a model would return.
+    amounts = re.findall(r"(?<!\S)\S*\.[0-9]{2}(?!\S)", document.text)
+    dates = re.findall(r"\S+/\S+/[0-9]{4}", document.text)
+    payroll_types = re.findall(r"TIPO DE NÓMINA: (.*\S)", document.text)
+    header = [FieldName.PERIOD_START, FieldName.PERIOD_END, FieldName.PAYROLL_TYPE]
+    normalized, unparsed = normalize(
+        RawExtraction(
+            {
+                name: RawField(text, text)
+                for name, text in zip(header, dates + payroll_types, strict=True)
+            },
+            tuple(RawLine(LineKind.EARNING, None, "-", text, text) for text in amounts),
+            CLEAN_EXTRACTION.meta,
+        )
+    )
+
+    printed = receipt.printed
+    sections = (
+        (printed.earnings, printed.total_earnings),
+        (printed.deductions, printed.total_deductions),
+        (printed.other_payments, printed.total_other_payments),
+    )
+    expected = [
+        cents
+        for entries, total in sections
+        if total is not None
+        for cents in (*(entry.cents for entry in entries), total)
+    ]
+    assert unparsed == ()
+    assert [line.amount.cents for line in normalized.lines if line.amount] == [
+        *expected,
+        printed.net_pay,
+    ]
+    assert normalized.period_start.value == printed.period_start
+    assert normalized.period_end.value == printed.period_end
+    names = {"O": PayrollType.ORDINARY, "E": PayrollType.EXTRAORDINARY}
+    assert normalized.payroll_type.value is names[printed.payroll_type]
