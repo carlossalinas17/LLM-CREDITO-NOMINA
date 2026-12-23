@@ -29,6 +29,7 @@ from app.core.receipt import (
     FieldName,
     RawExtraction,
     Receipt,
+    ReferenceReceipt,
     ReferenceUnreadable,
 )
 from app.core.review import Finding, ReviewOutcome, ReviewReason
@@ -87,9 +88,14 @@ class AnalyzeReceipt:
         self._audit = audit
 
     def execute(
-        self, content: bytes, reference: ReferenceUnreadable | None = None
+        self,
+        content: bytes,
+        reference: ReferenceReceipt | ReferenceUnreadable | None = None,
     ) -> ReceiptAnalysis:
-        """Analyze one document. Any unexpected error is logged and raised as AnalysisFailed."""
+        """Analyze one document, compared with its XML when `reference` holds one.
+
+        Any unexpected error is logged and raised as AnalysisFailed.
+        """
         document_id = hashlib.sha256(content).hexdigest()
         try:
             return self._analyze(document_id, content, reference)
@@ -101,10 +107,14 @@ class AnalyzeReceipt:
         raise AnalysisFailed(document_id, error_type)
 
     def _analyze(
-        self, document_id: str, content: bytes, reference: ReferenceUnreadable | None
+        self,
+        document_id: str,
+        content: bytes,
+        reference: ReferenceReceipt | ReferenceUnreadable | None,
     ) -> ReceiptAnalysis:
-        extraction, receipt, findings = self._read(content)
-        if reference is not None:
+        readable = reference if isinstance(reference, ReferenceReceipt) else None
+        extraction, receipt, findings = self._read(content, readable)
+        if isinstance(reference, ReferenceUnreadable):
             unreadable = Finding(None, ReviewReason.REFERENCE_UNREADABLE, "reference_reading")
             findings = (*findings, unreadable)
         outcome = ReviewOutcome(findings)
@@ -113,7 +123,7 @@ class AnalyzeReceipt:
         return ReceiptAnalysis(document_id, extraction, receipt, outcome, capacity)
 
     def _read(
-        self, content: bytes
+        self, content: bytes, reference: ReferenceReceipt | None
     ) -> tuple[RawExtraction | ExtractionRejected | None, Receipt, tuple[Finding, ...]]:
         document = self._reader.read(content)
         if isinstance(document, ReadFailure):
@@ -126,7 +136,7 @@ class AnalyzeReceipt:
             return extraction, _EMPTY_RECEIPT, (rejected,)
 
         receipt, unparsed = normalize(extraction)
-        ctx = RuleContext(receipt, document)
+        ctx = RuleContext(receipt, document, reference)
         reported = (finding for rule in self._rules for finding in rule.check(ctx))
         return extraction, receipt, (*unparsed, *reported)
 

@@ -23,6 +23,7 @@ class ReviewReason(StrEnum):
     NO_READABLE_TEXT = "no_readable_text"
     EXTRACTION_REJECTED = "extraction_rejected"
     REFERENCE_UNREADABLE = "reference_unreadable"
+    REFERENCE_MISMATCH = "reference_mismatch"
     EXTRAORDINARY_PAYROLL = "extraordinary_payroll"
 
 
