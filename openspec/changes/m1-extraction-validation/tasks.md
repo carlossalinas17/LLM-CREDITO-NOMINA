@@ -144,10 +144,10 @@ Extra edges: S4a -> S6a; S3b -> S5b; S5a -> S5b; S5b -> S8a
 - [x] 6b.1 RED `tests/integration/test_corpus_build.py`: SC "Corpus size and coverage" (Complete corpus: 30 = 24 clean + 6 tampered, every listed case); every identifier has an impossible date; text hashes match the manifest.
 - [x] 6b.2 RED same file: SC "Tampered receipts" (Altered net pay, plus the other five design kinds, each with fields, rule name and `supply_reference`); SC "Reproducible generation" (Same seed twice).
 - [x] 6b.3 GREEN `eval/corpus/cases.py`, `eval/corpus/tamper.py`, `eval/corpus/build.py`.
-- [ ] 6b.4 RED `tests/unit/evaluation/test_cli_errors.py`: RE "No personal data in logs" (Processing fails): command errors show exception type and document id only.
-- [ ] 6b.5 GREEN `eval/__main__.py` (corpus command, one top-level error handler).
-- [ ] 6b.6 Run `uv run python -m eval corpus`; commit `data/synthetic/manifest.json`; ignore the generated PDF and XML files in `.gitignore`.
-- [ ] 6b.7 REFACTOR; GATE; SHIP `feat(corpus): build the corpus with mandatory and tampered cases`.
+- [x] 6b.4 RED `tests/unit/evaluation/test_cli_errors.py`: RE "No personal data in logs" (Processing fails): command errors show exception type and document id only.
+- [x] 6b.5 GREEN `eval/__main__.py` (corpus command, one top-level error handler).
+- [x] 6b.6 Run `uv run python -m eval corpus`; commit `data/synthetic/manifest.json`; ignore the generated PDF and XML files in `.gitignore`.
+- [x] 6b.7 REFACTOR; GATE; SHIP `feat(corpus): build the corpus with mandatory and tampered cases`.
 
 ## Phase 4: Extraction and evaluation
 
