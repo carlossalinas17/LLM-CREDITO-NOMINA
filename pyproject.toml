@@ -19,6 +19,10 @@ dev = [
 eval = [
     "reportlab>=5.2.0",
 ]
+# Only for real, billable calls. It stays out of the default groups and of CI.
+live = [
+    "boto3>=1.45.7",
+]
 
 [tool.uv]
 package = false
@@ -41,8 +45,8 @@ files = ["app", "eval", "tests", "tools"]
 explicit_package_bases = true
 
 [[tool.mypy.overrides]]
-module = ["defusedxml.*", "pypdfium2.*", "reportlab.*"]
-ignore_missing_imports = true  # they ship no type information
+module = ["boto3.*", "botocore.*", "defusedxml.*", "pypdfium2.*", "reportlab.*"]
+ignore_missing_imports = true  # no type information, or not installed
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
