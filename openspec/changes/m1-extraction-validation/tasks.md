@@ -133,11 +133,11 @@ Extra edges: S4a -> S6a; S3b -> S5b; S5a -> S5b; S5b -> S8a
 
 ### S6a: Layout A and PDF reader (~230) | needs S4a, S5a | feat/s6a-pdf-layout
 
-- [ ] 6a.1 RED `tests/contract/test_document_reader_contract.py`: DR "Documents that cannot be read" (No text layer, Damaged file); text is never empty.
-- [ ] 6a.2 RED `tests/integration/test_pdf_text.py`: DR "Digital PDF text" (Digital receipt, Several pages); SC "Digital PDF layout" (Printed values match).
-- [ ] 6a.3 GREEN `eval/corpus/pdf_layouts.py` (layout A, invariant mode, reportlab in the eval group), `app/infrastructure/pdf_text_reader.py` (pypdfium2); make `.github/workflows/ci.yml` sync the eval group.
-- [ ] 6a.4 Open item: pin the text SHA-256 of one seeded receipt in `tests/integration/test_pdf_text.py`; it must pass on Windows and in Linux CI before anything is recorded.
-- [ ] 6a.5 REFACTOR; GATE; SHIP `feat(corpus): render layout A and read digital PDF text`.
+- [x] 6a.1 RED `tests/contract/test_document_reader_contract.py`: DR "Documents that cannot be read" (No text layer, Damaged file); text is never empty.
+- [x] 6a.2 RED `tests/integration/test_pdf_text.py`: DR "Digital PDF text" (Digital receipt, Several pages); SC "Digital PDF layout" (Printed values match).
+- [x] 6a.3 GREEN `eval/corpus/pdf_layouts.py` (layout A, invariant mode, reportlab in the eval group), `app/infrastructure/pdf_text_reader.py` (pypdfium2); make `.github/workflows/ci.yml` sync the eval group.
+- [x] 6a.4 Open item: pin the text SHA-256 of one seeded receipt in `tests/integration/test_pdf_text.py`; it must pass on Windows and in Linux CI before anything is recorded.
+- [x] 6a.5 REFACTOR; GATE; SHIP `feat(corpus): render layout A and read digital PDF text`.
 
 ### S6b: Cases, tampering, corpus command (~270) | needs S6a | feat/s6b-corpus-build
 

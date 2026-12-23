@@ -37,7 +37,7 @@ jobs:
         with:
           version: "0.14.0"
       - name: Install the locked environment
-        run: uv sync --locked
+        run: uv sync --locked --group eval
       - name: Format
         run: uv run --no-sync ruff format --check .
       - name: Lint
