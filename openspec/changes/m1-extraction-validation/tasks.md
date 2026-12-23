@@ -69,8 +69,8 @@ Extra edges: S4a -> S6a; S3b -> S5b; S5a -> S5b; S5b -> S8a
 
 - [x] 3a.1 RED `tests/unit/core/test_review.py`: `DocumentText` rejects empty text and exposes sha256; status and `in_review` derive from findings; a voiding finding covers every field; every finding names its rule (RV "Review outcome").
 - [x] 3a.2 GREEN `app/core/document.py`, `app/core/receipt.py` (`ExtractedField`, `PayrollLine`, `Receipt`, `RawExtraction`, `ExtractionMeta`, `ReferenceReceipt`, `ReferenceUnreadable`, `REQUIRED_FIELDS`), `app/core/review.py`.
-- [ ] 3a.3 RED `tests/unit/core/validation/test_evidence_rule.py`: RV "Evidence check" (Evidence found, Evidence missing or not in the text), value outside the fragment, NFC and whitespace; RE "Fixed extraction schema" (Missing required field, No other payments).
-- [ ] 3a.4 GREEN `app/core/validation/rule.py` (`ValidationRule`, `RuleContext`), `app/core/validation/evidence_rule.py`.
+- [x] 3a.3 RED `tests/unit/core/validation/test_evidence_rule.py`: RV "Evidence check" (Evidence found, Evidence missing or not in the text), value outside the fragment, NFC and whitespace; RE "Fixed extraction schema" (Missing required field, No other payments).
+- [x] 3a.4 GREEN `app/core/validation/rule.py` (`ValidationRule`, `RuleContext`), `app/core/validation/evidence_rule.py`.
 - [ ] 3a.5 RED `tests/unit/core/validation/test_identifier_rules.py`: RV "RFC validation" (Wrong check digit), RV "CURP format validation" (Month outside the pattern): review, never rejection.
 - [ ] 3a.6 GREEN `app/core/validation/identifier_rules.py`.
 - [ ] 3a.7 REFACTOR; GATE; SHIP `feat(core): add receipt entities, findings and evidence rules`.
