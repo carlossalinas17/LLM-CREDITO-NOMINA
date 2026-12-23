@@ -175,11 +175,11 @@ Every real call needs the user's explicit approval in the session, an existing A
 
 - [x] 7b.3 RED `tests/unit/infrastructure/test_spend_guard.py`: RE "Spending guard" (Run not approved; Limit would be exceeded: recordings kept); unpriced profile refused; each call rounded up.
 - [x] 7b.4 GREEN `app/infrastructure/spend_guard.py`, price table and USD 5 budget in `app/settings.py`; the first ledger entry is the 7b.1 call.
-- [ ] 7b.5 RED `tests/unit/infrastructure/test_bedrock_extractor.py` (stub client): validated shape, no sampling parameters or forced tool choice, truncated or textless response is incomplete, usage and latency reach meta. Add the live-marked fixture to `tests/contract/test_field_extractor_contract.py`.
+- [x] 7b.5 RED `tests/unit/infrastructure/test_bedrock_extractor.py` (stub client): validated shape, no sampling parameters or forced tool choice, truncated or textless response is incomplete, usage and latency reach meta. Add the live-marked fixture to `tests/contract/test_field_extractor_contract.py`.
 - [x] 7b.6 GREEN `app/infrastructure/bedrock_extractor.py` (guard required, client injected); boto3 in a live group in `pyproject.toml`, absent from CI.
-- [ ] 7b.7 RED `tests/unit/evaluation/test_record_command.py`: a missing `--live`, NOMINA_ALLOW_SPEND=1 or `--budget-alert` stops before any call (RE "Spending guard": Run not approved); other commands work without boto3.
-- [ ] 7b.8 GREEN `eval/wiring.py`, `eval/__main__.py` (record command; boto3 imported only on that path).
-- [ ] 7b.9 Freeze the corpus: extend `tests/integration/test_corpus_build.py` so every printed amount, date and payroll type normalizes to the manifest value; prompt and schema final. Later changes need a new approved run.
+- [x] 7b.7 RED `tests/unit/evaluation/test_record_command.py`: a missing `--live`, NOMINA_ALLOW_SPEND=1 or `--budget-alert` stops before any call (RE "Spending guard": Run not approved); other commands work without boto3.
+- [x] 7b.8 GREEN `eval/wiring.py`, `eval/__main__.py` (record command; boto3 imported only on that path).
+- [x] 7b.9 Freeze the corpus: extend `tests/integration/test_corpus_build.py` so every printed amount, date and payroll type normalizes to the manifest value; prompt and schema final. Later changes need a new approved run.
 
 **Real AWS**
 

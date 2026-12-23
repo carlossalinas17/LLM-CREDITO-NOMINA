@@ -4,6 +4,7 @@ Each entry builds an extractor whose provider answers with the given result.
 """
 
 import json
+import os
 import socket
 from collections.abc import Callable
 from dataclasses import replace
@@ -14,7 +15,7 @@ import pytest
 from app.core.analyze_receipt import AnalyzeReceipt, ReceiptAnalysis
 from app.core.document import DocumentText
 from app.core.ports import ExtractionRejected, FieldExtractor, RejectionCode
-from app.core.receipt import ExtractionMeta, RawExtraction
+from app.core.receipt import ExtractionMeta, RawExtraction, Receipt
 from app.core.review import ReviewReason
 from app.core.validation import default_rules
 from app.infrastructure.bedrock_extractor import BedrockExtractor
@@ -27,6 +28,8 @@ from app.infrastructure.replay_extractor import (
 )
 from app.infrastructure.spend_guard import SpendGuard
 from app.settings import BUDGET_MICRO_USD, CAPACITY_POLICY, EXTRACTION_MODEL_ID, MODEL_PRICES
+from eval.corpus.build import DATA_DIR
+from eval.wiring import RunNotApproved, approve, live_extractor
 from tests.fakes import FakeExtractor, FakeReader, StubConverseClient
 from tests.receipts import CLEAN_EXTRACTION, CLEAN_RECEIPT, SOURCE_TEXT, response_of
 
@@ -60,10 +63,25 @@ def bedrock(result: Result, directory: Path) -> FieldExtractor:
     return BedrockExtractor(client, guard, META.model_id, 16_000, 2_000)
 
 
+def live(result: Result, directory: Path) -> FieldExtractor:
+    """The real service: one billable call per test, counted in the committed ledger.
+
+    It runs only with `-m live`, NOMINA_ALLOW_SPEND=1 and NOMINA_BUDGET_ALERT=<name>.
+    """
+    if isinstance(result, ExtractionRejected):
+        pytest.skip("a real model cannot be asked to break the schema")
+    try:
+        approval = approve(True, os.environ.get("NOMINA_BUDGET_ALERT", ""), os.environ)
+    except RunNotApproved as error:
+        pytest.skip(str(error))
+    return live_extractor(DATA_DIR, RecordingStore(directory / "extraction.jsonl"), approval)
+
+
 EXTRACTORS = [
     pytest.param(fake, id="fake"),
     pytest.param(replayed, id="replay"),
     pytest.param(bedrock, id="bedrock"),
+    pytest.param(live, id="live", marks=pytest.mark.live),
 ]
 
 
@@ -73,7 +91,12 @@ def build(request: pytest.FixtureRequest, tmp_path: Path) -> Build:
 
 
 @pytest.fixture(autouse=True)
-def no_network_and_no_credentials(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def no_network_and_no_credentials(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    if request.node.get_closest_marker("live"):
+        return
+
     def refuse(*args: object, **kwargs: object) -> None:
         pytest.fail("a network connection was opened")
 
@@ -120,11 +143,17 @@ def analysis_with(extractor: FieldExtractor) -> ReceiptAnalysis:
     return use_case.execute(b"%PDF synthetic")
 
 
+def values_of(receipt: Receipt) -> list[object]:
+    lines = [(line.kind, line.sat_code, line.concept, line.amount) for line in receipt.lines]
+    return [field.value for field in receipt.header] + lines
+
+
 def test_a_clean_receipt_is_accepted_with_any_extractor(build: Build) -> None:
     analysis = analysis_with(build(ACCEPTED))
 
-    assert analysis.receipt == CLEAN_RECEIPT
+    # Not the evidence: a real model may choose a longer fragment, and the rules accept it.
     assert analysis.outcome.findings == ()
+    assert values_of(analysis.receipt) == values_of(CLEAN_RECEIPT)
 
 
 def test_a_rejection_accepts_no_value_with_any_extractor(build: Build) -> None:
