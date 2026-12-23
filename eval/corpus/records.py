@@ -1,4 +1,4 @@
-"""The plain values of one synthetic receipt. The XML and the PDF are both rendered from it."""
+"""The plain values of one synthetic receipt, and the copy of them that its PDF prints."""
 
 from dataclasses import dataclass
 from datetime import date
@@ -22,7 +22,10 @@ class PayrollEntry:
 
 @dataclass(frozen=True, slots=True)
 class SyntheticReceipt:
-    """Totals are derived from the lines; the total of an empty section is None, not zero."""
+    """The true values, which the XML holds.
+
+    Totals are derived from the lines; the total of an empty section is None, not zero.
+    """
 
     employee: Employee
     employer: Employer
@@ -52,6 +55,42 @@ class SyntheticReceipt:
     @property
     def net_pay(self) -> int:
         return self.subtotal - (self.total_deductions or 0)
+
+
+@dataclass(frozen=True, slots=True)
+class PrintedReceipt:
+    """What the PDF shows. Totals are plain values, so a tampered receipt can print a wrong one."""
+
+    employee: Employee
+    employer: Employer
+    payroll_type: str
+    period_start: date
+    period_end: date
+    earnings: tuple[PayrollEntry, ...]
+    deductions: tuple[PayrollEntry, ...]
+    other_payments: tuple[PayrollEntry, ...]
+    total_earnings: int | None
+    total_deductions: int | None
+    total_other_payments: int | None
+    net_pay: int
+
+
+def as_printed(receipt: SyntheticReceipt) -> PrintedReceipt:
+    """Copy the true values, for a receipt that prints them all correctly."""
+    return PrintedReceipt(
+        employee=receipt.employee,
+        employer=receipt.employer,
+        payroll_type=receipt.payroll_type,
+        period_start=receipt.period_start,
+        period_end=receipt.period_end,
+        earnings=receipt.earnings,
+        deductions=receipt.deductions,
+        other_payments=receipt.other_payments,
+        total_earnings=receipt.total_earnings,
+        total_deductions=receipt.total_deductions,
+        total_other_payments=receipt.total_other_payments,
+        net_pay=receipt.net_pay,
+    )
 
 
 def _total(entries: tuple[PayrollEntry, ...]) -> int | None:

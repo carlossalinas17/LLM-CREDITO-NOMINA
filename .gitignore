@@ -13,6 +13,9 @@ __pycache__/
 .coverage
 .coverage.*
 
+# Generated receipts: eval/corpus/build.py writes them again from the seed
+data/synthetic/corpus/
+
 # Local configuration and secrets
 .env
 .env.*

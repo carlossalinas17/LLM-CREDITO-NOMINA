@@ -1,0 +1,334 @@
+{
+  "seed": 20261222,
+  "receipts": [
+    {
+      "id": "nomina-001",
+      "layout": "A",
+      "cases": [
+        "other_payments_absent"
+      ],
+      "tampering": null,
+      "text_sha256": "61451d5c98f6e0449de290f4d8563c1d258bd0788737d43cd879390dc5cac0c7"
+    },
+    {
+      "id": "nomina-002",
+      "layout": "A",
+      "cases": [
+        "other_payments_present"
+      ],
+      "tampering": null,
+      "text_sha256": "1bf82f40047c3af5843432ff1f184bbf6658aa43247afa686e365fa27c207d6b"
+    },
+    {
+      "id": "nomina-003",
+      "layout": "A",
+      "cases": [
+        "other_payments_present"
+      ],
+      "tampering": null,
+      "text_sha256": "31763c2d42d119894a4693713231cf5811790dab5b65da7dc3a51ce0e2a40959"
+    },
+    {
+      "id": "nomina-004",
+      "layout": "A",
+      "cases": [
+        "other_payments_absent",
+        "loan_code_009"
+      ],
+      "tampering": null,
+      "text_sha256": "a124179dcfe5471cc4378add022134f73cec3f29c72e67ff47ab90c55db0d627"
+    },
+    {
+      "id": "nomina-005",
+      "layout": "A",
+      "cases": [
+        "other_payments_present",
+        "loan_code_009"
+      ],
+      "tampering": null,
+      "text_sha256": "2307ae89a75411305975d346a93b91c6d447bd456f7f202531e550be57c374c9"
+    },
+    {
+      "id": "nomina-006",
+      "layout": "A",
+      "cases": [
+        "other_payments_present",
+        "loan_code_009"
+      ],
+      "tampering": null,
+      "text_sha256": "9a508c085c12e6d33bb8210592b530833bf65b8c296ea6d9199e7a9f17e02d90"
+    },
+    {
+      "id": "nomina-007",
+      "layout": "A",
+      "cases": [
+        "other_payments_absent",
+        "loan_code_010"
+      ],
+      "tampering": null,
+      "text_sha256": "428466e879773cf10f9202d1601fec444ee55c154b6c3196955d01b44e315110"
+    },
+    {
+      "id": "nomina-008",
+      "layout": "A",
+      "cases": [
+        "other_payments_present",
+        "loan_code_010"
+      ],
+      "tampering": null,
+      "text_sha256": "4302a1b6328c55503560972a1b5a5e0620effe9e8dd93a66ec0d350e65555d62"
+    },
+    {
+      "id": "nomina-009",
+      "layout": "A",
+      "cases": [
+        "other_payments_present",
+        "loan_code_010"
+      ],
+      "tampering": null,
+      "text_sha256": "7394c7e65d83cb63eb2ce9c7606b1a3008b439230c9d79a9d5b5b436efb74d6f"
+    },
+    {
+      "id": "nomina-010",
+      "layout": "A",
+      "cases": [
+        "other_payments_absent",
+        "loan_code_011"
+      ],
+      "tampering": null,
+      "text_sha256": "8b460e6aff3e73eac4f83f3d9da0cc18a650301fe3ce26b5ebe895399db47ecf"
+    },
+    {
+      "id": "nomina-011",
+      "layout": "A",
+      "cases": [
+        "other_payments_present",
+        "loan_code_011"
+      ],
+      "tampering": null,
+      "text_sha256": "6e84e5c580b40b20a861fd5b452617439cf0002852a0b0cdf777715b9001f088"
+    },
+    {
+      "id": "nomina-012",
+      "layout": "A",
+      "cases": [
+        "other_payments_present",
+        "loan_code_011"
+      ],
+      "tampering": null,
+      "text_sha256": "89e35d74f91cce7f46131774f74ea3c9a030ba7483f32eded25ff7907e71bddb"
+    },
+    {
+      "id": "nomina-013",
+      "layout": "A",
+      "cases": [
+        "other_payments_absent",
+        "code_004_with_keyword"
+      ],
+      "tampering": null,
+      "text_sha256": "dbfd37047cd1dda6a68f9235298587fbff7de403d7c98537d3ca8b02a2a6cf1a"
+    },
+    {
+      "id": "nomina-014",
+      "layout": "A",
+      "cases": [
+        "other_payments_present",
+        "code_004_with_keyword"
+      ],
+      "tampering": null,
+      "text_sha256": "0b07190983b65102a529b55f60d53d31a6466b377a3f58d2094f84ffa612d666"
+    },
+    {
+      "id": "nomina-015",
+      "layout": "A",
+      "cases": [
+        "other_payments_present",
+        "code_004_with_keyword"
+      ],
+      "tampering": null,
+      "text_sha256": "4d99223a9ea7f5139734d4ee49968630338713964e583130a1c2bf8b68bf580c"
+    },
+    {
+      "id": "nomina-016",
+      "layout": "A",
+      "cases": [
+        "other_payments_absent",
+        "code_004_without_keyword"
+      ],
+      "tampering": null,
+      "text_sha256": "e3bd8ed2534022e1e4b6600935680891533ee1db0f3ce21429d8df020e0f52b4"
+    },
+    {
+      "id": "nomina-017",
+      "layout": "A",
+      "cases": [
+        "other_payments_present",
+        "code_004_without_keyword"
+      ],
+      "tampering": null,
+      "text_sha256": "1e4c77b43a43fb14d4ce2fe6bdbc625e1027a6c4775481c5959a5508e8e34441"
+    },
+    {
+      "id": "nomina-018",
+      "layout": "A",
+      "cases": [
+        "other_payments_present",
+        "code_004_without_keyword"
+      ],
+      "tampering": null,
+      "text_sha256": "6ff7d6cadaccad19cfb40a01eb1ffb8dff35250c44a1ffed6a82609d0cfb944b"
+    },
+    {
+      "id": "nomina-019",
+      "layout": "A",
+      "cases": [
+        "other_payments_absent",
+        "code_004_with_keyword"
+      ],
+      "tampering": null,
+      "text_sha256": "bea9e745cd77769b5541950faabcfab39842fe0a0abae3dd16374ad59e993043"
+    },
+    {
+      "id": "nomina-020",
+      "layout": "A",
+      "cases": [
+        "other_payments_absent",
+        "code_004_without_keyword"
+      ],
+      "tampering": null,
+      "text_sha256": "70d7e5521eab2816cc8cf7d86fc1f2ca3ea640e63bc3fc920518996882f97c2f"
+    },
+    {
+      "id": "nomina-021",
+      "layout": "A",
+      "cases": [
+        "other_payments_absent",
+        "loan_code_009",
+        "code_004_with_keyword"
+      ],
+      "tampering": null,
+      "text_sha256": "6da964d67be8cf1dbfdab5dce9ee32e4efdc8b7595b638b1e79684efa95676a3"
+    },
+    {
+      "id": "nomina-022",
+      "layout": "A",
+      "cases": [
+        "other_payments_absent",
+        "extraordinary_payroll"
+      ],
+      "tampering": null,
+      "text_sha256": "bb2644768e195c205cc6002b3ccc1d69a5adc12b9f6faba22445335e52d9b467"
+    },
+    {
+      "id": "nomina-023",
+      "layout": "A",
+      "cases": [
+        "other_payments_absent",
+        "extraordinary_payroll"
+      ],
+      "tampering": null,
+      "text_sha256": "246db10024e3429266968eb572f887890b2c90fc35e1a499da6a4afba51e385d"
+    },
+    {
+      "id": "nomina-024",
+      "layout": "A",
+      "cases": [
+        "other_payments_absent",
+        "extraordinary_payroll"
+      ],
+      "tampering": null,
+      "text_sha256": "9d6832a7d01a2706642de61198752ace4406fbb4609951a715cd37d8a238d37d"
+    },
+    {
+      "id": "nomina-025",
+      "layout": "A",
+      "cases": [],
+      "tampering": {
+        "kind": "net_pay_altered",
+        "fields": [
+          "total_earnings",
+          "total_other_payments",
+          "total_deductions",
+          "net_pay"
+        ],
+        "rule": "net_pay",
+        "supply_reference": false
+      },
+      "text_sha256": "ba6b5ceb1ed8e8c36076ab051a8d8db3ba3b4d9b7eb56cad370ad288b6e010d2"
+    },
+    {
+      "id": "nomina-026",
+      "layout": "A",
+      "cases": [],
+      "tampering": {
+        "kind": "rfc_check_digit_broken",
+        "fields": [
+          "employee_rfc"
+        ],
+        "rule": "rfc",
+        "supply_reference": false
+      },
+      "text_sha256": "ed1494f4f2833fd622105e6c8745a2be717647a3be807d7cf9f06544c0ceaea2"
+    },
+    {
+      "id": "nomina-027",
+      "layout": "A",
+      "cases": [],
+      "tampering": {
+        "kind": "curp_malformed",
+        "fields": [
+          "employee_curp"
+        ],
+        "rule": "curp",
+        "supply_reference": false
+      },
+      "text_sha256": "a3a24ad840e677ec3a48cf887c51ce7d1de3851b93251297ffa5961592c0934f"
+    },
+    {
+      "id": "nomina-028",
+      "layout": "A",
+      "cases": [],
+      "tampering": {
+        "kind": "period_inverted",
+        "fields": [
+          "period_start",
+          "period_end"
+        ],
+        "rule": "period",
+        "supply_reference": false
+      },
+      "text_sha256": "f22609933ba1a2b286354c497c407c4e71c7cc12576a0695906e608b2745ac77"
+    },
+    {
+      "id": "nomina-029",
+      "layout": "A",
+      "cases": [],
+      "tampering": {
+        "kind": "deduction_line_dropped",
+        "fields": [
+          "total_deductions",
+          "deduction_lines"
+        ],
+        "rule": "line_totals",
+        "supply_reference": false
+      },
+      "text_sha256": "20f2a00e889789abbfc5803acfa7d5ca91fbefd98586cbd1f0ca4d37dd2afc87"
+    },
+    {
+      "id": "nomina-030",
+      "layout": "A",
+      "cases": [],
+      "tampering": {
+        "kind": "amount_differs_from_xml",
+        "fields": [
+          "total_earnings",
+          "earning_lines",
+          "net_pay"
+        ],
+        "rule": "reference",
+        "supply_reference": true
+      },
+      "text_sha256": "2228ba99cd8bdec2af1cfd376780fd97fe640773173c053a21e998dd9d7c3e2d"
+    }
+  ]
+}
