@@ -160,18 +160,43 @@ def test_every_reason_and_field_is_reported() -> None:
     )
 
 
-def test_other_payment_lines_are_required_only_when_their_total_is_printed() -> None:
-    outcome = in_review(FieldName.OTHER_PAYMENT_LINES)
-    without_total = replace(
-        CLEAN_RECEIPT, total_other_payments=ExtractedField(FieldName.TOTAL_OTHER_PAYMENTS)
+ABSENT_TOTAL = ExtractedField[Money](FieldName.TOTAL_OTHER_PAYMENTS)
+UNPARSED_TOTAL = replace(CLEAN_RECEIPT.total_other_payments, raw="400,00", value=None)
+NO_OTHER_PAYMENT_LINES = tuple(
+    line for line in CLEAN_RECEIPT.lines if line.kind is not LineKind.OTHER_PAYMENT
+)
+
+
+@pytest.mark.parametrize(
+    ("receipt", "field"),
+    [
+        (
+            replace(CLEAN_RECEIPT, total_other_payments=UNPARSED_TOTAL),
+            FieldName.TOTAL_OTHER_PAYMENTS,
+        ),
+        (with_lines(*NO_OTHER_PAYMENT_LINES), FieldName.OTHER_PAYMENT_LINES),
+        (
+            replace(CLEAN_RECEIPT, total_other_payments=ABSENT_TOTAL),
+            FieldName.OTHER_PAYMENT_LINES,
+        ),
+    ],
+    ids=["total does not parse", "total without its lines", "lines without a total"],
+)
+def test_printed_other_payments_in_review_withhold_the_capacity(
+    receipt: Receipt, field: FieldName
+) -> None:
+    assert discount_capacity(receipt, in_review(field), CAPACITY_POLICY) == CapacityWithheld(
+        reasons=(WithheldReason.REQUIRED_FIELD_IN_REVIEW,), fields=(field,)
     )
 
-    assert discount_capacity(CLEAN_RECEIPT, outcome, CAPACITY_POLICY) == CapacityWithheld(
-        reasons=(WithheldReason.REQUIRED_FIELD_IN_REVIEW,), fields=(FieldName.OTHER_PAYMENT_LINES,)
+
+def test_absent_other_payments_never_withhold_the_capacity() -> None:
+    receipt = replace(
+        CLEAN_RECEIPT, total_other_payments=ABSENT_TOTAL, lines=NO_OTHER_PAYMENT_LINES
     )
-    assert isinstance(
-        discount_capacity(without_total, outcome, CAPACITY_POLICY), CapacityCalculated
-    )
+    outcome = in_review(FieldName.TOTAL_OTHER_PAYMENTS, FieldName.OTHER_PAYMENT_LINES)
+
+    assert isinstance(discount_capacity(receipt, outcome, CAPACITY_POLICY), CapacityCalculated)
 
 
 @pytest.mark.parametrize(

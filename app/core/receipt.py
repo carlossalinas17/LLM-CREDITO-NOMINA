@@ -159,10 +159,12 @@ class Receipt:
 
     @property
     def required_fields(self) -> frozenset[FieldName]:
-        """Other payment lines become required when their total is printed."""
-        if self.total_other_payments.is_absent:
-            return REQUIRED_FIELDS
-        return REQUIRED_FIELDS | {FieldName.OTHER_PAYMENT_LINES}
+        """An optional field is required once printed, and the lines also with their total."""
+        if not self.total_other_payments.is_absent:
+            return frozenset(FieldName)
+        if self.lines_of(LineKind.OTHER_PAYMENT):
+            return REQUIRED_FIELDS | {FieldName.OTHER_PAYMENT_LINES}
+        return REQUIRED_FIELDS
 
     def lines_of(self, kind: LineKind) -> tuple[PayrollLine, ...]:
         return tuple(line for line in self.lines if line.kind is kind)

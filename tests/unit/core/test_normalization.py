@@ -8,30 +8,13 @@ import pytest
 from app.core.money import Money
 from app.core.normalization import normalize
 from app.core.receipt import (
-    ExtractionMeta,
     FieldName,
     LineKind,
     PayrollType,
-    RawExtraction,
-    RawField,
     RawLine,
 )
 from app.core.review import Finding, ReviewReason
-from tests.receipts import CLEAN_RECEIPT
-
-CLEAN_EXTRACTION = RawExtraction(
-    header={field.name: RawField(field.raw, field.evidence) for field in CLEAN_RECEIPT.header},
-    lines=tuple(
-        RawLine(line.kind, line.sat_code, line.concept, line.printed_amount, line.evidence)
-        for line in CLEAN_RECEIPT.lines
-    ),
-    meta=ExtractionMeta("model", "v1", input_tokens=900, output_tokens=300, latency_ms=1_200),
-)
-
-
-def printing(field: FieldName, printed: str | None) -> RawExtraction:
-    header = {**CLEAN_EXTRACTION.header, field: RawField(printed, evidence=printed)}
-    return replace(CLEAN_EXTRACTION, header=header)
+from tests.receipts import CLEAN_EXTRACTION, CLEAN_RECEIPT, printing
 
 
 def unparsed(field: FieldName, line: int | None = None) -> Finding:
