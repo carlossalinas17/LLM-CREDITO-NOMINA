@@ -116,12 +116,12 @@ Extra edges: S4a -> S6a; S3b -> S5b; S5a -> S5b; S5b -> S8a
 
 ### S5a: Identities, records, XML writer (~310) | needs S2 | parallel with the domain chain | feat/s5a-corpus-xml
 
-- [ ] 5a.1 Open item: confirm the SAT c_TipoOtroPago codes for travel expenses and tax refunds (not the employment subsidy).
-- [ ] 5a.2 RED `tests/unit/corpus/test_identities.py`: SC "Identities that belong to nobody" (Generated employee, Generated RFC check digit); 12-character employer RFC with an impossible date.
-- [ ] 5a.3 GREEN `eval/__init__.py`, `eval/corpus/__init__.py`, `eval/corpus/identities.py`; add eval to the mypy scope in `pyproject.toml`.
-- [ ] 5a.4 RED `tests/unit/corpus/test_cfdi_writer.py`: SC "XML ground truth" (name, RFC, employer and total in the CFDI, the rest in nomina12); marked synthetic, unsigned; same seed, same XML.
-- [ ] 5a.5 GREEN `eval/corpus/records.py` (plain CFDI values, so no dependency on S3a; cite the catalog), `eval/corpus/cfdi_writer.py`.
-- [ ] 5a.6 REFACTOR; GATE; SHIP `feat(corpus): generate synthetic identities and CFDI XML`.
+- [x] 5a.1 Open item: confirm the SAT c_TipoOtroPago codes for travel expenses and tax refunds (not the employment subsidy).
+- [x] 5a.2 RED `tests/unit/corpus/test_identities.py`: SC "Identities that belong to nobody" (Generated employee, Generated RFC check digit); 12-character employer RFC with an impossible date.
+- [x] 5a.3 GREEN `eval/__init__.py`, `eval/corpus/__init__.py`, `eval/corpus/identities.py`; add eval to the mypy scope in `pyproject.toml`.
+- [x] 5a.4 RED `tests/unit/corpus/test_cfdi_writer.py`: SC "XML ground truth" (name, RFC, employer and total in the CFDI, the rest in nomina12); marked synthetic, unsigned; same seed, same XML.
+- [x] 5a.5 GREEN `eval/corpus/records.py` (plain CFDI values, so no dependency on S3a; cite the catalog), `eval/corpus/cfdi_writer.py`.
+- [x] 5a.6 REFACTOR; GATE; SHIP `feat(corpus): generate synthetic identities and CFDI XML`.
 
 ### S5b: XML reader and comparison (~240) | needs S3b, S5a | feat/s5b-xml-reader
 
