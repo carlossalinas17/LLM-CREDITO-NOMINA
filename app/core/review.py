@@ -10,6 +10,7 @@ from app.core.receipt import FieldName
 class ReviewReason(StrEnum):
     """Why something goes to review. Identifier reasons are in IdentifierProblem."""
 
+    UNPARSED_VALUE = "unparsed_value"
     MISSING_VALUE = "missing_value"
     MISSING_EVIDENCE = "missing_evidence"
     EVIDENCE_NOT_IN_SOURCE = "evidence_not_in_source"
