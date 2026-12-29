@@ -137,6 +137,7 @@ def test_a_negative_cost_cannot_add_budget(path: Path) -> None:
 
 def test_the_prices_and_the_budget_are_the_ones_of_the_design() -> None:
     expected = {
+        "claude-haiku-5-5": TokenPrice(input=100_000, output=500_000),
         "global.anthropic.claude-haiku-5-5": TokenPrice(input=100_000, output=500_000),
         "us.anthropic.claude-haiku-5-5": TokenPrice(input=110_000, output=550_000),
         "global.anthropic.claude-sonnet-5-6": TokenPrice(input=2_000_000, output=10_000_000),

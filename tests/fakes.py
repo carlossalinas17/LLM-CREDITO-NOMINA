@@ -3,6 +3,7 @@
 The audit log needs no fake: the in-memory adapter already keeps what it was given.
 """
 
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -62,3 +63,33 @@ class StubConverseClient:
     def converse(self, **request: Any) -> dict[str, Any]:
         self.requests.append(request)
         return self._response
+
+
+class StubMessagesClient:
+    """Stands in for the Anthropic client: answers every request alike and keeps them all.
+
+    The response has the documented shape. It has not been compared with a real one yet.
+    """
+
+    def __init__(
+        self,
+        *blocks: SimpleNamespace,
+        stop_reason: str = "end_turn",
+        input_tokens: int = 900,
+        output_tokens: int = 300,
+    ) -> None:
+        self.requests: list[dict[str, Any]] = []
+        self.messages = self  # so that `client.messages.create` is the method below
+        self._response = SimpleNamespace(
+            content=list(blocks),
+            stop_reason=stop_reason,
+            usage=SimpleNamespace(input_tokens=input_tokens, output_tokens=output_tokens),
+        )
+
+    def create(self, **request: Any) -> SimpleNamespace:
+        self.requests.append(request)
+        return self._response
+
+
+def text_block(text: str) -> SimpleNamespace:
+    return SimpleNamespace(type="text", text=text)
