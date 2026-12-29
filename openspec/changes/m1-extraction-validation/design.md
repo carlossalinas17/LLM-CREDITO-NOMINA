@@ -6,6 +6,7 @@ The LLM returns verbatim strings with evidence; the domain parses, validates and
 **Not designed here**: RAG ports, API, Textract, DynamoDB, deployment (M2, M3).
 **Precedence**: the seven specs win wherever this design differs from them.
 **Verified, not run**: the Bedrock details were checked on 2026-12-22 against AWS and Anthropic documentation and handed to this phase. No request has been sent; the first real call in S7b validates the request shape.
+**Changed on 2026-12-29**: AWS denied the Bedrock quota, so real calls go to the Anthropic API (D15). The Bedrock details below still describe the adapter that stays in the repository.
 
 ## Technical Approach
 
@@ -29,6 +30,7 @@ Hexagonal. `app/core` uses the standard library only (dataclasses, `decimal`, `P
 | D12 | XML parsing | `defusedxml` from S5 | `xml.etree` | Uploads become untrusted in M3 |
 | D13 | Config | Frozen dataclasses in `app/settings.py`, constructor injection | pydantic-settings, env files | Nothing is deployed in M1 |
 | D14 | Port failures | Typed result values: `ReadFailure`, `ExtractionRejected`, `ReferenceUnreadable` | Exceptions; `None` | mypy forces every caller to handle them; a rejection can be recorded; a code carries no message text that could leak |
+| D15 | Provider of the real calls (2026-12-29) | Anthropic API through the official SDK, by default; Bedrock stays selectable with `--provider bedrock`. See "Provider swap" | Waiting for the Bedrock quota; deleting the Bedrock adapter | AWS denied the quota (applied quota 0, increase refused). This is the fallback of `AGENTS.md`; the port, the prompt and the schema do not change |
 
 ### Domain model (`app/core`)
 
@@ -112,6 +114,21 @@ A voiding finding makes `in_review(field)` true for every field, so capacity is 
 
 The request carries no sampling parameters and no forced tool choice, so it is valid on both Haiku 5.5 and Sonnet 5.6.
 
+### Provider swap (D15, S7d)
+
+**Context**: AWS denied the Bedrock quota of the account on 2026-12-29. **Decision** (approved by the user that day): real calls go to the Anthropic API. **Consequences**: no AWS account is needed for Milestone 1, both adapters pass the same contract, and the README must name the provider that was measured (8b.4). The request shape comes from the documentation; the first real call (7d.9) validates it.
+
+| Topic | Anthropic API |
+|---|---|
+| Call | `messages.create` of the `anthropic` SDK, in the `live` group. Schema in `output_config.format` (`json_schema`), effort `low` because this is transcription. No sampling parameters, tool choice, prefill or `thinking` setting |
+| Client | Built only in `eval/wiring.py`, with no key in code: the SDK finds the credentials in the environment. 300 s timeout and no retries, so one reserved call is one request |
+| Model | `claude-haiku-5-5`, the model planned for Bedrock. USD 0.10 and 0.50 per million tokens for prompts of up to 100,000 tokens; a receipt is far below that. A longer prompt has a higher price that the table does not hold |
+| Response | JSON in the last `text` block, and only when `stop_reason` is `end_turn`. `max_tokens`, `refusal`, `schema_enforcement_failed` and any other give `ExtractionRejected(incomplete)`, with their cost |
+| Usage | Tokens from `usage.input_tokens` and `usage.output_tokens`. The response has no latency field, so the adapter times the call: it includes the network, unlike `metrics.latencyMs` of Bedrock |
+| Recording | Same file and key. The model id differs between providers, so their recordings never mix; `region` is `global` |
+| Run start | `--live` and `NOMINA_ALLOW_SPEND=1`. No budget alert: AWS does not bill these calls. The prepaid credit of the account is the external cap, and the ledger keeps an empty alert name |
+| Guard | Unchanged: one ledger and one USD 5 budget for both providers |
+
 ### Synthetic corpus
 
 | Topic | Design |
@@ -169,14 +186,15 @@ The table is Markdown with Spanish labels, written between `<!-- results:start -
 | `uv run python -m eval corpus` | Generate the corpus |
 | `uv run python -m eval run` | Replay, compute, rewrite the README section |
 | `uv run python -m eval run --check` | Same, but fail when the README differs (CI) |
-| `uv run python -m eval record --live --budget-alert <name>` | Guarded real calls; approval and budget alert required |
+| `uv run --isolated --locked --group live python -m eval record --live --provider anthropic` | Guarded real calls; approval required |
+| `uv run --isolated --locked --group live python -m eval record --live --provider bedrock --budget-alert <name>` | The same through Bedrock; approval and budget alert required |
 
 ### Toolchain and delivery
 
 | Topic | Design |
 |---|---|
 | Project | `pyproject.toml`, uv, `requires-python = ">=3.12,<3.13"`, `uv.lock` |
-| Dependencies | Runtime: `pypdfium2`, `defusedxml`, `pydantic`. Groups: `dev` (pytest, pytest-cov, ruff, mypy), `eval` (reportlab), `live` (boto3), `ocr` (rapidocr, pillow) |
+| Dependencies | Runtime: `pypdfium2`, `defusedxml`, `pydantic`. Groups: `dev` (pytest, pytest-cov, ruff, mypy), `eval` (reportlab), `live` (anthropic, boto3), `ocr` (rapidocr, pillow) |
 | Ruff | Lint (`E, F, I, B, UP, SIM, RUF`) and format, line length 100 |
 | Mypy | `strict = true` on `app`, `eval`, `tests`; per-module `ignore_missing_imports` for untyped libraries |
 | Pytest | Branch coverage, `--cov=app/core --cov-fail-under=90`; markers `live` and `ocr` deselected by default |
@@ -214,7 +232,8 @@ The table is Markdown with Spanish labels, written between `<!-- results:start -
       FieldExtractor   --> ExtractionRejected   : no value accepted
       XML reader       --> ReferenceUnreadable  : rules run, comparison skipped
 
-    Live:   RecordingExtractor(BedrockExtractor(client, guard), store)
+    Live:   RecordingExtractor(AnthropicExtractor(client, guard), store)   default
+            RecordingExtractor(BedrockExtractor(client, guard), store)     --provider bedrock
     Replay: ReplayExtractor(store)
 
 ## File Changes
@@ -239,6 +258,7 @@ The table is Markdown with Spanish labels, written between `<!-- results:start -
 | `eval/corpus/cases.py`, `tamper.py`, `build.py`, `eval/__main__.py`, `data/synthetic/manifest.json` | S6b | Mandatory cases, tampered labels, corpus command, redacted CLI errors |
 | `app/infrastructure/extraction_schema.py`, `replay_extractor.py`, `tests/contract/` | S7a | Prompt, schema, record/replay, contract |
 | `app/infrastructure/bedrock_extractor.py`, `spend_guard.py`, `eval/wiring.py`, `data/synthetic/recordings/` | S7b | Live adapter, guard, recordings |
+| `app/infrastructure/anthropic_extractor.py`, `eval/wiring.py`, `eval/__main__.py`, `app/settings.py` | S7d | Anthropic API adapter, provider selection |
 | `eval/metrics.py`, `eval/runner.py` | S8a | Metrics and runner |
 | `eval/table.py`, `README.md`, `ci.yml` | S8b | Table, `--check`, README in Spanish with the stated limits |
 | `eval/corpus/pdf_layouts.py`, `eval/corpus/cases.py` | S9a | Layouts B and C; `layout` label per receipt |
@@ -324,7 +344,8 @@ No migration. S0 is a direct bootstrap; every later slice is one PR into `develo
 | S6b | Mandatory cases, tampered labels, corpus command, manifest | ~270 | S6a |
 | S7a | Prompt, schema, record/replay, contract; no AWS | ~300 | S4c |
 | S7b | Bedrock adapter, guard, approved run. **First task: one real call that validates the request shape** | ~290 | S6b, S7a |
-| S8a | Metrics, runner | ~310 | S5b, S7b |
+| S7d | Anthropic API adapter, provider selection, approved run (added on 2026-12-29) | ~150, production code only | S7b without its real calls |
+| S8a | Metrics, runner | ~310 | S5b, S7d |
 | S8b | Table, `--check`, README. **Cut line** | ~270 | S8a |
 | S9a | Layouts B and C, `layout` label | ~230 | S8b |
 | S9b | Scans, OCR, results by document type, corpus of 50, new approved run | ~360 | S9a |
@@ -346,8 +367,9 @@ No migration. S0 is a direct bootstrap; every later slice is one PR into `develo
 
 ## Open Questions
 
-- [ ] **Bedrock IAM**: exact ARN form for the policy. The form for the default project was seen only in a search summary; confirm it in the AWS documentation before writing the policy.
-- [ ] **Bedrock request shape**: nothing has been run. The first real call (first task of S7b) validates `outputConfig.textFormat`, block selection by type, `maxTokens` and the timeout.
+- [ ] **Anthropic request shape**: nothing has been run. The first real call (7d.9) validates `output_config`, the stop reason, the usage fields and the input estimate, and settles `maxTokens` and the margin below.
+- [ ] **Bedrock IAM** (on hold since 2026-12-29, D15): exact ARN form for the policy. The form for the default project was seen only in a search summary; confirm it in the AWS documentation before writing the policy.
+- [ ] **Bedrock request shape** (on hold since 2026-12-29, D15): nothing has been run. The first real call (first task of S7b) validates `outputConfig.textFormat`, block selection by type, `maxTokens` and the timeout.
 - [ ] `maxTokens` value that covers thinking plus output, and the margin of the local input estimate. Both are configuration, settled by that first call.
 - [ ] SAT catalog codes for travel expenses and tax refunds as other payments (S5a).
 - [ ] Spec tension: `receipt-extraction` lists total earnings and total deductions as required, while `receipt-validation` counts an absent total as zero. Both are applied: the arithmetic uses zero and the absent total still goes to review. Corpus receipts always print both.

@@ -70,7 +70,8 @@ Hexagonal. The domain depends on no framework, SDK or cloud.
 | Files | S3, encrypted | Standard |
 | Document reading, Milestone 1 | Local readers: PDF text layer, then local OCR for scans | No AWS account or cost; same port as Textract |
 | OCR, Milestone 3 | Amazon Textract | Handles scans with no training |
-| LLM and embeddings | Amazon Bedrock | Managed LLM access inside the same AWS account |
+| LLM, Milestone 1 | Anthropic API; a Bedrock adapter behind the same port | AWS denied the Bedrock quota on 2026-12-29 (see Fallback) |
+| LLM and embeddings, from Milestone 2 | Amazon Bedrock, if its quota is granted | Managed LLM access inside the same AWS account |
 | Vector index | FAISS file stored in S3 | Tiny corpus; no managed vector service |
 | Audit log | DynamoDB | One record per extraction and decision |
 | Delivery | GitHub Actions with OIDC | Real deploy, no long-lived keys |
@@ -141,6 +142,8 @@ Milestone 1 alone is presentable. If time runs out, cut from the end.
 
 Fallback: if Bedrock model access is not granted in time, the Bedrock adapter
 is swapped for another provider behind the same port and the README says so.
+Taken on 2026-12-29: AWS denied the quota, so the real extraction calls go to
+the Anthropic API. The Bedrock adapter stays, tested with a stub client.
 
 ## Conventions
 
