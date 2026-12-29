@@ -1,5 +1,7 @@
 """Configuration of the demo, passed to the core by whoever wires it."""
 
+from enum import StrEnum
+
 from app.core.capacity import CapacityPolicy
 from app.infrastructure.spend_guard import TokenPrice
 
@@ -14,11 +16,26 @@ CAPACITY_POLICY = CapacityPolicy(
     keywords=frozenset({"PTMO", "CRED"}),
 )
 
-# The live run writes recordings under this profile, and every replay looks for it.
-EXTRACTION_MODEL_ID = "global.anthropic.claude-haiku-5-5"
-BEDROCK_REGION = "us-east-1"
 
-# Provisional: no real call has been made yet, and the first one settles them (task 7b.2).
+class Provider(StrEnum):
+    """Who answers a real extraction call."""
+
+    ANTHROPIC = "anthropic"
+    BEDROCK = "bedrock"
+
+
+# AWS denied the Bedrock quota on 2026-12-29, so the fallback of AGENTS.md is the default.
+EXTRACTION_PROVIDER = Provider.ANTHROPIC
+
+# A live run writes its recordings under the id of its provider, and a replay looks for that id.
+EXTRACTION_MODEL_IDS = {
+    Provider.ANTHROPIC: "claude-haiku-5-5",
+    Provider.BEDROCK: "global.anthropic.claude-haiku-5-5",
+}
+BEDROCK_REGION = "us-east-1"
+ANTHROPIC_REGION = "workspace-default"  # the request names no region, so the workspace decides
+
+# Provisional: no real call has been made yet, and the first one settles them (task 7d.10).
 MAX_OUTPUT_TOKENS = 16_000  # what the model thinks counts too
 INPUT_MARGIN_TOKENS = 2_000  # added to the size of the request, for what the service adds
 READ_TIMEOUT_SECONDS = 300  # a call that is cut off may still be charged

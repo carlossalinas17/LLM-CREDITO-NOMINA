@@ -198,13 +198,13 @@ AWS denied the Bedrock quota (applied quota 0, increase request refused on 2026-
 **No account needed**
 
 - [x] 7d.1 Update the `receipt-extraction` spec ("Interchangeable model providers", "Spending guard"), `design.md` (D15, "Provider swap") and this file; record the swap in `AGENTS.md`.
-- [ ] 7d.2 RED `tests/unit/infrastructure/test_spend_guard.py`: price of `claude-haiku-5-5`. RED `tests/unit/infrastructure/test_anthropic_extractor.py` (stub client): documented request and nothing else; last text block read, thinking ignored; tokens and measured latency reach meta and the ledger; RE "Interchangeable model providers" (Response that did not end normally); worst case reserved before the call; RE "Spending guard" (Limit would be exceeded; Model without a price).
-- [ ] 7d.3 GREEN `app/infrastructure/anthropic_extractor.py` (guard required, client injected, no SDK import); provider, model id and price in `app/settings.py`.
-- [ ] 7d.4 RED then GREEN `tests/contract/test_field_extractor_contract.py`: Anthropic entry with a stub client (RE "Interchangeable model providers": Same response from another provider); live entries `live-anthropic` and `live-bedrock`, deselected by default.
-- [ ] 7d.5 RED `tests/unit/evaluation/test_record_command.py`: RE "Spending guard" (Run not approved, with both providers; Bedrock run without a budget alert; Approved Anthropic run without a budget alert); RE "Interchangeable model providers" (Provider not named); one attempt and a long timeout, no key passed; other commands work without the SDK.
-- [ ] 7d.6 GREEN `eval/wiring.py`, `eval/record.py`, `eval/__main__.py` (`--provider`; `anthropic` imported only on the live path).
-- [ ] 7d.7 Add `anthropic` to the `live` group in `pyproject.toml` and regenerate `uv.lock`; it stays out of the default groups and of CI.
-- [ ] 7d.8 REFACTOR; GATE; push `feat/s7d-anthropic-extractor`.
+- [x] 7d.2 RED `tests/unit/infrastructure/test_spend_guard.py`: price of `claude-haiku-5-5`. RED `tests/unit/infrastructure/test_anthropic_extractor.py` (stub client): documented request and nothing else; last text block read, thinking ignored; tokens and measured latency reach meta and the ledger; RE "Interchangeable model providers" (Response that did not end normally); worst case reserved before the call; RE "Spending guard" (Limit would be exceeded; Model without a price).
+- [x] 7d.3 GREEN `app/infrastructure/anthropic_extractor.py` (guard required, client injected, no SDK import); provider, model id and price in `app/settings.py`.
+- [x] 7d.4 RED then GREEN `tests/contract/test_field_extractor_contract.py`: Anthropic entry with a stub client (RE "Interchangeable model providers": Same response from another provider); live entries `live-anthropic` and `live-bedrock`, deselected by default.
+- [x] 7d.5 RED `tests/unit/evaluation/test_record_command.py`: RE "Spending guard" (Run not approved, with both providers; Bedrock run without a budget alert; Approved Anthropic run without a budget alert); RE "Interchangeable model providers" (Provider not named); one attempt and a long timeout, no key passed; other commands work without the SDK.
+- [x] 7d.6 GREEN `eval/wiring.py`, `eval/record.py`, `eval/__main__.py` (`--provider`; `anthropic` imported only on the live path).
+- [x] 7d.7 Add `anthropic` to the `live` group in `pyproject.toml` and regenerate `uv.lock`; it stays out of the default groups and of CI.
+- [x] 7d.8 REFACTOR; GATE; push `feat/s7d-anthropic-extractor`.
 
 **Real Anthropic API**
 

@@ -1,7 +1,8 @@
 """Stop a paid call before it is made when the budget could not cover it.
 
-Every call is counted in a committed ledger, in whole micro-USD. The AWS budget alert stays
-the real backstop: this guard only knows the calls that went through it.
+Every call is counted in a committed ledger, in whole micro-USD. The real backstop is outside:
+the AWS budget alert, or the prepaid credit of the Anthropic account. This guard only knows the
+calls that went through it.
 """
 
 import json

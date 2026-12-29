@@ -18,6 +18,7 @@ from app.core.ports import ExtractionRejected, FieldExtractor, RejectionCode
 from app.core.receipt import ExtractionMeta, RawExtraction, Receipt
 from app.core.review import ReviewReason
 from app.core.validation import default_rules
+from app.infrastructure.anthropic_extractor import AnthropicExtractor
 from app.infrastructure.bedrock_extractor import BedrockExtractor
 from app.infrastructure.extraction_schema import PROMPT_VERSION
 from app.infrastructure.in_memory_audit_log import InMemoryAuditLog
@@ -27,17 +28,34 @@ from app.infrastructure.replay_extractor import (
     ReplayExtractor,
 )
 from app.infrastructure.spend_guard import SpendGuard
-from app.settings import BUDGET_MICRO_USD, CAPACITY_POLICY, EXTRACTION_MODEL_ID, MODEL_PRICES
+from app.settings import (
+    BUDGET_MICRO_USD,
+    CAPACITY_POLICY,
+    EXTRACTION_MODEL_IDS,
+    EXTRACTION_PROVIDER,
+    MODEL_PRICES,
+    Provider,
+)
 from eval.corpus.build import DATA_DIR
 from eval.wiring import RunNotApproved, approve, live_extractor
-from tests.fakes import FakeExtractor, FakeReader, StubConverseClient
+from tests.fakes import (
+    FakeExtractor,
+    FakeReader,
+    StubConverseClient,
+    StubMessagesClient,
+    text_block,
+)
 from tests.receipts import CLEAN_EXTRACTION, CLEAN_RECEIPT, SOURCE_TEXT, response_of
 
 type Result = RawExtraction | ExtractionRejected
 type Build = Callable[[Result], FieldExtractor]
 
 DOCUMENT = DocumentText(SOURCE_TEXT)
-META = replace(CLEAN_EXTRACTION.meta, model_id=EXTRACTION_MODEL_ID, prompt_version=PROMPT_VERSION)
+META = replace(
+    CLEAN_EXTRACTION.meta,
+    model_id=EXTRACTION_MODEL_IDS[EXTRACTION_PROVIDER],
+    prompt_version=PROMPT_VERSION,
+)
 ACCEPTED = replace(CLEAN_EXTRACTION, meta=META)
 REJECTED = ExtractionRejected(RejectionCode.MALFORMED, META)
 
@@ -52,26 +70,45 @@ def replayed(result: Result, directory: Path) -> FieldExtractor:
     return ReplayExtractor(RecordingStore(path), META.model_id)
 
 
-def bedrock(result: Result, directory: Path) -> FieldExtractor:
-    """The real adapter with a stub client, whose text is a valid response or not JSON."""
-    text = "not JSON"
-    if isinstance(result, RawExtraction):
-        text = json.dumps(response_of(result))
+def response_text(result: Result) -> str:
+    """What a stub client answers: a valid response, or a text that is not JSON."""
+    return json.dumps(response_of(result)) if isinstance(result, RawExtraction) else "not JSON"
+
+
+def guard_in(directory: Path) -> SpendGuard:
     ledger = directory / "spend-ledger.json"
-    guard = SpendGuard(ledger, MODEL_PRICES, BUDGET_MICRO_USD, budget_alert="demo-alert")
-    client = StubConverseClient({"text": text})
-    return BedrockExtractor(client, guard, META.model_id, 16_000, 2_000)
+    return SpendGuard(ledger, MODEL_PRICES, BUDGET_MICRO_USD, budget_alert="demo-alert")
 
 
-def live(result: Result, directory: Path) -> FieldExtractor:
-    """The real service: one billable call per test, counted in the committed ledger.
+def anthropic(result: Result, directory: Path) -> FieldExtractor:
+    client = StubMessagesClient(text_block(response_text(result)))
+    model_id = EXTRACTION_MODEL_IDS[Provider.ANTHROPIC]
+    return AnthropicExtractor(client, guard_in(directory), model_id, 16_000, 2_000)
 
-    It runs only with `-m live`, NOMINA_ALLOW_SPEND=1 and NOMINA_BUDGET_ALERT=<name>.
-    """
+
+def bedrock(result: Result, directory: Path) -> FieldExtractor:
+    client = StubConverseClient({"text": response_text(result)})
+    model_id = EXTRACTION_MODEL_IDS[Provider.BEDROCK]
+    return BedrockExtractor(client, guard_in(directory), model_id, 16_000, 2_000)
+
+
+def live_anthropic(result: Result, directory: Path) -> FieldExtractor:
+    """It runs only with `-m live` and NOMINA_ALLOW_SPEND=1."""
+    return live(Provider.ANTHROPIC, result, directory)
+
+
+def live_bedrock(result: Result, directory: Path) -> FieldExtractor:
+    """It runs only with `-m live`, NOMINA_ALLOW_SPEND=1 and NOMINA_BUDGET_ALERT=<name>."""
+    return live(Provider.BEDROCK, result, directory)
+
+
+def live(provider: Provider, result: Result, directory: Path) -> FieldExtractor:
+    """The real service: one billable call per test, counted in the committed ledger."""
     if isinstance(result, ExtractionRejected):
         pytest.skip("a real model cannot be asked to break the schema")
+    alert = os.environ.get("NOMINA_BUDGET_ALERT", "")
     try:
-        approval = approve(True, os.environ.get("NOMINA_BUDGET_ALERT", ""), os.environ)
+        approval = approve(provider, True, alert, os.environ)
     except RunNotApproved as error:
         pytest.skip(str(error))
     return live_extractor(DATA_DIR, RecordingStore(directory / "extraction.jsonl"), approval)
@@ -80,8 +117,10 @@ def live(result: Result, directory: Path) -> FieldExtractor:
 EXTRACTORS = [
     pytest.param(fake, id="fake"),
     pytest.param(replayed, id="replay"),
+    pytest.param(anthropic, id="anthropic"),
     pytest.param(bedrock, id="bedrock"),
-    pytest.param(live, id="live", marks=pytest.mark.live),
+    pytest.param(live_anthropic, id="live-anthropic", marks=pytest.mark.live),
+    pytest.param(live_bedrock, id="live-bedrock", marks=pytest.mark.live),
 ]
 
 
@@ -102,14 +141,23 @@ def no_network_and_no_credentials(
 
     monkeypatch.setattr(socket.socket, "connect", refuse)
     monkeypatch.setattr(socket, "create_connection", refuse)
-    for name in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_PROFILE"):
+    for name in (
+        "ANTHROPIC_API_KEY",
+        "ANTHROPIC_AUTH_TOKEN",
+        "ANTHROPIC_PROFILE",
+        "AWS_ACCESS_KEY_ID",
+        "AWS_SECRET_ACCESS_KEY",
+        "AWS_SESSION_TOKEN",
+        "AWS_PROFILE",
+    ):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("AWS_SHARED_CREDENTIALS_FILE", str(tmp_path / "none"))
     monkeypatch.setenv("AWS_CONFIG_FILE", str(tmp_path / "none"))
 
 
 def assert_complete(meta: ExtractionMeta) -> None:
-    assert (meta.model_id, meta.prompt_version) == (META.model_id, PROMPT_VERSION)
+    assert meta.model_id in EXTRACTION_MODEL_IDS.values()
+    assert meta.prompt_version == PROMPT_VERSION
     assert min(meta.input_tokens, meta.output_tokens, meta.latency_ms) > 0
 
 

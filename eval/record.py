@@ -30,7 +30,7 @@ def record_corpus(data_dir: Path, approval: Approval) -> tuple[int, int]:
     """
     documents = _frozen_documents(data_dir)
     store = recording_store(data_dir)
-    recorded = replay_extractor(store)
+    recorded = replay_extractor(store, approval.provider)
     pending = {id_: text for id_, text in documents.items() if not _has(recorded, text)}
     extractor = live_extractor(data_dir, store, approval)
     for receipt_id, document in pending.items():

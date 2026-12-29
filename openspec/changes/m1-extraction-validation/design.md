@@ -125,7 +125,7 @@ The request carries no sampling parameters and no forced tool choice, so it is v
 | Model | `claude-haiku-5-5`, the model planned for Bedrock. USD 0.10 and 0.50 per million tokens for prompts of up to 100,000 tokens; a receipt is far below that. A longer prompt has a higher price that the table does not hold |
 | Response | JSON in the last `text` block, and only when `stop_reason` is `end_turn`. `max_tokens`, `refusal`, `schema_enforcement_failed` and any other give `ExtractionRejected(incomplete)`, with their cost |
 | Usage | Tokens from `usage.input_tokens` and `usage.output_tokens`. The response has no latency field, so the adapter times the call: it includes the network, unlike `metrics.latencyMs` of Bedrock |
-| Recording | Same file and key. The model id differs between providers, so their recordings never mix; `region` is `global` |
+| Recording | Same file and key. The model id differs between providers, so their recordings never mix. The request names no region, so `region` is recorded as `workspace-default` |
 | Run start | `--live` and `NOMINA_ALLOW_SPEND=1`. No budget alert: AWS does not bill these calls. The prepaid credit of the account is the external cap, and the ledger keeps an empty alert name |
 | Guard | Unchanged: one ledger and one USD 5 budget for both providers |
 

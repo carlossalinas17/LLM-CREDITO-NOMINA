@@ -11,15 +11,17 @@ from typing import Any
 
 import pytest
 
-from app.settings import BUDGET_MICRO_USD, EXTRACTION_MODEL_ID
+from app.settings import BUDGET_MICRO_USD
 from eval.__main__ import main
 from eval.corpus.build import build_corpus
-from eval.wiring import bedrock_client
-from tests.fakes import StubConverseClient
+from eval.wiring import anthropic_client, bedrock_client
+from tests.fakes import StubConverseClient, StubMessagesClient, text_block
 from tests.receipts import CLEAN_EXTRACTION, response_of
 
-APPROVED = ["record", "--live", "--budget-alert", "demo-alert"]
-TEXT = {"text": json.dumps(response_of(CLEAN_EXTRACTION))}
+APPROVED = ["record", "--live"]  # the default provider, which has no budget alert
+BEDROCK = ["record", "--live", "--provider", "bedrock", "--budget-alert", "demo-alert"]
+RESPONSE = json.dumps(response_of(CLEAN_EXTRACTION))
+TEXT = text_block(RESPONSE)
 
 
 @pytest.fixture(scope="module")
@@ -40,12 +42,15 @@ def no_client(monkeypatch: pytest.MonkeyPatch) -> None:
     def refuse() -> None:
         pytest.fail("a client was built")
 
+    monkeypatch.setattr("eval.wiring.anthropic_client", refuse)
     monkeypatch.setattr("eval.wiring.bedrock_client", refuse)
     monkeypatch.setenv("NOMINA_ALLOW_SPEND", "1")
 
 
-def answer_with(client: object, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("eval.wiring.bedrock_client", lambda: client)
+def answer_with(
+    client: object, monkeypatch: pytest.MonkeyPatch, builder: str = "anthropic_client"
+) -> None:
+    monkeypatch.setattr(f"eval.wiring.{builder}", lambda: client)
 
 
 def recordings(data: Path) -> list[dict[str, Any]]:
@@ -62,12 +67,19 @@ def ledger(data: Path) -> list[dict[str, Any]]:
 @pytest.mark.parametrize(
     ("arguments", "allowed", "missing"),
     [
-        (["--budget-alert", "a"], "1", "--live"),
-        (["--live", "--budget-alert", "a"], None, "NOMINA_ALLOW_SPEND=1"),
-        (["--live", "--budget-alert", "a"], "true", "NOMINA_ALLOW_SPEND=1"),
-        (["--live"], "1", "--budget-alert <name>"),
-        (["--live", "--budget-alert", " "], "1", "--budget-alert <name>"),
-        ([], None, "--live, NOMINA_ALLOW_SPEND=1, --budget-alert <name>"),
+        ([], "1", "--live"),
+        (["--live"], None, "NOMINA_ALLOW_SPEND=1"),
+        (["--live"], "true", "NOMINA_ALLOW_SPEND=1"),
+        (["--provider", "anthropic"], None, "--live, NOMINA_ALLOW_SPEND=1"),
+        (["--provider", "bedrock", "--budget-alert", "a"], "1", "--live"),
+        (["--provider", "bedrock", "--live", "--budget-alert", "a"], None, "NOMINA_ALLOW_SPEND=1"),
+        (["--provider", "bedrock", "--live"], "1", "--budget-alert <name>"),
+        (["--provider", "bedrock", "--live", "--budget-alert", " "], "1", "--budget-alert <name>"),
+        (
+            ["--provider", "bedrock"],
+            None,
+            "--live, NOMINA_ALLOW_SPEND=1, --budget-alert <name>",
+        ),
     ],
 )
 def test_a_run_without_the_whole_approval_stops_before_any_call(
@@ -88,29 +100,64 @@ def test_a_run_without_the_whole_approval_stops_before_any_call(
     assert not (data / "recordings").exists()
 
 
+@pytest.mark.parametrize(
+    ("arguments", "builder", "client", "model_id", "region", "alert"),
+    [
+        pytest.param(
+            [*APPROVED, *extra],
+            "anthropic_client",
+            StubMessagesClient(TEXT),
+            "claude-haiku-5-5",
+            "workspace-default",
+            "",
+            id=id_,
+        )
+        for id_, extra in {
+            "default": [],
+            "anthropic": ["--provider", "anthropic"],
+            "ignored alert": ["--budget-alert", "demo-alert"],
+        }.items()
+    ]
+    + [
+        pytest.param(
+            BEDROCK,
+            "bedrock_client",
+            StubConverseClient({"text": RESPONSE}),
+            "global.anthropic.claude-haiku-5-5",
+            "us-east-1",
+            "demo-alert",
+            id="bedrock",
+        )
+    ],
+)
 def test_an_approved_run_records_the_corpus_and_a_second_run_pays_nothing(
-    data: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    arguments: list[str],
+    builder: str,
+    client: StubMessagesClient | StubConverseClient,
+    model_id: str,
+    region: str,
+    alert: str,
+    data: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    client = StubConverseClient(TEXT)
-    answer_with(client, monkeypatch)
+    answer_with(client, monkeypatch, builder)
 
-    assert main(APPROVED, data) == 0
+    assert main(arguments, data) == 0
 
     assert capsys.readouterr() == ("30 recorded, 0 already recorded\n", "")
     manifest = json.loads((data / "manifest.json").read_text(encoding="utf-8"))
     hashes = [entry["text_sha256"] for entry in manifest["receipts"]]
     assert [kept["document_sha256"] for kept in recordings(data)] == sorted(hashes)
-    assert {(kept["model_id"], kept["region"]) for kept in recordings(data)} == {
-        (EXTRACTION_MODEL_ID, "us-east-1")
-    }
+    assert {(kept["model_id"], kept["region"]) for kept in recordings(data)} == {(model_id, region)}
     calls = ledger(data)
     assert len(calls) == 30
     # 900 and 300 tokens at USD 0.10 and USD 0.50 per million.
-    assert {(call["budget_alert"], call["cost_micro_usd"]) for call in calls} == {
-        ("demo-alert", 240)
+    assert {(call["model_id"], call["budget_alert"], call["cost_micro_usd"]) for call in calls} == {
+        (model_id, alert, 240)
     }
 
-    assert main(APPROVED, data) == 0
+    assert main(arguments, data) == 0
 
     assert capsys.readouterr().out == "0 recorded, 30 already recorded\n"
     assert len(client.requests) == len(ledger(data)) == 30
@@ -120,7 +167,7 @@ def test_the_budget_stops_the_run_and_keeps_what_was_recorded(
     data: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Three of these calls leave USD 0.0005, less than another one could cost.
-    answer_with(StubConverseClient(TEXT, input_tokens=0, output_tokens=3_333_000), monkeypatch)
+    answer_with(StubMessagesClient(TEXT, input_tokens=0, output_tokens=3_333_000), monkeypatch)
 
     assert main(APPROVED, data) == 1
 
@@ -133,8 +180,9 @@ def test_the_budget_stops_the_run_and_keeps_what_was_recorded(
 class FailingClient:
     def __init__(self) -> None:
         self.calls = 0
+        self.messages = self
 
-    def converse(self, **request: Any) -> dict[str, Any]:
+    def create(self, **request: Any) -> dict[str, Any]:
         self.calls += 1
         raise ConnectionError(str(request["messages"]))
 
@@ -150,7 +198,7 @@ def test_a_failing_call_stops_the_run_without_showing_the_document(
     assert capsys.readouterr() == ("", "error: ConnectionError in document nomina-001\n")
     assert client.calls == 1
 
-    answer_with(StubConverseClient(TEXT), monkeypatch)
+    answer_with(StubMessagesClient(TEXT), monkeypatch)
     assert main(APPROVED, data) == 0
     assert capsys.readouterr().out == "30 recorded, 0 already recorded\n"
     assert [call["settled"] for call in ledger(data)] == [False] + [True] * 30
@@ -169,22 +217,45 @@ def test_a_text_that_is_not_the_one_of_the_manifest_stops_the_run_before_any_cal
     assert not (data / "recordings").exists()
 
 
-def test_only_an_approved_run_needs_boto3(
-    data: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("approved", [APPROVED, BEDROCK], ids=["anthropic", "bedrock"])
+def test_only_an_approved_run_needs_the_package_of_its_provider(
+    approved: list[str],
+    data: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr("eval.wiring.anthropic_client", anthropic_client)
     monkeypatch.setattr("eval.wiring.bedrock_client", bedrock_client)
-    monkeypatch.setitem(sys.modules, "boto3", None)  # importing it fails, installed or not
+    for package in ("anthropic", "boto3"):
+        monkeypatch.setitem(sys.modules, package, None)  # importing it fails, installed or not
 
     assert main(["corpus"], data) == 0
-    assert main(["record"], data) == 1
+    assert main([option for option in approved if option != "--live"], data) == 1
     assert "not approved" in capsys.readouterr().err
 
-    assert main(APPROVED, data) == 1
+    assert main(approved, data) == 1
     assert capsys.readouterr().err == "error: ModuleNotFoundError\n"
     assert not (data / "recordings").exists()
 
 
-def test_the_client_makes_one_attempt_and_waits_for_a_slow_answer(
+def test_the_anthropic_client_makes_one_attempt_and_is_given_no_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    package = ModuleType("anthropic")
+    built: dict[str, Any] = {}
+    monkeypatch.setattr(
+        package, "Anthropic", lambda **options: built.update(options), raising=False
+    )
+    monkeypatch.setitem(sys.modules, "anthropic", package)
+
+    anthropic_client()
+
+    # Equal, not "contains": the SDK finds the credentials, so the code never holds them.
+    # A retry could be charged again, and the guard counts one call.
+    assert built == {"timeout": 300, "max_retries": 0}
+
+
+def test_the_bedrock_client_makes_one_attempt_and_waits_for_a_slow_answer(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     built: dict[str, Any] = {}
