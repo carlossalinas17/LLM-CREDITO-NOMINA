@@ -1,10 +1,12 @@
 # Policy Questions Specification
 
+> **Amended on 2026-12-29.** BM25 alone retrieved an accepted clause for 10 of the 14 answerable questions, and three of the misses share no word with their clause. The answer path now uses a hybrid of BM25 and local embeddings (slice R3b), with committed vectors. The citation checks, outcomes, spending and trial rules did not change.
+
 ## Purpose
 
 An analyst asks about the credit policy and gets an answer with verified citations, or a clear statement that there is none to show. The LLM writes; code retrieves, checks the citations and decides what is shown.
 
-**Cut line**: R1 to R5. Local embeddings (R6) and the Bedrock answer writer (R7) are optional and add no requirement here.
+**Cut line**: R1 to R5, including R3b (local embeddings and the hybrid retriever). The Bedrock answer writer (R7) is optional and adds no requirement here.
 
 ## Requirements
 
@@ -62,25 +64,139 @@ An automated test MUST read the percentage, the codes and the example from the d
 
 **Slice**: R3
 
-Retrieval MUST return at most 5 passages, the most relevant first, by the words they share with the question. Case, accents and Spanish inflection MUST NOT prevent a match, and words without meaning of their own, such as articles, MUST NOT count as one. The same question and document MUST always give the same passages in the same order, without a network call or credentials.
+Lexical retrieval (BM25) MUST rank passages, the most relevant first, by the words they share with the question. Case, accents and Spanish inflection MUST NOT prevent a match, and words without meaning of their own, such as articles, MUST NOT count as one. A passage that shares no word with the question is not in this ranking. The same question and document MUST always give the same ranking, without a network call or credentials.
+
+It is one of the two rankings of the hybrid. Used alone, it MUST return at most 5 passages, and only the evaluation uses it that way.
 
 #### Scenario: Inflected word
 
 - GIVEN a document where only one clause contains `préstamos`, and the question `PRÉSTAMO`
-- WHEN passages are retrieved
+- WHEN passages are retrieved with BM25 alone
 - THEN that clause is the only passage
 
 #### Scenario: Equal relevance
 
-- GIVEN two clauses with the same relevance for a question
-- WHEN passages are retrieved twice
+- GIVEN two clauses with the same lexical relevance for a question
+- WHEN passages are retrieved twice with BM25 alone
 - THEN both runs return them in the same order
 
 #### Scenario: No shared word
 
 - GIVEN a question that shares only articles and prepositions with the document
-- WHEN passages are retrieved
+- WHEN passages are retrieved with BM25 alone
 - THEN there are none
+
+### Requirement: Hybrid retrieval
+
+**Slice**: R3b
+
+The answer path MUST retrieve with a hybrid of two rankings of the same clauses:
+
+| Ranking | Order | Clauses in it |
+|---|---|---|
+| Lexical | BM25, as in the previous requirement | Those that share a word with the question |
+| Embeddings | Exact cosine similarity between the vector of the question and that of each clause | All |
+
+The two rankings MUST be fused by reciprocal rank fusion with a constant of 60 and equal weight. Each ranking contributes only its first 5 positions, the number of passages sent, or fewer when it has fewer; the lexical one may contribute none. The score of a clause is the sum of 1 / (60 + position) over the rankings that contain it within those first 5, with positions that start at 1.
+
+The hybrid MUST order the clauses by score, highest first, and return the first 5, or all of them when there are fewer. A tie, in the embeddings ranking or in the fusion, MUST be resolved by clause number, lowest first. The constant, the equal weight and the depth of 5 MUST be fixed before the hybrid is measured, and MUST NOT be tuned afterwards.
+
+The complete rankings MUST NOT be fused. The lexical ranking holds only the clauses that share a word with the question, and the other holds all of them. With 20 clauses, one in both complete rankings would score at least 2/80 and one in the embeddings ranking alone at most 1/61, so a clause without a shared word could never be sent when BM25 ranks five or more.
+
+The same policy, question and vectors MUST give the same passages in the same order on any machine. Retrieval MUST NOT use a network call, credentials, an embeddings API or a billable service. BM25 alone, embeddings alone and the hybrid MUST be interchangeable without changing the domain.
+
+#### Scenario: Clause only in the embeddings ranking
+
+- GIVEN a lexical ranking of ten clauses without clause 2, an embeddings ranking with clause 2 first, and no clause in the first 5 of both
+- WHEN passages are retrieved with the hybrid
+- THEN clause 2 is one of the 5 passages
+
+#### Scenario: Both rankings count
+
+- GIVEN a clause in position 5 of both rankings and another in position 1 of only one of them
+- WHEN they are fused
+- THEN the first clause, with 2/65, is before the second, with 1/61
+
+#### Scenario: Position beyond the first five
+
+- GIVEN a clause in position 1 of the embeddings ranking and position 6 of the lexical one
+- WHEN they are fused
+- THEN its score is 1/61, because position 6 adds nothing
+
+#### Scenario: Lexical ranking with fewer than five clauses
+
+- GIVEN a lexical ranking of clauses 4 and 9, and an embeddings ranking that starts with 1, 2, 3, 5 and 6
+- WHEN passages are retrieved with the hybrid
+- THEN they are clauses 1, 4, 2, 9 and 3, in that order
+
+#### Scenario: Empty lexical ranking
+
+- GIVEN a question that shares no word with any clause
+- WHEN passages are retrieved with the hybrid
+- THEN they are the first 5 of the embeddings ranking, in the same order
+
+#### Scenario: Tie in the fusion
+
+- GIVEN clause 7 first in the lexical ranking and second in the other, and clause 3 second and first
+- WHEN they are fused
+- THEN clause 3 is before clause 7
+
+### Requirement: Committed vectors
+
+**Slice**: R3b
+
+The vectors of every clause, frozen question and trial question MUST be committed. Each vector MUST be tied to the identifier of the embedding model and to a hash of the exact text that was embedded, including anything added to the clause or question before embedding it.
+
+A vector is stale when its text or the configured model is no longer the one it is tied to. A missing, stale or malformed vector MUST be an error that names the clause number or question id. When the vectors cannot be parsed at all, they fail as a whole and no id is named. A bad vector MUST NOT be ignored, replaced or computed during the evaluation. Vectors of different models MUST NOT be compared.
+
+The tests, `eval run`, `eval run --check` and CI MUST NOT need, download or run the embedding model. A local command MUST regenerate the vectors with it, without credentials or a billable call.
+
+#### Scenario: Clause changed
+
+- GIVEN committed vectors and a clause 9 whose text was edited afterwards
+- WHEN the vectors are loaded
+- THEN loading fails and names clause 9 as stale
+
+#### Scenario: Question without a vector
+
+- GIVEN a frozen or trial question with no committed vector
+- WHEN the vectors of the evaluation are loaded
+- THEN loading fails and names the question id
+
+#### Scenario: Embedding model changed
+
+- GIVEN vectors made with a model other than the configured one
+- WHEN they are loaded
+- THEN loading fails because they are stale
+
+#### Scenario: Model not installed
+
+- GIVEN valid committed vectors and an environment without the embedding model
+- WHEN a frozen question is retrieved
+- THEN the passages are the same as with the model installed
+
+### Requirement: Question without a committed vector
+
+**Slice**: R3b
+
+Outside the evaluation, a question whose exact text has no committed vector MUST be embedded with the configured local model, and compared with the committed vectors of the clauses. Its vector MUST NOT be logged or stored, because the question could hold personal data.
+
+When the model is not installed or cannot run, the question MUST end in a typed error that identifies this cause, before any LLM call. It is an error, not one of the three outcomes: nothing was learned about the policy. The system MUST NOT fall back to BM25 alone, and MUST NOT download the model while it answers. Getting the model is a separate, explicit step.
+
+A fake embedding model MUST be usable in its place without changing the domain.
+
+#### Scenario: New question, model installed
+
+- GIVEN a question with no committed vector and the configured model available
+- WHEN it is asked
+- THEN it is embedded locally and its passages come from the hybrid
+
+#### Scenario: New question, model not installed
+
+- GIVEN a question with no committed vector and no embedding model
+- WHEN it is asked
+- THEN it ends in the typed error of the missing model, not in `NotInPolicy` or a withheld answer
+- AND no passage is retrieved with BM25 alone and the LLM is not called
 
 ### Requirement: Answer contract
 
@@ -115,6 +231,8 @@ Code MUST apply these checks in order. The first one that applies decides the ou
 
 Check 6 MUST compare as the Milestone 1 evidence rule does: Unicode form and whitespace are ignored, case and accents are not, and a quote that cuts a number does not match. The minimum length MUST be fixed in code and MUST reject a quote that is only a figure, such as `40%`. Check 7 MUST compare complete numbers as printed: `40` is not in `140`.
 
+Check 1 is a contract of the use case, whichever retriever it receives. The hybrid always returns passages for a policy with clauses, even when none of them answers, so an unanswerable question depends on the null answer of check 3 and on the checks after it.
+
 #### Scenario: Verified answer
 
 - GIVEN an answer with `40%` and a citation of a sent passage whose literal quote contains `40%`
@@ -123,7 +241,7 @@ Check 6 MUST compare as the Milestone 1 evidence rule does: Unicode form and whi
 
 #### Scenario: Nothing retrieved
 
-- GIVEN a question for which no passage is retrieved
+- GIVEN a retriever that returns no passage for a question
 - WHEN it is asked
 - THEN the outcome is `NotInPolicy` and the LLM is not called
 
@@ -195,6 +313,8 @@ Each recording MUST keep the answer and citations as the model returned them, be
 
 A recording MUST be replayed only when the question, the passages sent and their order, the prompt, the response schema and the model are the ones recorded. Otherwise replay MUST fail and MUST NOT call the real model. The Milestone 1 recordings MUST remain valid without changes.
 
+The embedding model and the vectors are not part of what identifies a recording. A change of either makes a recording stale when it changes the message sent to the LLM, which holds the passages, as a change of the policy, the retriever or the passage count does.
+
 #### Scenario: Replay without credentials
 
 - GIVEN a valid recording and no credentials
@@ -204,8 +324,14 @@ A recording MUST be replayed only when the question, the passages sent and their
 #### Scenario: Passages changed
 
 - GIVEN a recording made with five passages
-- WHEN a change of the policy, the retriever or the passage count alters what is sent
+- WHEN a change of the policy, the retriever, the embedding model, the committed vectors or the passage count alters what is sent
 - THEN replay fails and reports that a new recording is needed
+
+#### Scenario: Vectors changed, same message
+
+- GIVEN a valid recording and regenerated vectors that leave the message sent to the LLM unchanged
+- WHEN replay runs
+- THEN the recording is still valid
 
 #### Scenario: Prompt or model changed
 

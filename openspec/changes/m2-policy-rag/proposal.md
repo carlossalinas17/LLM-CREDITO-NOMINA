@@ -10,10 +10,13 @@ Answer credit policy questions from the document only, with code-checked citatio
 - R1 fictitious policy, 20 questions, clause parser
 - R2 citation checks, outcomes, ports, use case
 - R3 BM25 retriever
+- R3b local embeddings and the hybrid retriever (amended 2026-12-29)
 - R4 prompt, Anthropic adapter, recordings, paid run
 - R5 metrics, README, `AGENTS.md`; release v0.2.0
 
-**Cut**: R1–R5 is the minimum. Then, if time allows, R6 (local embeddings, compared with BM25) and R7 (Bedrock adapter with a stub); drop R7 first. Without R5, v0.1.0 stays presentable.
+**Cut**: R1–R5, with R3b, is the minimum. Then, if time allows, R7 (Bedrock adapter with a stub). Without R5, v0.1.0 stays presentable.
+
+**Amendment, 2026-12-29**: R3 measured BM25 at hit@5 = 10 of 14 on the frozen questions, with nothing adjusted; three misses share no word with their clause, so tuning cannot recover them. The user then moved embeddings into the answer path, as a hybrid of BM25 and local embeddings. The former optional slice R6 becomes R3b, before the paid run. The README must show the BM25 measurement and say that the method changed because of it.
 
 ### Out of Scope
 - FAISS, LLM judge, question command or screen
@@ -34,7 +37,7 @@ The user confirmed retrieval and outcomes; the rest follows the exploration.
 
 | Topic | Decision |
 |---|---|
-| Retrieval | Own BM25 with `snowballstemmer`, behind `PassageRetriever`; README says "lexical retrieval (BM25)", never semantic or vector search |
+| Retrieval | Hybrid behind `PassageRetriever`: own BM25 with `snowballstemmer`, plus local embeddings compared by exact cosine, fused by reciprocal rank with the standard constant fixed before measuring. No FAISS. README says "hybrid retrieval (BM25 and local embeddings)" and reports BM25 alone, embeddings alone and the hybrid |
 | Outcomes | `Answered`, `NotInPolicy`, or withheld with its own message: the document could not back the answer |
 | Citations | Every quote must be in a passage sent, and every number of the answer in a quote |
 | Evaluation | Policy, questions, retriever and prompt frozen before the paid run |
@@ -60,7 +63,9 @@ The user confirmed retrieval and outcomes; the rest follows the exploration.
 | Risk | Likelihood | Mitigation |
 |---|---|---|
 | Late approval blocks R5 | Med | Ask when R3 merges |
-| BM25 misses paraphrases | Med | Measure hit@5 before paying |
+| BM25 misses paraphrases | Happened: 10 of 14 | Hybrid retrieval in R3b; measure hit@5 again before paying |
+| Method changed after a result on the frozen questions | High | Fix the fusion before measuring, tune nothing, disclose both measurements |
+| Embedding model in CI and in the Milestone 3 image | Med | Committed vectors for CI; the model is an optional dependency group |
 | Tuning on published questions | Med | Separate trial questions; README discloses adjustments |
 | Real quote, wrong answer | Med | Code cannot detect it; the table counts it |
 | Refactor breaks Milestone 1 | Low | Its table must not change |
