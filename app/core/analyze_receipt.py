@@ -70,6 +70,7 @@ class AnalysisFailed(Exception):
 
     def __init__(self, document_id: str, error_type: str) -> None:
         super().__init__(f"analysis of document {document_id} failed: {error_type}")
+        self.error_type = error_type
 
 
 class AnalyzeReceipt:

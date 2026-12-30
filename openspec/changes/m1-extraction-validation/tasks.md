@@ -216,11 +216,11 @@ Every real call needs the user's explicit approval in the session, prepaid credi
 
 ### S8a: Metrics and runner (~310) | needs S5b, S7d | feat/s8a-metrics
 
-- [ ] 8a.1 RED `tests/unit/evaluation/test_metrics.py`: EV "Extraction metrics" (Errors in and out of review); missing or invented values are wrong; lines match on kind, code, concept and cents; receipts sent to review.
-- [ ] 8a.2 RED same file: EV "Tampered receipt results" (One tampered receipt missed); EV "Cost and latency per document" (Cost from recorded tokens), rejected calls counted, p50 and p95.
-- [ ] 8a.3 RED `tests/unit/evaluation/test_runner.py`: EV "Fair scoring" (XML withheld from the pipeline); XML supplied only when the label sets `supply_reference`.
-- [ ] 8a.4 GREEN `eval/metrics.py`, `eval/runner.py`.
-- [ ] 8a.5 REFACTOR; GATE; SHIP `feat(eval): compute extraction metrics`.
+- [x] 8a.1 RED `tests/unit/evaluation/test_metrics.py`: EV "Extraction metrics" (Errors in and out of review); missing or invented values are wrong; lines match on kind, code, concept and cents; receipts sent to review.
+- [x] 8a.2 RED same file: EV "Tampered receipt results" (One tampered receipt missed); EV "Cost and latency per document" (Cost from recorded tokens), rejected calls counted, p50 and p95.
+- [x] 8a.3 RED `tests/unit/evaluation/test_runner.py`: EV "Fair scoring" (XML withheld from the pipeline); XML supplied only when the label sets `supply_reference`.
+- [x] 8a.4 GREEN `eval/metrics.py`, `eval/runner.py`.
+- [x] 8a.5 REFACTOR; GATE; SHIP `feat(eval): compute extraction metrics`.
 
 ### S8b: Results table and README (~270) | needs S8a | feat/s8b-results-table
 
