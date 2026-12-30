@@ -52,3 +52,6 @@ MODEL_PRICES = {
     "us.anthropic.claude-haiku-5-5": TokenPrice(input=110_000, output=550_000),
     "global.anthropic.claude-sonnet-5-6": TokenPrice(input=2_000_000, output=10_000_000),
 }
+
+# How many clauses of the policy are sent with a question. A change makes the recordings stale.
+PASSAGES_SENT = 5
