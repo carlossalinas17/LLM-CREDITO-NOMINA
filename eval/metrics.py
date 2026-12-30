@@ -111,8 +111,8 @@ def compute_metrics(
                 if receipt.tampering is not None
             ]
         ),
-        cost=_cost(calls, prices),
-        latency=_latency([call.latency_ms for call in calls]),
+        cost=cost_of(calls, prices),
+        latency=latency_of(calls),
     )
 
 
@@ -194,7 +194,8 @@ def _is_detected(outcome: ReviewOutcome, tampering: Tampering) -> bool:
     return flagged.issuperset(tampering.fields)
 
 
-def _cost(calls: Sequence[ExtractionMeta], prices: Mapping[str, TokenPrice]) -> Cost:
+def cost_of(calls: Sequence[ExtractionMeta], prices: Mapping[str, TokenPrice]) -> Cost:
+    """Add up the recorded tokens at the published prices. The policy questions use it too."""
     # Tokens times micro-USD per million tokens: integers, in millionths of a micro-USD.
     # TokenPrice.cost is for the budget: it rounds every call up.
     total = sum(
@@ -205,8 +206,9 @@ def _cost(calls: Sequence[ExtractionMeta], prices: Mapping[str, TokenPrice]) -> 
     return Cost(Decimal(total).scaleb(-12), len(calls))
 
 
-def _latency(times_ms: Sequence[int]) -> Latency:
-    ordered = sorted(times_ms)
+def latency_of(calls: Sequence[ExtractionMeta]) -> Latency:
+    """Measure the recorded times. There must be at least one call."""
+    ordered = sorted(call.latency_ms for call in calls)
 
     def percentile(percent: int) -> int:
         """Nearest rank: the smallest recorded time that covers that percentage of the calls."""
