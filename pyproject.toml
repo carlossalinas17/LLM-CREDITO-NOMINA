@@ -21,6 +21,7 @@ eval = [
 ]
 # Only for real, billable calls. It stays out of the default groups and of CI.
 live = [
+    "anthropic>=2.25.0",
     "boto3>=1.45.7",
 ]
 
@@ -45,7 +46,7 @@ files = ["app", "eval", "tests", "tools"]
 explicit_package_bases = true
 
 [[tool.mypy.overrides]]
-module = ["boto3.*", "botocore.*", "defusedxml.*", "pypdfium2.*", "reportlab.*"]
+module = ["anthropic.*", "boto3.*", "botocore.*", "defusedxml.*", "pypdfium2.*", "reportlab.*"]
 ignore_missing_imports = true  # no type information, or not installed
 
 [tool.pytest.ini_options]

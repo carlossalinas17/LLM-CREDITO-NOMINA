@@ -1,5 +1,7 @@
 """Configuration of the demo, passed to the core by whoever wires it."""
 
+from enum import StrEnum
+
 from app.core.capacity import CapacityPolicy
 from app.infrastructure.spend_guard import TokenPrice
 
@@ -14,11 +16,26 @@ CAPACITY_POLICY = CapacityPolicy(
     keywords=frozenset({"PTMO", "CRED"}),
 )
 
-# The live run writes recordings under this profile, and every replay looks for it.
-EXTRACTION_MODEL_ID = "global.anthropic.claude-haiku-5-5"
-BEDROCK_REGION = "us-east-1"
 
-# Provisional: no real call has been made yet, and the first one settles them (task 7b.2).
+class Provider(StrEnum):
+    """Who answers a real extraction call."""
+
+    ANTHROPIC = "anthropic"
+    BEDROCK = "bedrock"
+
+
+# AWS denied the Bedrock quota on 2026-12-29, so the fallback of AGENTS.md is the default.
+EXTRACTION_PROVIDER = Provider.ANTHROPIC
+
+# A live run writes its recordings under the id of its provider, and a replay looks for that id.
+EXTRACTION_MODEL_IDS = {
+    Provider.ANTHROPIC: "claude-haiku-5-5",
+    Provider.BEDROCK: "global.anthropic.claude-haiku-5-5",
+}
+BEDROCK_REGION = "us-east-1"
+ANTHROPIC_REGION = "workspace-default"  # the request names no region, so the workspace decides
+
+# Provisional: no real call has been made yet, and the first one settles them (task 7d.10).
 MAX_OUTPUT_TOKENS = 16_000  # what the model thinks counts too
 INPUT_MARGIN_TOKENS = 2_000  # added to the size of the request, for what the service adds
 READ_TIMEOUT_SECONDS = 300  # a call that is cut off may still be charged
@@ -26,8 +43,11 @@ READ_TIMEOUT_SECONDS = 300  # a call that is cut off may still be charged
 # USD 5 for the whole Milestone 1, in micro-USD.
 BUDGET_MICRO_USD = 5_000_000
 
-# Published prices, read on 2026-12-22. USD 0.10 per million tokens is 100,000 micro-USD.
+# Published prices, read on 2026-12-22, and on 2026-12-29 for the Anthropic API. USD 0.10 per
+# million tokens is 100,000 micro-USD. The price of `claude-haiku-5-5` is the one for prompts of
+# up to 100,000 tokens. A longer prompt costs more, but a receipt is far below that size.
 MODEL_PRICES = {
+    "claude-haiku-5-5": TokenPrice(input=100_000, output=500_000),
     "global.anthropic.claude-haiku-5-5": TokenPrice(input=100_000, output=500_000),
     "us.anthropic.claude-haiku-5-5": TokenPrice(input=110_000, output=550_000),
     "global.anthropic.claude-sonnet-5-6": TokenPrice(input=2_000_000, output=10_000_000),

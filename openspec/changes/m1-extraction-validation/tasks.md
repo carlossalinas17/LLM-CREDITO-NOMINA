@@ -6,7 +6,7 @@ Change `m1-extraction-validation`, due 2026-12-27. Slice ids, dependencies and l
 
 - Spec keys: DP delivery-pipeline, RV receipt-validation, DC discount-capacity, SC synthetic-corpus, DR document-reading, RE receipt-extraction, EV extraction-evaluation. Scenario names are in parentheses.
 - RED: write the test, run it, see it fail for the expected reason. GREEN: minimum code to pass; it satisfies the requirements of the RED tasks above it. REFACTOR: clean up with tests green.
-- Tags: (user) only the user can do it. BLOCKED ON USER APPROVAL: real AWS call or spend.
+- Tags: (user) only the user can do it. BLOCKED ON USER APPROVAL: real model call or spend.
 - **GATE**: run `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy` and `uv run pytest` (includes the `app/core` coverage gate) and read every output. Then confirm the diff is at most 400 changed lines, not counting `uv.lock`, generated corpus files, `manifest.json`, recordings or the ledger. These commands are planned until task 1.8 verifies them.
 - **SHIP**: one Conventional Commit with no AI attribution or co-author trailers; push the slice branch; open the PR into `develop` with the commit message as title (DP "Commit messages and release tag": Squashed feature commit). The body states start, end, dependencies, follow-ups, out of scope, a dependency diagram with this PR marked, focused test and harness results, and the rollback boundary. The user squash-merges. Commit and push need the user's request (`CLAUDE.md`); if the active `gh` account cannot act, the user opens the PR.
 
@@ -15,7 +15,7 @@ Change `m1-extraction-validation`, due 2026-12-27. Slice ids, dependencies and l
 ```
 S0 - S1 - S2 -+- S3a -+- S3b -+
               |       +- S4a -+- S4c - S7a --+
-              |       +- S4b -+              +- S7b - S8a - S8b - release | cut | S9a - S9b
+              |       +- S4b -+              +- S7b - S7d - S8a - S8b - release | cut | S9a - S9b
               +- S5a ---- S6a ---- S6b ------+
 Extra edges: S4a -> S6a; S3b -> S5b; S5a -> S5b; S5b -> S8a
 ```
@@ -167,9 +167,9 @@ Every real call needs the user's explicit approval in the session, an existing A
 
 **Real AWS**
 
-- [ ] 7b.1 BLOCKED ON USER APPROVAL: validate the request shape with one real call (throwaway script outside the repository, synthetic document): schema in outputConfig.textFormat, blocks selected by type, maxTokens, timeout of at least 120 s, usage and latency fields.
+- [ ] 7b.1 SUPERSEDED BY 7d.9 (2026-12-29: Bedrock quota denied by AWS; not to be run). BLOCKED ON USER APPROVAL: validate the request shape with one real call (throwaway script outside the repository, synthetic document): schema in outputConfig.textFormat, blocks selected by type, maxTokens, timeout of at least 120 s, usage and latency fields.
   - First (user): approve in this session, name the budget alert, and grant bedrock:InvokeModel on the profile and destination-region models, with the ARN form confirmed in AWS documentation (open item). Worst case is under USD 0.01 with maxTokens up to 16,000. It may run as soon as S7a is merged.
-- [ ] 7b.2 Settle maxTokens and the input-estimate margin (open items) in `app/settings.py`; close the request-shape and IAM items in `openspec/changes/m1-extraction-validation/design.md`.
+- [ ] 7b.2 (moved to 7d.10 on 2026-12-29, for the Anthropic API; the IAM item stays on hold) Settle maxTokens and the input-estimate margin (open items) in `app/settings.py`; close the request-shape and IAM items in `openspec/changes/m1-extraction-validation/design.md`.
 
 **No AWS account needed**
 
@@ -183,14 +183,38 @@ Every real call needs the user's explicit approval in the session, an existing A
 
 **Real AWS**
 
-- [ ] 7b.10 BLOCKED ON USER APPROVAL: run `uv run python -m eval record --live --budget-alert <name>`; commit `data/synthetic/recordings/extraction.jsonl` and `data/synthetic/recordings/spend-ledger.json`.
+- [ ] 7b.10 SUPERSEDED BY 7d.11 (2026-12-29: Bedrock quota denied by AWS; not to be run). BLOCKED ON USER APPROVAL: run `uv run --isolated --locked --group live python -m eval record --live --provider bedrock --budget-alert <name>`; commit `data/synthetic/recordings/extraction.jsonl` and `data/synthetic/recordings/spend-ledger.json`.
+  - Corrected on 2026-12-29: the earlier command lacked `--group live`, so it ended in `ModuleNotFoundError`.
 
 **No AWS account needed**
 
-- [ ] 7b.11 Replay the whole corpus with no AWS credentials (RE "Interchangeable model providers": Replay without credentials).
+- [x] 7b.11 After 7d.11: replay the whole corpus with no provider credentials (RE "Interchangeable model providers": Replay without credentials).
 - [ ] 7b.12 REFACTOR; GATE; SHIP `feat(extraction): add guarded Bedrock adapter and recordings`.
 
-### S8a: Metrics and runner (~310) | needs S5b, S7b | feat/s8a-metrics
+### S7d: Anthropic API adapter (fallback provider) | needs S7b without its real calls | feat/s7d-anthropic-extractor
+
+AWS denied the Bedrock quota (applied quota 0, increase request refused on 2026-12-29). The user approved the fallback of `AGENTS.md` that day: real calls go to the Anthropic API behind the same port (design D15). The Bedrock adapter stays, tested with a stub client. Budget: 400 changed lines of production code.
+
+**No account needed**
+
+- [x] 7d.1 Update the `receipt-extraction` spec ("Interchangeable model providers", "Spending guard"), `design.md` (D15, "Provider swap") and this file; record the swap in `AGENTS.md`.
+- [x] 7d.2 RED `tests/unit/infrastructure/test_spend_guard.py`: price of `claude-haiku-5-5`. RED `tests/unit/infrastructure/test_anthropic_extractor.py` (stub client): documented request and nothing else; last text block read, thinking ignored; tokens and measured latency reach meta and the ledger; RE "Interchangeable model providers" (Response that did not end normally); worst case reserved before the call; RE "Spending guard" (Limit would be exceeded; Model without a price).
+- [x] 7d.3 GREEN `app/infrastructure/anthropic_extractor.py` (guard required, client injected, no SDK import); provider, model id and price in `app/settings.py`.
+- [x] 7d.4 RED then GREEN `tests/contract/test_field_extractor_contract.py`: Anthropic entry with a stub client (RE "Interchangeable model providers": Same response from another provider); live entries `live-anthropic` and `live-bedrock`, deselected by default.
+- [x] 7d.5 RED `tests/unit/evaluation/test_record_command.py`: RE "Spending guard" (Run not approved, with both providers; Bedrock run without a budget alert; Approved Anthropic run without a budget alert); RE "Interchangeable model providers" (Provider not named); one attempt and a long timeout, no key passed; other commands work without the SDK.
+- [x] 7d.6 GREEN `eval/wiring.py`, `eval/record.py`, `eval/__main__.py` (`--provider`; `anthropic` imported only on the live path).
+- [x] 7d.7 Add `anthropic` to the `live` group in `pyproject.toml` and regenerate `uv.lock`; it stays out of the default groups and of CI.
+- [x] 7d.8 REFACTOR; GATE; push `feat/s7d-anthropic-extractor`.
+
+**Real Anthropic API**
+
+Every real call needs the user's explicit approval in the session, prepaid credit in the account, and total milestone spend within USD 5. Both commands need `NOMINA_ALLOW_SPEND=1` and credentials that the SDK finds in the environment.
+
+- [x] 7d.9 BLOCKED ON USER APPROVAL: validate the request shape with one real call, counted in the ledger: `uv run --isolated --locked --group live pytest tests/contract -m live -k "every_value and live-anthropic" --no-cov`. Without `every_value`, the selection makes two calls.
+- [x] 7d.10 Settle maxTokens and the input-estimate margin in `app/settings.py` from that call; close the request-shape item in `design.md`. Settled 2026-12-30: both values kept (31 completed calls: at most 2,694 input tokens against an estimate near 6,600, at most 1,535 output tokens against 16,000).
+- [x] 7d.11 BLOCKED ON USER APPROVAL: run `uv run --isolated --locked --group live python -m eval record --live --provider anthropic`; commit `data/synthetic/recordings/extraction.jsonl` and `data/synthetic/recordings/spend-ledger.json`.
+
+### S8a: Metrics and runner (~310) | needs S5b, S7d | feat/s8a-metrics
 
 - [ ] 8a.1 RED `tests/unit/evaluation/test_metrics.py`: EV "Extraction metrics" (Errors in and out of review); missing or invented values are wrong; lines match on kind, code, concept and cents; receipts sent to review.
 - [ ] 8a.2 RED same file: EV "Tampered receipt results" (One tampered receipt missed); EV "Cost and latency per document" (Cost from recorded tokens), rejected calls counted, p50 and p95.
@@ -203,7 +227,7 @@ Every real call needs the user's explicit approval in the session, an existing A
 - [ ] 8b.1 RED `tests/unit/evaluation/test_table.py`: EV "One command regenerates the table" (Repeated run, Missing recording); fake recordings refused; unused recording fails the check; latency labelled as model call time.
 - [ ] 8b.2 RED same file: EV "Stated limits" (Release without S9); DP "Single credential-free workflow" (Results table is stale).
 - [ ] 8b.3 GREEN `eval/table.py`, `eval/__main__.py` (run, run --check).
-- [ ] 8b.4 Write `README.md` in Spanish: results markers, stated limits, why validators accept impossible dates (SC "Identities that belong to nobody"), out-of-scope items as next steps; then run `uv run python -m eval run`.
+- [ ] 8b.4 Write `README.md` in Spanish: results markers, stated limits, the provider that was measured and why it is not Bedrock (design D15), why validators accept impossible dates (SC "Identities that belong to nobody"), out-of-scope items as next steps; then run `uv run python -m eval run`.
 - [ ] 8b.5 Add corpus generation and run --check to the quality job in `.github/workflows/ci.yml`.
 - [ ] 8b.6 REFACTOR; GATE; SHIP `feat(eval): publish the results table and README`.
 
@@ -294,6 +318,7 @@ One PR per unit. Focused tests run as `uv run pytest <paths> --no-cov`; the cove
 | S6b corpus | ~270, Low | `tests/integration/test_corpus_build.py tests/unit/evaluation/test_cli_errors.py` | `eval corpus` twice, same hashes | build modules, manifest |
 | S7a schema, replay | ~300, Medium | `tests/unit/infrastructure tests/contract` | Replay a fixture without credentials | schema, replay |
 | S7b Bedrock, recordings | ~290, Low | `tests/unit/infrastructure/test_spend_guard.py tests/unit/infrastructure/test_bedrock_extractor.py` | Unapproved run stops; approved `eval record` | adapter, guard, recordings; keep the ledger |
+| S7d Anthropic API | ~150, production code only | `tests/unit/infrastructure/test_anthropic_extractor.py tests/unit/evaluation tests/contract` | Unapproved run stops with both providers; approved `eval record` | adapter, provider selection, `anthropic` in the `live` group |
 | S8a metrics | ~310, Medium | `tests/unit/evaluation` | N/A: command arrives in S8b | metrics, runner |
 | S8b table, README | ~270, Low | `tests/unit/evaluation/test_table.py` | `eval run`, then `eval run --check` | table, README, CI step |
 | S9a layouts | ~230, Low | `tests/integration` | `eval run --check` | layouts B and C |

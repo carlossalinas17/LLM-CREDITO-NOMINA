@@ -58,15 +58,33 @@ The LLM MUST return each value as printed, with the source fragment it came from
 
 ### Requirement: Interchangeable model providers
 
-**Slice**: S7
+**Slice**: S7, S7d (Anthropic API)
 
-The Bedrock, replay and fake providers MUST be interchangeable without changing the domain. Tests and replays MUST NOT need AWS credentials.
+The Anthropic API, Bedrock, replay and fake providers MUST be interchangeable without changing the domain. Tests and replays MUST NOT need credentials of any provider. The provider of a real run MUST be selectable when it starts; the default is the Anthropic API.
 
 #### Scenario: Replay without credentials
 
 - GIVEN a recorded response and no AWS credentials
 - WHEN the receipt is processed in replay mode
 - THEN the recorded response is used and no network call is made
+
+#### Scenario: Same response from another provider
+
+- GIVEN the Anthropic API and Bedrock providers, each answering with the same response text
+- WHEN the same receipt is processed with each one
+- THEN the accepted values and the findings are the same
+
+#### Scenario: Provider not named
+
+- GIVEN an approved real run that names no provider
+- WHEN it starts
+- THEN the calls are made through the Anthropic API
+
+#### Scenario: Response that did not end normally
+
+- GIVEN a response of the Anthropic API that was refused, cut by the token limit or did not match the schema
+- WHEN it is processed
+- THEN none of its values are accepted, its tokens are counted and the receipt goes to review
 
 ### Requirement: Recording validity
 
@@ -82,15 +100,40 @@ Each recording MUST keep the response, model identifier, token counts, call late
 
 ### Requirement: Spending guard
 
-**Slice**: S7
+**Slice**: S7, S7d (Anthropic API)
 
-A real run MUST be requested explicitly and MUST NOT be the default. It requires the user's approval for that run and an existing AWS budget alert, both confirmed when the run starts. Total Milestone 1 spend MUST stay within USD 5, checked before every call.
+A real run MUST be requested explicitly and MUST NOT be the default. It requires the user's approval for that run, confirmed when the run starts. Total Milestone 1 spend MUST stay within USD 5 over all providers, checked before every call. A model without a known price MUST NOT be called.
+
+Each provider also has a cap outside the project:
+
+| Provider | External cap | Confirmed when the run starts |
+|---|---|---|
+| Bedrock | An existing AWS budget alert | Yes, by its name |
+| Anthropic API | The prepaid credit of the account | No: AWS does not bill these calls, so a budget alert is not required, and one that is given is ignored |
 
 #### Scenario: Run not approved
 
-- GIVEN a real run without the approval or budget alert confirmation
+- GIVEN a real run, with either provider, without the approval
 - WHEN it starts
 - THEN it stops before any model call
+
+#### Scenario: Bedrock run without a budget alert
+
+- GIVEN an approved real run with Bedrock and no budget alert name
+- WHEN it starts
+- THEN it stops before any model call
+
+#### Scenario: Approved Anthropic run without a budget alert
+
+- GIVEN an approved real run with the Anthropic API and no budget alert name
+- WHEN it starts
+- THEN the calls are made, and each one is counted against the USD 5
+
+#### Scenario: Model without a price
+
+- GIVEN an approved real run whose model has no price
+- WHEN its first call is about to be made
+- THEN the run stops without making it
 
 #### Scenario: Limit would be exceeded
 

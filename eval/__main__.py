@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from app.infrastructure.spend_guard import SpendStopped
+from app.settings import EXTRACTION_PROVIDER, Provider
 from eval.corpus.build import DATA_DIR, DocumentFailed, build_corpus
 from eval.record import record_corpus
 from eval.wiring import RunNotApproved, approve
@@ -42,14 +43,24 @@ def _parser() -> argparse.ArgumentParser:
     )
     record.add_argument("--live", action="store_true", help="confirm that the calls are real")
     record.add_argument(
-        "--budget-alert", default="", metavar="NAME", help="name of the existing AWS budget alert"
+        "--provider",
+        type=Provider,
+        choices=list(Provider),
+        default=EXTRACTION_PROVIDER,
+        help="who answers the calls (default: %(default)s)",
+    )
+    record.add_argument(
+        "--budget-alert",
+        default="",
+        metavar="NAME",
+        help="name of the existing AWS budget alert; only bedrock needs it",
     )
     return parser
 
 
 def _run(options: argparse.Namespace, data_dir: Path) -> str:
     if options.command == "record":
-        approval = approve(options.live, options.budget_alert, os.environ)
+        approval = approve(options.provider, options.live, options.budget_alert, os.environ)
         recorded, kept = record_corpus(data_dir, approval)
         return f"{recorded} recorded, {kept} already recorded"
     return f"{build_corpus(data_dir)} receipts written"
