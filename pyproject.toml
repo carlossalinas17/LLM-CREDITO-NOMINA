@@ -25,6 +25,12 @@ live = [
     "anthropic>=2.25.0",
     "boto3>=1.45.7",
 ]
+# Only to run the local embedding model, which is free but is downloaded once. It stays out of
+# the default groups and of CI: they read the committed vectors.
+embed = [
+    "fastembed>=0.10.0",
+    "huggingface-hub>=2.8.0",
+]
 
 [tool.uv]
 package = false
@@ -47,7 +53,7 @@ files = ["app", "eval", "tests", "tools"]
 explicit_package_bases = true
 
 [[tool.mypy.overrides]]
-module = ["anthropic.*", "boto3.*", "botocore.*", "defusedxml.*", "pypdfium2.*", "reportlab.*", "snowballstemmer.*"]
+module = ["anthropic.*", "boto3.*", "botocore.*", "defusedxml.*", "fastembed.*", "huggingface_hub.*", "pypdfium2.*", "reportlab.*", "snowballstemmer.*"]
 ignore_missing_imports = true  # no type information, or not installed
 
 [tool.pytest.ini_options]
@@ -57,7 +63,7 @@ addopts = [
     "--import-mode=importlib",
     "--strict-config",
     "--strict-markers",
-    "-m", "not live and not ocr",
+    "-m", "not live and not ocr and not embed",
     "--cov=app/core",
     "--cov-branch",
     "--cov-report=term-missing",
@@ -66,6 +72,7 @@ addopts = [
 markers = [
     "live: calls a real, billable service; deselected by default",
     "ocr: needs the local OCR group; deselected by default",
+    "embed: runs the local embedding model; deselected by default",
 ]
 
 [tool.coverage.report]

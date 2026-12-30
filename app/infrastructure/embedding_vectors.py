@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict
 from app.core.ports import TextEmbedder
 from app.infrastructure.atomic_file import replace_text
 
-_VECTOR_DECIMALS = 6
+VECTOR_DECIMALS = 6
 
 
 class VectorMissing(Exception):
@@ -99,5 +99,5 @@ class CommittedThenLocal:
 
 
 def _rounded(vector: EmbeddedText) -> EmbeddedText:
-    numbers = tuple(round(number, _VECTOR_DECIMALS) for number in vector.vector)
+    numbers = tuple(round(number, VECTOR_DECIMALS) for number in vector.vector)
     return vector.model_copy(update={"vector": numbers})

@@ -2,7 +2,8 @@
 
 `python -m eval corpus` generates the synthetic corpus. `python -m eval run` replays the
 recordings and writes the results table of the README. `python -m eval record` makes real,
-billable model calls, and only when they are approved.
+billable model calls, and only when they are approved. `python -m eval embed` runs the local
+embedding model, which is free, and writes the vectors of the policy and its questions.
 """
 
 import argparse
@@ -14,15 +15,16 @@ from pathlib import Path
 from app.infrastructure.spend_guard import SpendStopped
 from app.settings import EXTRACTION_PROVIDER, Provider
 from eval.corpus.build import DATA_DIR, DocumentFailed, build_corpus
+from eval.policy_vectors import VectorFailed, write_vectors
 from eval.publish import publish_results
 from eval.record import record_corpus
 from eval.table import ResultsNotPublished
-from eval.wiring import RunNotApproved, approve
+from eval.wiring import RunNotApproved, approve, local_embedder, vector_store
 
 README = DATA_DIR.parents[1] / "README.md"
 
 # Errors whose message was written to be shown. Any other may repeat data of a receipt.
-_SHOWN = (DocumentFailed, ResultsNotPublished, RunNotApproved, SpendStopped)
+_SHOWN = (DocumentFailed, ResultsNotPublished, RunNotApproved, SpendStopped, VectorFailed)
 
 
 def main(
@@ -70,6 +72,11 @@ def _parser() -> argparse.ArgumentParser:
         metavar="NAME",
         help="name of the existing AWS budget alert; only bedrock needs it",
     )
+    commands.add_parser(
+        "embed",
+        help="write the vectors of the policy and its questions with the local, free model",
+        epilog="It needs the dependencies of the embed group. The first run downloads the model.",
+    )
     return parser
 
 
@@ -81,6 +88,10 @@ def _run(options: argparse.Namespace, data_dir: Path, readme: Path) -> str:
         approval = approve(options.provider, options.live, options.budget_alert, os.environ)
         recorded, kept = record_corpus(data_dir, approval)
         return f"{recorded} recorded, {kept} already recorded"
+    if options.command == "embed":
+        embedder = local_embedder(download=True)
+        embedded, kept = write_vectors(data_dir, vector_store(data_dir), embedder)
+        return f"{embedded} vectors embedded, {kept} kept"
     return f"{build_corpus(data_dir)} receipts written"
 
 

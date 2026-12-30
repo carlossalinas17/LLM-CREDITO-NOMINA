@@ -4,7 +4,7 @@ The audit log needs no fake: the in-memory adapter already keeps what it was giv
 """
 
 import hashlib
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Any
 
@@ -82,6 +82,25 @@ class FakeEmbedder:
         if text not in self._vectors:
             pytest.fail("the embedder was called with a text that has no vector")
         return self._vectors[text]
+
+
+class StubEmbeddingModel:
+    """Stands in for the model of the embedding package: a vector per text, and words as tokens.
+
+    Like the real one, it never counts more tokens than it reads.
+    """
+
+    def __init__(self, input_tokens: int = 128) -> None:
+        self.texts: list[str] = []
+        self._input_tokens = input_tokens
+
+    def embed(self, documents: Sequence[str]) -> Iterator[Sequence[float]]:
+        for text in documents:
+            self.texts.append(text)
+            yield [(byte + 1) / 3 for byte in hashlib.sha256(text.encode()).digest()[:4]]
+
+    def token_count(self, texts: Sequence[str]) -> int:
+        return sum(min(len(text.split()), self._input_tokens) for text in texts)
 
 
 class StubConverseClient:

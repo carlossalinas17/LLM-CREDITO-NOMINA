@@ -15,3 +15,11 @@ def clause_retrieved(retrieved: Sequence[tuple[PolicyQuestion, Sequence[Passage]
         if question.kind.is_answerable
     ]
     return Share(sum(hits), len(hits))
+
+
+def accepted_rank(question: PolicyQuestion, ranking: Sequence[Passage]) -> int | None:
+    """Return the position of the first accepted clause, from 1, or nothing if there is none."""
+    for position, passage in enumerate(ranking, start=1):
+        if passage.number in question.accepted_clauses:
+            return position
+    return None
