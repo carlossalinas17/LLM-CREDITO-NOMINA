@@ -123,13 +123,13 @@ Gate 1, by the end of 2026-12-31:
 
 ### S2a (200-230) | needs S1 | feat/s2a-receipt-results
 
-- [ ] 2a.1 RED `tests/unit/test_labels.py`: every `ReviewReason`, `IdentifierProblem`, `WithheldReason`, origin, mode and demo sample has a Spanish label (D3).
-- [ ] 2a.2 GREEN `app/labels.py`; in `app/settings.py` the six `DEMO_SAMPLES` (D17) and the byte, page and character limits (design "Limits").
-- [ ] 2a.3 RED `tests/unit/api/test_presenters.py`, real analyses of synthetic receipts with a `FakeExtractor`: DA "Receipt result" (Clean receipt: evidence, accepted, capacity in integer cents; Altered net pay: value as read, failed rule, no amount; Only the XML shows the difference; Field without evidence).
-- [ ] 2a.4 GREEN `app/api/__init__.py`, `app/api/schemas.py` (`ReceiptResult`: origin, each field as read and as decided, capacity calculated or withheld without an amount key) and `app/api/presenters.py` (D5).
-- [ ] 2a.5 TRIANGULATE `tests/unit/api/test_presenters.py`: an absent optional field is `absent`; extraordinary payroll is withheld; no model means origin `not_called`.
-- [ ] 2a.6 RED then GREEN `tests/unit/infrastructure/test_pdf_text_reader_lock.py`, `app/infrastructure/pdf_text_reader.py`: one module lock around every PDFium call (D11).
-- [ ] 2a.7 REFACTOR; GATE.
+- [x] 2a.1 RED `tests/unit/test_labels.py`: every `ReviewReason`, `IdentifierProblem`, `WithheldReason`, origin, mode and demo sample has a Spanish label (D3).
+- [x] 2a.2 GREEN `app/labels.py`; in `app/settings.py` the six `DEMO_SAMPLES` (D17) and the byte, page and character limits (design "Limits").
+- [x] 2a.3 RED `tests/unit/api/test_presenters.py`, real analyses of synthetic receipts with a `FakeExtractor`: DA "Receipt result" (Clean receipt: evidence, accepted, capacity in integer cents; Altered net pay: value as read, failed rule, no amount; Only the XML shows the difference; Field without evidence).
+- [x] 2a.4 GREEN `app/api/__init__.py`, `app/api/schemas.py` (`ReceiptResult`: origin, each field as read and as decided, capacity calculated or withheld without an amount key) and `app/api/presenters.py` (D5).
+- [x] 2a.5 TRIANGULATE `tests/unit/api/test_presenters.py`: an absent optional field is `absent`; extraordinary payroll is withheld; no model means origin `not_called`.
+- [x] 2a.6 RED then GREEN `tests/unit/infrastructure/test_pdf_text_reader_lock.py`, `app/infrastructure/pdf_text_reader.py`: one module lock around every PDFium call (D11).
+- [x] 2a.7 REFACTOR; GATE.
 - [ ] 2a.8 (user) Ask for SHIP `feat(api): map receipt analyses to Spanish results`; review; squash-merge.
 
 ## Phase 3: Sample routes and safe errors

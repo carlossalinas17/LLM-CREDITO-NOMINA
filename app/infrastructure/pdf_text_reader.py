@@ -1,9 +1,14 @@
 """Read the text layer of a PDF, on this machine and exactly as the file holds it."""
 
+from threading import Lock
+
 import pypdfium2 as pdfium
 
 from app.core.document import DocumentText
 from app.core.ports import ReadFailure, ReadFailureCode
+
+# PDFium is not thread-safe, whatever the document or the reader. Every call to it holds this lock.
+_PDFIUM = Lock()
 
 
 class PdfTextReader:
@@ -21,5 +26,5 @@ class PdfTextReader:
 
 
 def _text_of(content: bytes) -> str:
-    with pdfium.PdfDocument(content) as document:
+    with _PDFIUM, pdfium.PdfDocument(content) as document:
         return "\n".join(page.get_textpage().get_text_range() for page in document)

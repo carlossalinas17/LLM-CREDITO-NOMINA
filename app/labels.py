@@ -1,6 +1,10 @@
 """The Spanish labels that the analyst sees and the README publishes."""
 
+from app.core.capacity import WithheldReason
+from app.core.identifiers import IdentifierProblem
 from app.core.receipt import FieldName
+from app.core.review import ReviewReason
+from app.settings import Mode, Origin
 
 FIELD_LABELS = {
     FieldName.EMPLOYEE_NAME: "Nombre del empleado",
@@ -17,4 +21,56 @@ FIELD_LABELS = {
     FieldName.DEDUCTION_LINES: "Renglones de deducciones",
     FieldName.TOTAL_OTHER_PAYMENTS: "Total de otros pagos",
     FieldName.OTHER_PAYMENT_LINES: "Renglones de otros pagos",
+}
+
+REVIEW_REASON_LABELS: dict[ReviewReason | IdentifierProblem, str] = {
+    ReviewReason.UNPARSED_VALUE: "El valor impreso no tiene un formato válido.",
+    ReviewReason.MISSING_VALUE: "No se encontró el valor en el recibo.",
+    ReviewReason.MISSING_EVIDENCE: "Falta el fragmento del recibo que respalda el valor.",
+    ReviewReason.EVIDENCE_NOT_IN_SOURCE: "El fragmento citado no está en el texto del recibo.",
+    ReviewReason.VALUE_NOT_IN_EVIDENCE: "El fragmento citado no contiene el valor.",
+    ReviewReason.NET_PAY_MISMATCH: (
+        "Percepciones más otros pagos menos deducciones no es igual al neto a pagar."
+    ),
+    ReviewReason.NO_INCOME_TOTAL: "El recibo no tiene total de percepciones ni de otros pagos.",
+    ReviewReason.LINE_TOTALS_MISMATCH: "La suma de los renglones no es igual al total impreso.",
+    ReviewReason.PERIOD_INCOHERENT: "El periodo no tiene dos fechas válidas y en orden.",
+    ReviewReason.UNREADABLE_DOCUMENT: "No se pudo abrir el archivo como PDF.",
+    ReviewReason.NO_READABLE_TEXT: "El PDF no contiene texto que se pueda leer.",
+    ReviewReason.EXTRACTION_REJECTED: "La respuesta del modelo no tiene la estructura pedida.",
+    ReviewReason.REFERENCE_UNREADABLE: "No se pudo leer el XML del recibo.",
+    ReviewReason.REFERENCE_MISMATCH: "No coincide con el XML del recibo.",
+    ReviewReason.EXTRAORDINARY_PAYROLL: "El recibo es de una nómina extraordinaria.",
+    IdentifierProblem.RFC_FORMAT: "El RFC no tiene el formato de una persona física.",
+    IdentifierProblem.RFC_CHECK_DIGIT: "El dígito verificador del RFC no es correcto.",
+    IdentifierProblem.CURP_FORMAT: "La CURP no tiene un formato válido.",
+}
+
+WITHHELD_REASON_LABELS = {
+    WithheldReason.REQUIRED_FIELD_IN_REVIEW: "Hay campos obligatorios en revisión.",
+    WithheldReason.EXTRAORDINARY_PAYROLL: (
+        "Una nómina extraordinaria no refleja el ingreso regular del empleado."
+    ),
+}
+
+ORIGIN_LABELS = {
+    Origin.RECORDED: "Respuesta grabada",
+    Origin.LIVE: "Respuesta en vivo",
+    Origin.NOT_CALLED: "No se consultó al modelo",
+}
+
+MODE_LABELS = {
+    Mode.PUBLIC: "Demo pública con respuestas grabadas",
+    Mode.LOCAL_REPLAY: "Modo local con respuestas grabadas",
+    Mode.LOCAL_LIVE: "Modo local con llamadas reales al modelo",
+}
+
+# Each label says what the rules must find in that sample.
+SAMPLE_LABELS = {
+    "nomina-004": "Recibo correcto con un préstamo vigente",
+    "nomina-001": "Recibo correcto sin préstamos",
+    "nomina-022": "Nómina extraordinaria",
+    "nomina-025": "Neto a pagar alterado",
+    "nomina-026": "RFC con dígito verificador incorrecto",
+    "nomina-030": "Recibo que cuadra, pero no coincide con su XML",
 }
