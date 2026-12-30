@@ -71,17 +71,17 @@ R4a ---------------+
 
 ### R3: BM25 retriever and hit@5 (~160) | needs R1 and the ports of R2 | feat/r3-bm25-retriever
 
-- [ ] 3.1 Add `snowballstemmer` as a runtime dependency in `pyproject.toml` and `uv.lock`; check the locked version and whether it ships types, otherwise add it to the mypy override (design open question).
-- [ ] 3.2 RED `tests/unit/infrastructure/test_bm25_retriever.py`, term keys (D16): `autorizacion` and `autorización`, `PRÉSTAMO` and `préstamos`, `autorizacion` and `autorizaciones`, `interés` and `intereses` are each one term.
-- [ ] 3.3 RED same file: PQ "Lexical retrieval" (Inflected word; Equal relevance; No shared word); a hand-computed score over three clauses; a question of stopwords retrieves nothing; at most 5.
-- [ ] 3.4 RED `tests/contract/test_passage_retriever_contract.py` (fake, BM25): at most the limit, only passages of the document, no repeats, the same result twice (PQ "Lexical retrieval").
-- [ ] 3.5 GREEN `app/infrastructure/bm25_retriever.py` (`Bm25Retriever`, `term_keys`, folded stopword set, k1 1.2, b 0.75, order by score rounded to 9 decimals then clause number, index in memory) and `PASSAGES_SENT = 5` in `app/settings.py` (D2).
-- [ ] 3.6 TRIANGULATE `tests/unit/infrastructure/test_bm25_retriever.py`: a word that is only in a heading matches; accented and capitalized stopwords are dropped; a term present in every clause still scores.
-- [ ] 3.7 RED then GREEN `tests/unit/evaluation/test_policy_metrics.py`, `eval/policy_metrics.py`: hit@5, an accepted clause among the passages retrieved, out of the 14 answerable (PE "Answer metrics").
-- [ ] 3.8 Wire the retriever over the parsed policy in `eval/wiring.py` (design "Retrieval").
-- [ ] 3.9 RED then GREEN `tests/integration/test_policy_retrieval.py`: hit@5 over the committed files, pinned to the measured count, with no model call (PE "Freeze before the paid run"). Also pin the passages selected per question, so Linux CI confirms them before any paid call (design open question on Windows and Linux).
+- [x] 3.1 Add `snowballstemmer` as a runtime dependency in `pyproject.toml` and `uv.lock`; check the locked version and whether it ships types, otherwise add it to the mypy override (design open question).
+- [x] 3.2 RED `tests/unit/infrastructure/test_bm25_retriever.py`, term keys (D16): `autorizacion` and `autorización`, `PRÉSTAMO` and `préstamos`, `autorizacion` and `autorizaciones`, `interés` and `intereses` are each one term.
+- [x] 3.3 RED same file: PQ "Lexical retrieval" (Inflected word; Equal relevance; No shared word); a hand-computed score over three clauses; a question of stopwords retrieves nothing; at most 5.
+- [x] 3.4 RED `tests/contract/test_passage_retriever_contract.py` (fake, BM25): at most the limit, only passages of the document, no repeats, the same result twice (PQ "Lexical retrieval").
+- [x] 3.5 GREEN `app/infrastructure/bm25_retriever.py` (`Bm25Retriever`, `term_keys`, folded stopword set, k1 1.2, b 0.75, order by score rounded to 9 decimals then clause number, index in memory) and `PASSAGES_SENT = 5` in `app/settings.py` (D2).
+- [x] 3.6 TRIANGULATE `tests/unit/infrastructure/test_bm25_retriever.py`: a word that is only in a heading matches; accented and capitalized stopwords are dropped; a term present in every clause still scores.
+- [x] 3.7 RED then GREEN `tests/unit/evaluation/test_policy_metrics.py`, `eval/policy_metrics.py`: hit@5, an accepted clause among the passages retrieved, out of the 14 answerable (PE "Answer metrics").
+- [x] 3.8 Wire the retriever over the parsed policy in `eval/wiring.py` (design "Retrieval").
+- [x] 3.9 RED then GREEN `tests/integration/test_policy_retrieval.py`: hit@5 over the committed files, pinned to the measured count, with no model call (PE "Freeze before the paid run"). Also pin the passages selected per question, so Linux CI confirms them before any paid call (design open question on Windows and Linux).
 - [ ] 3.10 Record in the PR body the first measured hit@5 and every later change of the retriever or `PASSAGES_SENT`; R5 publishes it (PE "Stated method and limits"). Below the bar, change the retriever, never the questions.
-- [ ] 3.11 REFACTOR; GATE.
+- [x] 3.11 REFACTOR; GATE.
 - [ ] 3.12 (user) **Decide the hit@5 required before paying**, once it is measured (the design recommends at least 12 of 14, "Open Questions"). No paid run starts below it.
 - [ ] 3.13 (user) Open and merge: ask for SHIP `feat(retrieval): add BM25 retrieval over the credit policy`, review, squash-merge.
 - [ ] 3.14 (user) Once merged, confirm Anthropic API credit and when the R4b runs can be approved. This is notice, not approval (design Rollout).

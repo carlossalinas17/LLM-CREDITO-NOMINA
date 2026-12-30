@@ -1,4 +1,5 @@
-"""Build the extractors: the replay for everything, and the real one for an approved run."""
+"""Build the adapters: the extractors (replay, and the real one for an approved run) and the
+policy retriever."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -7,6 +8,7 @@ from typing import cast
 
 from app.infrastructure.anthropic_extractor import AnthropicExtractor, MessagesClient
 from app.infrastructure.bedrock_extractor import BedrockExtractor, ConverseClient
+from app.infrastructure.bm25_retriever import Bm25Retriever
 from app.infrastructure.replay_extractor import RecordingExtractor, RecordingStore, ReplayExtractor
 from app.infrastructure.spend_guard import SpendGuard
 from app.settings import (
@@ -17,9 +19,11 @@ from app.settings import (
     INPUT_MARGIN_TOKENS,
     MAX_OUTPUT_TOKENS,
     MODEL_PRICES,
+    PASSAGES_SENT,
     READ_TIMEOUT_SECONDS,
     Provider,
 )
+from eval.policy_questions import load_policy
 
 
 class RunNotApproved(Exception):
@@ -78,6 +82,11 @@ def live_extractor(data_dir: Path, store: RecordingStore, approval: Approval) ->
         return RecordingExtractor(bedrock, store, BEDROCK_REGION)
     anthropic = AnthropicExtractor(anthropic_client(), *common)
     return RecordingExtractor(anthropic, store, ANTHROPIC_REGION)
+
+
+def policy_retriever(data_dir: Path) -> Bm25Retriever:
+    """Index the committed policy. It needs no credentials and makes no call."""
+    return Bm25Retriever(load_policy(data_dir), PASSAGES_SENT)
 
 
 def anthropic_client() -> MessagesClient:
