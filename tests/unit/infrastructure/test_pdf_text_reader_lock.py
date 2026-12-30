@@ -10,7 +10,7 @@ import pytest
 
 from app.core.document import DocumentText
 from app.core.ports import ReadFailure, ReadFailureCode
-from app.infrastructure.pdf_text_reader import PdfTextReader
+from app.infrastructure.pdf_text_reader import PdfTextReader, page_count
 from tests.corpus import pdf_with_pages
 
 THREADS = 8
@@ -77,4 +77,21 @@ def test_a_file_that_cannot_be_opened_does_not_block_the_next_one(
 
     unreadable = ReadFailure(ReadFailureCode.UNREADABLE_DOCUMENT)
     assert results == [unreadable, DocumentText("NETO")] * (THREADS // 2)
+    assert (documents.most, documents.now) == (1, 0)
+
+
+def test_counting_the_pages_waits_for_the_documents_that_are_open(
+    documents: OpenDocuments,
+) -> None:
+    contents = [pdf_with_pages(*["NETO"] * (1 + number)) for number in range(THREADS)]
+    start = Barrier(THREADS)
+
+    def count(content: bytes) -> int | None:
+        start.wait(timeout=10)
+        return page_count(content)
+
+    with ThreadPoolExecutor(THREADS) as pool:
+        counts = list(pool.map(count, contents))
+
+    assert counts == [1 + number for number in range(THREADS)]
     assert (documents.most, documents.now) == (1, 0)

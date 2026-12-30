@@ -51,6 +51,13 @@ class ErrorCode(StrEnum):
     NOT_FOUND = "not_found"
     METHOD_NOT_ALLOWED = "method_not_allowed"
     UNKNOWN_ITEM = "unknown_item"
+    PUBLIC_DEMO = "public_demo"
+    FORBIDDEN_REQUEST = "forbidden_request"
+    TOO_LARGE = "too_large"
+    PDF_TOO_LARGE = "pdf_too_large"
+    XML_TOO_LARGE = "xml_too_large"
+    TOO_MANY_PAGES = "too_many_pages"
+    NO_RECORDING = "no_recording"
     INTERNAL_ERROR = "internal_error"
 
 
@@ -73,6 +80,10 @@ MAX_PDF_BYTES = 5 * 1024 * 1024
 MAX_PDF_PAGES = 5
 MAX_XML_BYTES = 1024 * 1024
 MAX_QUESTION_CHARS = 300
+
+# The whole body of a request. An upload has both files and up to 64 KB for the form around them.
+MAX_UPLOAD_BODY_BYTES = MAX_PDF_BYTES + MAX_XML_BYTES + 64 * 1024
+MAX_BODY_BYTES = 16 * 1024
 
 # AWS denied the Bedrock quota on 2026-12-29, so the fallback of AGENTS.md is the default.
 EXTRACTION_PROVIDER = Provider.ANTHROPIC

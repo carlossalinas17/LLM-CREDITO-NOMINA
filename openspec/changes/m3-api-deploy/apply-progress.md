@@ -10,7 +10,8 @@ Mode: Strict TDD. Delivery: one pull request per slice into `develop`; each slic
 | S1 | 1.1 to 1.10 | 1.11 (user): commit and PR, review, squash-merge | `feat/s1-composition-root` (over `d3f180c`, the planning PR #35 in `develop`), not committed |
 | S2a | 2a.1 to 2a.7 | 2a.8 (user): commit and PR, review, squash-merge | `feat/s2a-receipt-results` (over `7f1047b`, S1 merged as #36), not committed |
 | S2b | 2b.1 to 2b.12 | 2b.13 (user): commit and PR, review, squash-merge | `feat/s2b-sample-routes` (over `22ddf72`, S2a merged as #38), not committed |
-| S2c to S5b, release | None | All | Not started |
+| S2c | 2c.1 to 2c.11 | 2c.12 (user): commit and PR, review, squash-merge | `feat/s2c-local-upload` (over `3629c94`, S2b merged as #39), not committed |
+| S3 to S5b, release | None | All | Not started |
 
 ## S5-0: TDD Cycle Evidence
 
@@ -209,3 +210,108 @@ The corpus was not generated in this checkout when the tests ran, as in CI.
 - For S2c: the request line is logged at `INFO`, so the entry point has to configure logging, or nothing is shown. `uvicorn` has to start with `access_log=False`.
 - For S2c: this version of FastAPI has a `max_body_size` option, for the app and for a route. Check it before writing the middleware of D10.
 - The catalog has no `questions` until S3. In a local mode it already says that upload and free text are offered, but no entry point starts a local mode before S2c, and free text has no route until S3.
+
+## S2c: TDD Cycle Evidence
+
+Baseline: 1401 passed on `3629c94` (reported at launch, not run again). Safety net run before the first change: 150 passed (API, labels, settings, PDF lock, contracts, architecture).
+
+| Task | Test file | Layer | Safety net | RED | GREEN | TRIANGULATE | REFACTOR |
+|---|---|---|---|---|---|---|---|
+| 2c.1, 2c.2 | `tests/unit/api/test_config.py` | Unit | N/A (new) | `ModuleNotFoundError: No module named 'app.api.__main__'` | `16 passed in 0.71s` | Three names of this machine; five other addresses, the empty one included; four starts; an environment that notes each variable read | None needed |
+| 2c.2 (log) | `tests/unit/api/test_entry_point.py` | Real command in its own process | 16 passed | `assert 0 == 1`: no request line in the output. Later, with a broken form: `'invalid character' is contained here`, a warning of the form parser | `17 passed in 2.08s`, then `18 passed in 3.93s` | A question in the URL; a file name with the RFC; a broken form | Log set up in its own function |
+| 2c.3 to 2c.5 | `tests/unit/api/test_limits.py`, `test_errors.py` | HTTP in process | 150 passed | `ModuleNotFoundError: No module named 'app.api.limits'` | `102 passed in 4.28s`, with the API and labels tests | Exact limit and one byte more on both kinds of route; no length, a false low one and a false high one; the option of the framework as control | None needed |
+| 2c.6 | `tests/unit/infrastructure/test_pdf_page_count.py`, `test_pdf_text_reader_lock.py` | Unit, with the real PDFium | In the 150 | `ImportError: cannot import name 'page_count'`; then, without the lock, `1 failed, 10 passed` | `61 passed in 2.47s`, with the contracts | 1, 5 and 6 pages; empty, text, image, cut and locked files; 8 threads | None needed |
+| 2c.7 to 2c.10 | `tests/unit/api/test_upload.py`, `test_errors.py` | HTTP in process | 102 passed | `35 failed, 15 passed`: `assert 404 == 200`, `assert (404, ...) == (409, ...)`, `assert 404 == 403`, `assert 404 == 413` | `141 passed in 5.59s`, with the API and labels tests, after a correction of the test itself (the body of the request was not read) | Another failure stays `internal_error`; the empty XML input of a browser. Both passed at once, over code already written | `UnknownItem` replaced by `RequestRefused(code)`: one exception and one handler |
+
+76 tests added: 35 upload, 16 configuration, 8 page count, 7 limits, 7 errors, 2 entry point, 1 lock. Stand-ins: a patched `uvicorn.run`, an extractor that fails, and subclasses that count over the real temporary files and PDFium. 17 temporary changes of the code, all caught and restored.
+
+## S2c: CHECK of D10 (2c.5): the middleware is needed
+
+With `fastapi` 0.170.8, `starlette` 1.11.2 and `uvicorn` 0.58.0:
+
+- The cap acts before the framework has the form. Of a form 20 times over the limit, the app received only up to the chunk that passed it, no more than the limit went to the temporary file, and the route did not run.
+- `max_body_size` of FastAPI also counts received bytes and stops before the form is complete, but it is not enough. When the declared `Content-Length` is over the limit, it refuses without receiving anything, even if the body is small. The answer is then the plain text `Content Too Large`, without a code, in place of ours. Our request log also takes it as an unexpected error, and a route that reads no body runs before the 413.
+- A control test keeps the first two facts. If it fails after an update, look at the option again.
+- Limit of the middleware: it counts what the app reads. A route that reads no body, as those of the samples, answers normally to a large one, and its bytes are neither read nor stored.
+- With the real server, `httpx` got the 413, or the 403 of the public demo, in 8 of 8 requests at each size up to 60 MB. A browser was not tried.
+
+## S2c: CHECK of the temporary file (2c.9)
+
+Over 1 MB the framework does open one temporary file on disk. It is closed, and gone from the directory, after a result, a file over its limit, a request over the cap and a refused request. The data directory is byte for byte the same.
+
+## S2c: Work Unit Evidence
+
+| Evidence | Value |
+|---|---|
+| Focused tests | `uv run pytest tests/unit/api tests/unit/infrastructure/test_pdf_page_count.py tests/unit/infrastructure/test_pdf_text_reader_lock.py tests/unit/test_labels.py --no-cov -q`: exit 0, 155 passed |
+| Runtime harness | `python -m app.api --local --port <free>`, with `nomina-004.pdf` rendered in a temporary directory: 200, origin `recorded` ("Respuesta grabada"), accepted, capacity 477,199 cents. Server stopped, port closed, no process left. With `--host 0.0.0.0`: exit 1 with the cause, and no server. No key in the environment |
+| Rollback boundary | `app/api/__main__.py`, `config.py`, `limits.py`, the upload route and `_from_the_page` in `app.py`, `analyze_upload` in `service.py`, `page_count`, seven error codes with their labels, two limits in the settings, and their tests. `RequestRefused` replaces `UnknownItem` |
+
+## S2c: GATE, 2026-12-30
+
+| Command | Result |
+|---|---|
+| `uv sync --locked` | Exit 0, 38 packages checked |
+| `uv run ruff format --check .` | Exit 0, 172 files already formatted |
+| `uv run ruff check .` | Exit 0, all checks passed |
+| `uv run mypy` | Exit 0, no issues in 172 source files |
+| `uv run pytest` | Exit 0, 1477 passed, 17 deselected, `app/core` coverage 100.00% |
+| `uv run python -m eval run --check` | Exit 0, `README.md` up to date |
+
+## S2c: Size
+
+289 changed production lines before the correction below (308 after it), over the forecast of 180-210 and under 400: `__main__.py` 57, `service.py` 49, `app.py` 41, `limits.py` 36, `labels.py` 31, `config.py` 29, `errors.py` 26, `settings.py` 11, `pdf_text_reader.py` 9.
+
+## S2c: Decisions and open points
+
+- `demo_config(local, host)` has neither `live` nor `environment` yet: S3 adds both with the live mode (3.12, 3.13).
+- Not in the design: `--port`, to run on a free port. The entry point shows only the log of the app and of the server, because the form parser logs characters of what was sent.
+- In public mode the upload route declares no file, so the body is not read before the 403. In a local mode the check of D8 runs after the form is read, because the framework reads it first: a request of another site can use up to the cap in a temporary file, but it is never analyzed.
+- The byte caps are in `app/settings.py`, because the message of `too_large` states them.
+- For S3: `create_app` with `local_live` answers uploads in replay. No option starts that mode yet.
+- For S3: the limits are checked in `analyze_upload`, before the use case, so the live pair can go after them.
+- A browser sends an XML input that was left empty as a file without name or content. The framework takes it as no file, and a test keeps that.
+- For S4: the page should check the sizes before it sends, because a browser may show a connection error instead of the 413.
+- For the release (REL.3): `AGENTS.md` does not list `python -m app.api` among its commands yet.
+- For S3 and S4: the demo needs the generated samples. `demo_service` raises `SamplesMissing` without them, so a test that builds the service uses the `data_dir` fixture, not the committed data.
+- For S5a: `app/api/public.py` calls `demo_service` too. D19 asks for an app that answers 503, not for a process that stops, so it has to catch `SamplesMissing` and pass no service to `create_app`. The check looks only for the files; the self-check of D19 also reads them.
+
+## S2c: Correction after the independent verification, 2026-12-30
+
+Verdict of the verification: pass with notes. One bounded correction, four items. Safety net: 135 passed in `tests/unit/api`.
+
+| Item | Test file | Layer | Safety net | RED | GREEN | TRIANGULATE | REFACTOR |
+|---|---|---|---|---|---|---|---|
+| C1. A missing file of a sample stops the start: `demo_service` checks the files, and the entry point prints the command to run and exits 1 | `test_config.py`, `test_entry_point.py` | Unit, and the real command | 135 passed | `4 failed, 20 passed`: `assert 0 == 1` in `main`, and `Failed: it listened` in the real command | `163 passed`, with the API and architecture tests | One PDF, the XML of `nomina-030`, the whole corpus; public and local | `test_limits.py` uses the generated samples |
+| C2. `workers=1` | `test_entry_point.py` | Real command | 135 passed | `You must pass the application as an import string to enable 'reload' or 'workers'` with `WEB_CONCURRENCY=2` | `1 passed` | Single: one value is possible | None needed |
+| C3. The sizes are checked before PDFium counts the pages. No production code changed | `test_upload.py` | HTTP in process | 135 passed | With the page count moved first, for a moment: `assert ('pdf_too_large', [5242881]) == ('pdf_too_large', [])`, `2 failed, 36 passed` | `3 passed` with the code as it was | PDF over its limit, XML over its limit, both on the limit | None needed |
+| C4. The helper that starts a server has a deadline and always kills it | `test_entry_point.py` | Real processes | 2 passed | `2 failed, 2 passed in 24.32s`: it waited for the whole life of a silent process, and `poll()` was `None` after a failed stop | `4 passed in 6.09s` | A process that never listens; one that ignores the request to stop | `serving` split from `running` |
+
+10 tests added: 7 in `test_entry_point.py` and `test_config.py`, 3 in `test_upload.py`. The tests of the real command run a temporary copy of `app/` beside generated samples, because this checkout and CI have no corpus when the tests run.
+
+| Evidence | Value |
+|---|---|
+| Focused tests | `uv run pytest tests/unit/api tests/architecture --no-cov -q`: 163 passed |
+| Runtime harness | `python -m app.api`, with and without `--local`, in a temporary copy without the corpus: exit 1, the message on the error output, and a connection to its port refused |
+| Rollback boundary | `SamplesMissing` and the check in `demo_service`, the `except` and `workers=1` in `__main__.py`, and their tests |
+
+| Command | Result |
+|---|---|
+| `uv sync --locked` | Exit 0, 38 packages checked |
+| `uv run ruff format --check .` | Exit 0, 172 files already formatted |
+| `uv run ruff check .` | Exit 0, all checks passed |
+| `uv run mypy` | Exit 0, no issues in 172 source files |
+| `uv run pytest` | Exit 0, 1487 passed, 17 deselected, `app/core` coverage 100.00% |
+| `uv run python -m eval run --check` | Exit 0, `README.md` up to date |
+
+Size of the slice: 308 changed production lines, under 400. The correction adds 17 in `service.py` and 2 in `__main__.py`.
+
+## S2c: Known limits found by the independent verification
+
+Recorded, not fixed:
+
+- The framework deletes the temporary file of an upload just after it sends the response. With uploads of 3 MB, the file was still present in 1 of 20 cases when the client received its answer, and gone 0.3 s later.
+- A request that the server cannot parse (for example, one with two `Host` headers) is answered by uvicorn before the app, with a plain 400 in English that repeats no input.
+- A small PDF within the limits can make PDFium work for a long time while it holds the module lock: a file of 39 KB and one page took 17.6 s. It is reachable only in local modes.
+- Routes that read no body are not capped: an oversized body sent to a sample route is not read and not refused.
+- The verification ran on Windows only and did not use a real browser.

@@ -10,7 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-from app.api.service import UnknownItem
+from app.api.service import RequestRefused
 from app.labels import ERROR_LABELS
 from app.settings import ErrorCode
 
@@ -19,11 +19,22 @@ ERROR_STATUS = {
     ErrorCode.NOT_FOUND: 404,
     ErrorCode.METHOD_NOT_ALLOWED: 405,
     ErrorCode.UNKNOWN_ITEM: 404,
+    ErrorCode.PUBLIC_DEMO: 403,
+    ErrorCode.FORBIDDEN_REQUEST: 403,
+    ErrorCode.TOO_LARGE: 413,
+    ErrorCode.PDF_TOO_LARGE: 413,
+    ErrorCode.XML_TOO_LARGE: 413,
+    ErrorCode.TOO_MANY_PAGES: 422,
+    ErrorCode.NO_RECORDING: 409,
     ErrorCode.INTERNAL_ERROR: 500,
 }
 
-# What the framework raises by itself. Its other errors are about a body that it cannot read.
-_FRAMEWORK_ERRORS = {404: ErrorCode.NOT_FOUND, 405: ErrorCode.METHOD_NOT_ALLOWED}
+# What the framework and the limit of the body raise. Any other is about a body that cannot be read.
+_HTTP_ERRORS = {
+    404: ErrorCode.NOT_FOUND,
+    405: ErrorCode.METHOD_NOT_ALLOWED,
+    413: ErrorCode.TOO_LARGE,
+}
 
 
 def error_response(code: ErrorCode, headers: Mapping[str, str] | None = None) -> JSONResponse:
@@ -34,19 +45,20 @@ def error_response(code: ErrorCode, headers: Mapping[str, str] | None = None) ->
 def install_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(RequestValidationError, _invalid_request)
     app.add_exception_handler(HTTPException, _framework_error)
-    app.add_exception_handler(UnknownItem, _unknown_item)
+    app.add_exception_handler(RequestRefused, _refused)
 
 
 async def _invalid_request(request: Request, error: Exception) -> JSONResponse:
     return error_response(ErrorCode.INVALID_REQUEST)
 
 
-async def _unknown_item(request: Request, error: Exception) -> JSONResponse:
-    return error_response(ErrorCode.UNKNOWN_ITEM)
+async def _refused(request: Request, error: Exception) -> JSONResponse:
+    assert isinstance(error, RequestRefused)  # the class it is installed for
+    return error_response(error.code)
 
 
 async def _framework_error(request: Request, error: Exception) -> JSONResponse:
     assert isinstance(error, HTTPException)  # the class it is installed for
-    code = _FRAMEWORK_ERRORS.get(error.status_code, ErrorCode.INVALID_REQUEST)
+    code = _HTTP_ERRORS.get(error.status_code, ErrorCode.INVALID_REQUEST)
     # The headers are the methods that the route allows.
     return error_response(code, error.headers)
