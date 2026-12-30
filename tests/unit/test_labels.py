@@ -9,6 +9,7 @@ from app.core.identifiers import IdentifierProblem
 from app.core.receipt import FieldName
 from app.core.review import ReviewReason
 from app.labels import (
+    ERROR_LABELS,
     FIELD_LABELS,
     MODE_LABELS,
     ORIGIN_LABELS,
@@ -16,7 +17,7 @@ from app.labels import (
     SAMPLE_LABELS,
     WITHHELD_REASON_LABELS,
 )
-from app.settings import DEMO_SAMPLES, Mode, Origin
+from app.settings import DEMO_SAMPLES, ErrorCode, Mode, Origin
 
 
 @pytest.mark.parametrize(
@@ -27,6 +28,7 @@ from app.settings import DEMO_SAMPLES, Mode, Origin
         pytest.param(WITHHELD_REASON_LABELS, WithheldReason, id="withheld reason"),
         pytest.param(ORIGIN_LABELS, Origin, id="origin"),
         pytest.param(MODE_LABELS, Mode, id="mode"),
+        pytest.param(ERROR_LABELS, ErrorCode, id="error"),
         pytest.param(SAMPLE_LABELS, DEMO_SAMPLES, id="demo sample"),
     ],
 )

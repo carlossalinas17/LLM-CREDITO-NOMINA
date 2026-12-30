@@ -2,7 +2,7 @@
 
 from app import settings
 from app.core.receipt import LineKind
-from app.settings import CAPACITY_POLICY, DEMO_SAMPLES
+from app.settings import CAPACITY_POLICY, DEMO_SAMPLES, SAMPLES_WITH_XML
 from eval.corpus.cases import SEED, CorpusReceipt, corpus_receipts
 from tests.corpus import extraction_of
 
@@ -24,6 +24,16 @@ def test_the_samples_are_six_receipts_of_the_corpus_with_the_three_mandatory_cas
     assert {"net_pay_altered", "amount_differs_from_xml"} <= {
         sample.tampering.kind for sample in samples if sample.tampering
     }
+
+
+def test_a_sample_has_its_xml_when_only_the_xml_shows_what_was_altered() -> None:
+    compared = {
+        sample
+        for sample in DEMO_SAMPLES
+        if (tampering := RECEIPTS[sample].tampering) and tampering.supply_reference
+    }
+
+    assert compared == SAMPLES_WITH_XML == {"nomina-030"}
 
 
 def test_the_limits_are_those_of_the_spec() -> None:

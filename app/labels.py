@@ -4,7 +4,7 @@ from app.core.capacity import WithheldReason
 from app.core.identifiers import IdentifierProblem
 from app.core.receipt import FieldName
 from app.core.review import ReviewReason
-from app.settings import Mode, Origin
+from app.settings import ErrorCode, Mode, Origin
 
 FIELD_LABELS = {
     FieldName.EMPLOYEE_NAME: "Nombre del empleado",
@@ -63,6 +63,15 @@ MODE_LABELS = {
     Mode.PUBLIC: "Demo pública con respuestas grabadas",
     Mode.LOCAL_REPLAY: "Modo local con respuestas grabadas",
     Mode.LOCAL_LIVE: "Modo local con llamadas reales al modelo",
+}
+
+# Fixed texts: an error never repeats what was sent.
+ERROR_LABELS = {
+    ErrorCode.INVALID_REQUEST: "La solicitud no tiene el formato esperado.",
+    ErrorCode.NOT_FOUND: "La dirección solicitada no existe.",
+    ErrorCode.METHOD_NOT_ALLOWED: "Esta dirección no acepta ese tipo de solicitud.",
+    ErrorCode.UNKNOWN_ITEM: "El elemento solicitado no está en la lista de la demo.",
+    ErrorCode.INTERNAL_ERROR: "Ocurrió un error inesperado. Intente de nuevo.",
 }
 
 # Each label says what the rules must find in that sample.

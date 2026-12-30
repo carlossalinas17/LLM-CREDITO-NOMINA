@@ -44,6 +44,16 @@ class Origin(StrEnum):
     NOT_CALLED = "not_called"
 
 
+class ErrorCode(StrEnum):
+    """Why the demo gave no result."""
+
+    INVALID_REQUEST = "invalid_request"
+    NOT_FOUND = "not_found"
+    METHOD_NOT_ALLOWED = "method_not_allowed"
+    UNKNOWN_ITEM = "unknown_item"
+    INTERNAL_ERROR = "internal_error"
+
+
 # The receipts of the corpus that the demo lists, in this order. `nomina-030` adds up, so only the
 # comparison with its XML shows what was altered.
 DEMO_SAMPLES = (
@@ -54,6 +64,9 @@ DEMO_SAMPLES = (
     "nomina-026",
     "nomina-030",
 )
+
+# Analyzed with their XML, as the evaluation does with them.
+SAMPLES_WITH_XML = frozenset({"nomina-030"})
 
 # What a local mode accepts. A larger input is refused before any call.
 MAX_PDF_BYTES = 5 * 1024 * 1024
