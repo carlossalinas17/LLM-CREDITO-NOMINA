@@ -40,6 +40,12 @@ class AnswerFailed(Exception):
         self.error_type = error_type
 
 
+def passages_to_send(retriever: PassageRetriever, question: str) -> tuple[Passage, ...]:
+    """Retrieve in clause order: a change of rank alone must not change the message that is sent,
+    nor make its recording useless."""
+    return tuple(sorted(retriever.retrieve(question), key=lambda passage: passage.number))
+
+
 class AnswerPolicyQuestion:
     def __init__(self, retriever: PassageRetriever, writer: AnswerWriter) -> None:
         self._retriever = retriever
@@ -63,14 +69,12 @@ class AnswerPolicyQuestion:
         raise AnswerFailed(question_id, error_type)
 
     def _answer(self, question_id: str, question: str) -> PolicyAnswer:
-        retrieved = self._retriever.retrieve(question)
-        if not retrieved:
+        sent = passages_to_send(self._retriever, question)
+        if not sent:
             nothing = NotInPolicy(NotInPolicyCause.NOTHING_RETRIEVED)
             _log_outcome(question_id, nothing, passages=0, citations=0)
             return PolicyAnswer(question_id, (), nothing, meta=None)
 
-        # Clause order: a change of rank alone must not change the message, nor its recording.
-        sent = tuple(sorted(retrieved, key=lambda passage: passage.number))
         result = self._writer.write(question, sent)
         outcome = review_draft(result, sent)
         citations = len(result.citations) if isinstance(result, AnswerDraft) else 0
