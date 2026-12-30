@@ -173,12 +173,12 @@ Gate 1, by the end of 2026-12-31:
 
 Part A, the spend guard: first work unit, reviewed on its own because it touches the paid path.
 
-- [ ] 3.1 RED `tests/unit/infrastructure/test_spend_guard.py`: with `max_calls=91`, 91 calls and money left, `reserve` raises `CallCapReached`, a `SpendStopped`, and writes nothing; settled and unsettled calls count; without `max_calls` nothing changes (DA "Cap of 30 live calls": Cap reached with money left).
-- [ ] 3.2 RED `tests/unit/infrastructure/test_spend_guard.py`: two threads on 90 calls give one reservation (Two requests for the last call); a call added by another guard between `reserve` and `settle` is kept and counted (Call made by another command); `settle` keeps the worst case when its entry changed (D14).
-- [ ] 3.3 GREEN `app/infrastructure/spend_guard.py`: lock, re-read in `reserve`, `settle` and `spent`, `max_calls`, `CallCapReached` (D13, D14).
-- [ ] 3.4 RED `tests/unit/evaluation/test_record_command.py`: `eval record` for receipts, `policy` and `policy-trials` makes no call on a ledger of 91 and only one on 90, and shows the cap message (DA "Cap of 30 live calls", commands; the spec has no scenario for it).
-- [ ] 3.5 GREEN `MAX_LEDGER_CALLS = 61 + 30` in `app/settings.py`, passed by `spend_guard` in `app/composition.py`, so every command is capped (D13).
-- [ ] 3.6 REFACTOR; GATE for the guard alone; keep it as the first commit of the slice.
+- [x] 3.1 RED `tests/unit/infrastructure/test_spend_guard.py`: with `max_calls=91`, 91 calls and money left, `reserve` raises `CallCapReached`, a `SpendStopped`, and writes nothing; settled and unsettled calls count; without `max_calls` nothing changes (DA "Cap of 30 live calls": Cap reached with money left).
+- [x] 3.2 RED `tests/unit/infrastructure/test_spend_guard.py`: two threads on 90 calls give one reservation (Two requests for the last call); a call added by another guard between `reserve` and `settle` is kept and counted (Call made by another command); `settle` keeps the worst case when its entry changed (D14).
+- [x] 3.3 GREEN `app/infrastructure/spend_guard.py`: lock, re-read in `reserve`, `settle` and `spent`, `max_calls`, `CallCapReached` (D13, D14).
+- [x] 3.4 RED `tests/unit/evaluation/test_record_command.py`: `eval record` for receipts, `policy` and `policy-trials` makes no call on a ledger of 91 and only one on 90, and shows the cap message (DA "Cap of 30 live calls", commands; the spec has no scenario for it).
+- [x] 3.5 GREEN `MAX_LEDGER_CALLS = 61 + 30` in `app/settings.py`, passed by `spend_guard` in `app/composition.py`, so every command is capped (D13).
+- [x] 3.6 REFACTOR; GATE for the guard alone; keep it as the first commit of the slice.
 
 Part B, questions and live mode.
 

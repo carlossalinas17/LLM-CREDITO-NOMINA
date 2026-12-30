@@ -107,6 +107,10 @@ READ_TIMEOUT_SECONDS = 300  # a call that is cut off may still be charged
 # what Milestone 1 spent counts here too.
 BUDGET_MICRO_USD = 5_000_000
 
+# The same ledger has 61 calls at the end of Milestone 2, and Milestone 3 makes at most 30 more,
+# whatever they cost. The commands count too: with this number of calls, `eval record` stops.
+MAX_LEDGER_CALLS = 61 + 30
+
 # Published prices, read on 2026-12-22, and on 2026-12-29 for the Anthropic API. USD 0.10 per
 # million tokens is 100,000 micro-USD. The price of `claude-haiku-5-5` is the one for prompts of
 # up to 100,000 tokens. A longer prompt costs more, but a receipt or a policy question is far below

@@ -41,6 +41,7 @@ from app.settings import (
     EMBEDDING_MODEL_REVISION,
     EXTRACTION_MODEL_IDS,
     INPUT_MARGIN_TOKENS,
+    MAX_LEDGER_CALLS,
     MAX_OUTPUT_TOKENS,
     MODEL_PRICES,
     PASSAGES_SENT,
@@ -97,8 +98,14 @@ def ledger_path(data_dir: Path) -> Path:
 
 
 def spend_guard(data_dir: Path, approval: Approval) -> SpendGuard:
-    """One ledger and one limit for every real call, whatever it asks for."""
-    return SpendGuard(ledger_path(data_dir), MODEL_PRICES, BUDGET_MICRO_USD, approval.budget_alert)
+    """One ledger, one budget and one cap of calls for every real call, whatever it asks for."""
+    return SpendGuard(
+        ledger_path(data_dir),
+        MODEL_PRICES,
+        BUDGET_MICRO_USD,
+        approval.budget_alert,
+        max_calls=MAX_LEDGER_CALLS,
+    )
 
 
 def load_policy(data_dir: Path) -> tuple[Passage, ...]:
