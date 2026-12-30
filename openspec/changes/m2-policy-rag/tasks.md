@@ -92,10 +92,10 @@ R4a ---------------+
 
 No new behavior, and no prompt is written here, so it may merge first (D14).
 
-- [ ] 4a.1 Baseline: `uv run pytest` and `uv run python -m eval run --check` pass before any Milestone 1 file changes (PQ "Recorded and replayed answers").
-- [ ] 4a.2 RED `tests/unit/infrastructure/test_jsonl_store.py`: the committed `data/synthetic/recordings/extraction.jsonl` (read-only) loads and saves to the same bytes; a damaged line raises without its values (D9; PQ "Recorded and replayed answers": Milestone 1 recordings stay valid).
-- [ ] 4a.3 GREEN `app/infrastructure/jsonl_store.py` (`CallRecording`, `JsonlStore`); in `app/infrastructure/replay_extractor.py`, `Recording` subclasses `CallRecording` and `RecordingStore(path)` stays as a thin subclass of the store.
-- [ ] 4a.4 TRIANGULATE `tests/unit/infrastructure/test_jsonl_store.py`: a second record type; another prompt version or model misses; saving replaces only its own key.
+- [x] 4a.1 Baseline: `uv run pytest` and `uv run python -m eval run --check` pass before any Milestone 1 file changes (PQ "Recorded and replayed answers").
+- [x] 4a.2 RED `tests/unit/infrastructure/test_jsonl_store.py`: the committed `data/synthetic/recordings/extraction.jsonl` (read-only) loads and saves to the same bytes; a damaged line raises without its values (D9; PQ "Recorded and replayed answers": Milestone 1 recordings stay valid).
+- [x] 4a.3 GREEN `app/infrastructure/jsonl_store.py` (`CallRecording`, `JsonlStore`); in `app/infrastructure/replay_extractor.py`, `Recording` subclasses `CallRecording` and `RecordingStore(path)` stays as a thin subclass of the store.
+- [x] 4a.4 TRIANGULATE `tests/unit/infrastructure/test_jsonl_store.py`: a second record type; another prompt version or model misses; saving replaces only its own key.
 - [ ] 4a.5 RED `tests/unit/infrastructure/test_anthropic_call.py` (stub client): reserve before the call, settle after, latency from the injected clock, text `None` unless `end_turn`, model and output limit read from the request (D8).
 - [ ] 4a.6 GREEN `app/infrastructure/anthropic_call.py` (`MessagesClient`, `MessagesResource`, `CompletedCall`, `paid_call`).
 - [ ] 4a.7 TRIANGULATE `tests/unit/infrastructure/test_anthropic_call.py`: a call that raises stays reserved and unsettled; a cut response settles its tokens and has no text.
