@@ -5,30 +5,54 @@ Each entry builds an embedder that has a vector for every text of TEXTS.
 
 import math
 import socket
+from pathlib import Path
 
 import pytest
 
 from app.core.ports import TextEmbedder
+from app.infrastructure.embedding_vectors import (
+    CommittedEmbedder,
+    EmbeddedText,
+    VectorStore,
+    text_sha256,
+)
 from tests.fakes import FakeEmbedder
 
 TEXTS = ("Tope El tope es 40%.", "Plazo El plazo es de 36 meses.", "¿Cuánto me prestan?")
 
 
-def fake() -> TextEmbedder:
+def fake(directory: Path) -> TextEmbedder:
     return FakeEmbedder()
 
 
-EMBEDDERS = [pytest.param(fake, id="fake")]
+def committed(directory: Path) -> TextEmbedder:
+    made_by = FakeEmbedder()
+    store = VectorStore(directory / "embeddings.jsonl")
+    store.replace_all(
+        EmbeddedText(
+            model_id="fake-embedding-model@1",
+            subject=f"question:{position}",
+            text_sha256=text_sha256(text),
+            vector=tuple(made_by.embed(text)),
+        )
+        for position, text in enumerate(TEXTS)
+    )
+    return CommittedEmbedder(store, "fake-embedding-model@1")
+
+
+EMBEDDERS = [pytest.param(fake, id="fake"), pytest.param(committed, id="committed")]
 
 
 @pytest.fixture(params=EMBEDDERS)
-def embedder(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> TextEmbedder:
+def embedder(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> TextEmbedder:
     def refuse(*args: object, **kwargs: object) -> None:
         pytest.fail("a network connection was opened")
 
     monkeypatch.setattr(socket.socket, "connect", refuse)
     monkeypatch.setattr(socket, "create_connection", refuse)
-    built: TextEmbedder = request.param()
+    built: TextEmbedder = request.param(tmp_path)
     return built
 
 
