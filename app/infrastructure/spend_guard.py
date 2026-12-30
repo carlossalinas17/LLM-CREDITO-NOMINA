@@ -52,6 +52,11 @@ class _Ledger(BaseModel):
     calls: list[LedgerCall]
 
 
+def read_ledger(path: Path) -> list[LedgerCall]:
+    """Every call counted so far. A damaged ledger raises: it must not be read as nothing spent."""
+    return _Ledger.model_validate_json(path.read_bytes()).calls if path.exists() else []
+
+
 def _utc_now() -> datetime:
     return datetime.now(UTC)
 
@@ -70,10 +75,7 @@ class SpendGuard:
         self._budget = budget_micro_usd
         self._budget_alert = budget_alert
         self._now = now
-        # A damaged ledger raises here: it must not be read as nothing spent.
-        self._calls = (
-            _Ledger.model_validate_json(ledger.read_bytes()).calls if ledger.exists() else []
-        )
+        self._calls = read_ledger(ledger)
 
     @property
     def spent(self) -> int:

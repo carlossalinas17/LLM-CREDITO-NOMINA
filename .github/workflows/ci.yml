@@ -46,3 +46,8 @@ jobs:
         run: uv run --no-sync mypy
       - name: Tests and core coverage
         run: uv run --no-sync pytest
+      - name: Generate the corpus
+        run: uv run --no-sync python -m eval corpus
+      # Replays the committed recordings: no credentials and no real call.
+      - name: Results table is current
+        run: uv run --no-sync python -m eval run --check

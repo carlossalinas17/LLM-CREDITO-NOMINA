@@ -56,14 +56,17 @@ def recording_store(data_dir: Path) -> RecordingStore:
     return RecordingStore(data_dir / "recordings" / "extraction.jsonl")
 
 
+def ledger_path(data_dir: Path) -> Path:
+    return data_dir / "recordings" / "spend-ledger.json"
+
+
 def replay_extractor(store: RecordingStore, provider: Provider) -> ReplayExtractor:
     return ReplayExtractor(store, EXTRACTION_MODEL_IDS[provider])
 
 
 def live_extractor(data_dir: Path, store: RecordingStore, approval: Approval) -> RecordingExtractor:
     """Build the extractor that spends. Its calls are recorded and counted in the ledger."""
-    ledger = data_dir / "recordings" / "spend-ledger.json"
-    guard = SpendGuard(ledger, MODEL_PRICES, BUDGET_MICRO_USD, approval.budget_alert)
+    guard = SpendGuard(ledger_path(data_dir), MODEL_PRICES, BUDGET_MICRO_USD, approval.budget_alert)
     common = (
         guard,
         EXTRACTION_MODEL_IDS[approval.provider],
