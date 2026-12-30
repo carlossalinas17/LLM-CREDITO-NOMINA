@@ -4,19 +4,18 @@ What is recorded is the result of the port, not the response of one provider, so
 FieldExtractor can be recorded.
 """
 
-import json
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, model_validator
 
 from app.core.document import DocumentText
 from app.core.ports import ExtractionRejected, FieldExtractor, RejectionCode
 from app.core.receipt import ExtractionMeta, FieldName, RawExtraction, RawField, RawLine
-from app.infrastructure.atomic_file import replace_text
 from app.infrastructure.extraction_schema import PROMPT_VERSION, prompt_sha256
+from app.infrastructure.jsonl_store import CallRecording, JsonlStore
 
 
 class RecordingMissing(Exception):
@@ -33,21 +32,10 @@ class RecordedExtraction(BaseModel):
     lines: tuple[RawLine, ...]
 
 
-class Recording(BaseModel):
-    """One call: what was asked, what it cost and what came back."""
-
-    # A damaged recording must not repeat its values in the error.
-    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
+class Recording(CallRecording):
+    """One extraction: the document that was asked about and the result."""
 
     document_sha256: str
-    prompt_version: str
-    prompt_sha256: str
-    model_id: str
-    region: str
-    recorded_at: AwareDatetime
-    input_tokens: int
-    output_tokens: int
-    latency_ms: int
     outcome: Literal["ok", "rejected"]
     extraction: RecordedExtraction | None
     rejection_code: RejectionCode | None
@@ -77,31 +65,11 @@ class Recording(BaseModel):
         return RawExtraction(self.extraction.header, self.extraction.lines, meta)
 
 
-class RecordingStore:
-    """A JSON Lines file with one recording per document, prompt version and model."""
+class RecordingStore(JsonlStore[Recording]):
+    """One recording per document, prompt version and model."""
 
     def __init__(self, path: Path) -> None:
-        self._path = path
-        # Not splitlines(): it also splits at separators that JSON leaves inside a value.
-        lines = path.read_text(encoding="utf-8").split("\n") if path.exists() else []
-        recordings = [Recording.model_validate_json(line) for line in lines if line]
-        self._recordings = {recording.key: recording for recording in recordings}
-
-    @property
-    def keys(self) -> frozenset[tuple[str, str, str]]:
-        return frozenset(self._recordings)
-
-    def find(self, document_sha256: str, prompt_version: str, model_id: str) -> Recording | None:
-        return self._recordings.get((document_sha256, prompt_version, model_id))
-
-    def save(self, recording: Recording) -> None:
-        """Write the file after every call, so a run that stops keeps what it paid for."""
-        self._recordings[recording.key] = recording
-        lines = [
-            json.dumps(kept.model_dump(mode="json"), sort_keys=True, ensure_ascii=False)
-            for _, kept in sorted(self._recordings.items())
-        ]
-        replace_text(self._path, "\n".join(lines) + "\n")
+        super().__init__(path, Recording)
 
 
 def _utc_now() -> datetime:

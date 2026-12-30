@@ -92,15 +92,15 @@ R4a ---------------+
 
 No new behavior, and no prompt is written here, so it may merge first (D14).
 
-- [ ] 4a.1 Baseline: `uv run pytest` and `uv run python -m eval run --check` pass before any Milestone 1 file changes (PQ "Recorded and replayed answers").
-- [ ] 4a.2 RED `tests/unit/infrastructure/test_jsonl_store.py`: the committed `data/synthetic/recordings/extraction.jsonl` (read-only) loads and saves to the same bytes; a damaged line raises without its values (D9; PQ "Recorded and replayed answers": Milestone 1 recordings stay valid).
-- [ ] 4a.3 GREEN `app/infrastructure/jsonl_store.py` (`CallRecording`, `JsonlStore`); in `app/infrastructure/replay_extractor.py`, `Recording` subclasses `CallRecording` and `RecordingStore(path)` stays as a thin subclass of the store.
-- [ ] 4a.4 TRIANGULATE `tests/unit/infrastructure/test_jsonl_store.py`: a second record type; another prompt version or model misses; saving replaces only its own key.
-- [ ] 4a.5 RED `tests/unit/infrastructure/test_anthropic_call.py` (stub client): reserve before the call, settle after, latency from the injected clock, text `None` unless `end_turn`, model and output limit read from the request (D8).
-- [ ] 4a.6 GREEN `app/infrastructure/anthropic_call.py` (`MessagesClient`, `MessagesResource`, `CompletedCall`, `paid_call`).
-- [ ] 4a.7 TRIANGULATE `tests/unit/infrastructure/test_anthropic_call.py`: a call that raises stays reserved and unsettled; a cut response settles its tokens and has no text.
-- [ ] 4a.8 REFACTOR `app/infrastructure/anthropic_extractor.py` to use `paid_call`, with the same request, meta and `prompt_sha256`, and an explicit re-export of `MessagesClient`. Unchanged and passing: `tests/unit/infrastructure/test_anthropic_extractor.py` (read-only), `tests/unit/infrastructure/test_replay_extractor.py` (read-only), `tests/unit/evaluation/test_table.py` (read-only), `tests/contract/test_field_extractor_contract.py` (read-only), `eval/wiring.py` (read-only) (D8).
-- [ ] 4a.9 GATE with `eval run --check`: the receipt table is unchanged.
+- [x] 4a.1 Baseline: `uv run pytest` and `uv run python -m eval run --check` pass before any Milestone 1 file changes (PQ "Recorded and replayed answers").
+- [x] 4a.2 RED `tests/unit/infrastructure/test_jsonl_store.py`: the committed `data/synthetic/recordings/extraction.jsonl` (read-only) loads and saves to the same bytes; a damaged line raises without its values (D9; PQ "Recorded and replayed answers": Milestone 1 recordings stay valid).
+- [x] 4a.3 GREEN `app/infrastructure/jsonl_store.py` (`CallRecording`, `JsonlStore`); in `app/infrastructure/replay_extractor.py`, `Recording` subclasses `CallRecording` and `RecordingStore(path)` stays as a thin subclass of the store.
+- [x] 4a.4 TRIANGULATE `tests/unit/infrastructure/test_jsonl_store.py`: a second record type; another prompt version or model misses; saving replaces only its own key.
+- [x] 4a.5 RED `tests/unit/infrastructure/test_anthropic_call.py` (stub client): reserve before the call, settle after, latency from the injected clock, text `None` unless `end_turn`, model and output limit read from the request (D8).
+- [x] 4a.6 GREEN `app/infrastructure/anthropic_call.py` (`MessagesClient`, `MessagesResource`, `CompletedCall`, `paid_call`).
+- [x] 4a.7 TRIANGULATE `tests/unit/infrastructure/test_anthropic_call.py`: a call that raises stays reserved and unsettled; a cut response settles its tokens and has no text.
+- [x] 4a.8 REFACTOR `app/infrastructure/anthropic_extractor.py` to use `paid_call`, with the same request, meta and `prompt_sha256`, and an explicit re-export of `MessagesClient`. Unchanged and passing: `tests/unit/infrastructure/test_anthropic_extractor.py` (read-only), `tests/unit/infrastructure/test_replay_extractor.py` (read-only), `tests/unit/evaluation/test_table.py` (read-only), `tests/contract/test_field_extractor_contract.py` (read-only), `eval/wiring.py` (read-only) (D8).
+- [x] 4a.9 GATE with `eval run --check`: the receipt table is unchanged.
 - [ ] 4a.10 (user) Open and merge: ask for SHIP `refactor(infrastructure): share the recording store and the paid call`, review, squash-merge.
 
 ### R4b: Answer writer, recordings, paid runs (~340) | needs R1, R2, R3, R4a | feat/r4b-answer-writer
