@@ -207,11 +207,11 @@ Tasks 5.13 to 5.15 follow the design table "`AGENTS.md` and `openspec/config.yam
 
 ## Release v0.2.0 (not a slice) | needs R5
 
-- [ ] REL.1 Verify the proposal's success criteria: CI green without credentials or the embedding model; every answer shown has a verified citation; a test ties the policy to `CAPACITY_POLICY`; the table shows hit@5 for the three retrievers, correct answers, not answered, wrong and shown, cost and latency; Milestone 1 recordings and results unchanged; ledger total at most USD 5.
-- [ ] REL.2 On the user's request, cut release/0.2.0 from develop; set version 0.2.0 in `pyproject.toml` and run `uv lock` so `uv.lock` matches; GATE with `eval run --check`; open a PR into main.
-- [ ] REL.3 (user) Merge it with a **merge commit**, never squash: the v0.1.0 release was squashed by mistake and had to be repaired. Check the author email first.
-- [ ] REL.4 On the user's request, tag v0.2.0 on that merge commit of main and push the tag.
-- [ ] REL.5 (user) Merge main back into develop through a PR with a merge commit.
+- [x] REL.1 Verify the proposal's success criteria: CI green without credentials or the embedding model; every answer shown has a verified citation; a test ties the policy to `CAPACITY_POLICY`; the table shows hit@5 for the three retrievers, correct answers, not answered, wrong and shown, cost and latency; Milestone 1 recordings and results unchanged; ledger total at most USD 5.
+- [x] REL.2 On the user's request, cut release/0.2.0 from develop; set version 0.2.0 in `pyproject.toml` and run `uv lock` so `uv.lock` matches; GATE with `eval run --check`; open a PR into main.
+- [x] REL.3 (user) Merge it with a **merge commit**, never squash: the v0.1.0 release was squashed by mistake and had to be repaired. Check the author email first.
+- [x] REL.4 On the user's request, tag v0.2.0 on that merge commit of main and push the tag.
+- [x] REL.5 (user) Merge main back into develop through a PR with a merge commit.
 
 ---
 
