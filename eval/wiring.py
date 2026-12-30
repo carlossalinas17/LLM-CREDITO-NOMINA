@@ -9,13 +9,15 @@ from typing import cast
 from app.infrastructure.anthropic_extractor import AnthropicExtractor, MessagesClient
 from app.infrastructure.bedrock_extractor import BedrockExtractor, ConverseClient
 from app.infrastructure.bm25_retriever import Bm25Retriever
-from app.infrastructure.local_embedder import EmbeddingModel
+from app.infrastructure.embedding_vectors import VectorStore
+from app.infrastructure.local_embedder import EmbeddingModel, LocalEmbedder
 from app.infrastructure.replay_extractor import RecordingExtractor, RecordingStore, ReplayExtractor
 from app.infrastructure.spend_guard import SpendGuard
 from app.settings import (
     ANTHROPIC_REGION,
     BEDROCK_REGION,
     BUDGET_MICRO_USD,
+    EMBEDDING_INPUT_TOKENS,
     EMBEDDING_MODEL_FILES,
     EMBEDDING_MODEL_NAME,
     EMBEDDING_MODEL_REPOSITORY,
@@ -92,6 +94,15 @@ def live_extractor(data_dir: Path, store: RecordingStore, approval: Approval) ->
 def policy_retriever(data_dir: Path) -> Bm25Retriever:
     """Index the committed policy. It needs no credentials and makes no call."""
     return Bm25Retriever(load_policy(data_dir), PASSAGES_SENT)
+
+
+def vector_store(data_dir: Path) -> VectorStore:
+    return VectorStore(data_dir / "policy" / "embeddings.jsonl")
+
+
+def local_embedder(download: bool = False) -> LocalEmbedder:
+    """The model is not loaded here, but with the first text that it has to embed."""
+    return LocalEmbedder(lambda: embedding_model(download), EMBEDDING_INPUT_TOKENS)
 
 
 def embedding_model(download: bool = False) -> EmbeddingModel:

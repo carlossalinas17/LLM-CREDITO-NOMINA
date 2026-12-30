@@ -3,6 +3,7 @@
 import hashlib
 import traceback
 from collections.abc import Iterator, Sequence
+from typing import Any, SupportsIndex
 
 import pytest
 
@@ -19,7 +20,10 @@ INPUT_TOKENS = 8
 
 
 class NumpyLike(float):
-    """A number of another type, as the ones of the embedding package."""
+    """A number that rounds to its own type, as the ones of the embedding package."""
+
+    def __round__(self, ndigits: SupportsIndex | None = None) -> Any:
+        return NumpyLike(round(float(self), ndigits))
 
 
 class FixedModel(StubEmbeddingModel):

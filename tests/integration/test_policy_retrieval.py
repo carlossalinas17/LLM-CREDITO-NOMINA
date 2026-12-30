@@ -9,7 +9,8 @@ from eval.corpus.build import DATA_DIR
 from eval.metrics import Share
 from eval.policy_metrics import clause_retrieved
 from eval.policy_questions import load_questions
-from eval.wiring import policy_retriever
+from eval.policy_vectors import require_current_vectors
+from eval.wiring import policy_retriever, vector_store
 
 # The clauses found for each question, best first. The search is lexical, so four paraphrased
 # questions miss their clause: Q10, Q12 and Q14 share no word with it, and in Q08 it is the ninth.
@@ -35,6 +36,11 @@ RETRIEVED = {
     "Q19": [],
     "Q20": [14, 8, 15, 18, 9],
 }
+
+
+def test_the_committed_vectors_are_the_ones_of_the_committed_texts() -> None:
+    """Checked without the model: a changed clause or question needs `python -m eval embed`."""
+    require_current_vectors(DATA_DIR, vector_store(DATA_DIR))
 
 
 def test_each_question_retrieves_the_same_clauses_on_every_platform() -> None:
