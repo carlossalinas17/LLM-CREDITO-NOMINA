@@ -1,0 +1,255 @@
+[
+  {
+    "id": "Q01",
+    "kind": "close_wording",
+    "text": "¿Cuál es el tope de descuento?",
+    "accepted_clauses": [
+      8
+    ],
+    "facts": [
+      [
+        "40%"
+      ]
+    ]
+  },
+  {
+    "id": "Q02",
+    "kind": "close_wording",
+    "text": "¿Cuál es la antigüedad mínima en el empleo actual?",
+    "accepted_clauses": [
+      4
+    ],
+    "facts": [
+      [
+        "6 meses",
+        "seis meses"
+      ]
+    ]
+  },
+  {
+    "id": "Q03",
+    "kind": "close_wording",
+    "text": "¿Cuál es el monto máximo del crédito?",
+    "accepted_clauses": [
+      15
+    ],
+    "facts": [
+      [
+        "150,000.00",
+        "150,000",
+        "150000",
+        "150 mil"
+      ]
+    ]
+  },
+  {
+    "id": "Q04",
+    "kind": "close_wording",
+    "text": "¿Cuál es el plazo máximo del crédito?",
+    "accepted_clauses": [
+      16
+    ],
+    "facts": [
+      [
+        "36 meses",
+        "treinta y seis meses"
+      ]
+    ]
+  },
+  {
+    "id": "Q05",
+    "kind": "close_wording",
+    "text": "¿Cuál es la tasa de interés anual?",
+    "accepted_clauses": [
+      17
+    ],
+    "facts": [
+      [
+        "24%"
+      ]
+    ]
+  },
+  {
+    "id": "Q06",
+    "kind": "close_wording",
+    "text": "¿Qué códigos de deducción cuentan siempre como préstamos vigentes?",
+    "accepted_clauses": [
+      11
+    ],
+    "facts": [
+      [
+        "009"
+      ],
+      [
+        "010"
+      ],
+      [
+        "011"
+      ]
+    ]
+  },
+  {
+    "id": "Q07",
+    "kind": "close_wording",
+    "text": "¿En cuántos días hábiles se comunica la respuesta a una solicitud completa?",
+    "accepted_clauses": [
+      19
+    ],
+    "facts": [
+      [
+        "3 días",
+        "tres días"
+      ]
+    ]
+  },
+  {
+    "id": "Q08",
+    "kind": "paraphrased",
+    "text": "A una persona le pagan cada semana. ¿El resultado se expresa por mes?",
+    "accepted_clauses": [
+      9
+    ],
+    "facts": [
+      [
+        "no",
+        "nunca"
+      ],
+      [
+        "periodo de pago",
+        "periodo del recibo",
+        "semanal"
+      ]
+    ]
+  },
+  {
+    "id": "Q09",
+    "kind": "paraphrased",
+    "text": "¿Una caja de ahorro que se descuenta en cada pago se toma como una deuda?",
+    "accepted_clauses": [
+      12
+    ],
+    "facts": [
+      [
+        "no"
+      ],
+      [
+        "ahorro"
+      ]
+    ]
+  },
+  {
+    "id": "Q10",
+    "kind": "paraphrased",
+    "text": "¿Cuánto es lo menos que se puede pedir prestado?",
+    "accepted_clauses": [
+      15
+    ],
+    "facts": [
+      [
+        "5,000.00",
+        "5,000",
+        "5000",
+        "5 mil"
+      ]
+    ]
+  },
+  {
+    "id": "Q11",
+    "kind": "paraphrased",
+    "text": "¿Se puede obtener la cantidad disponible con el comprobante del aguinaldo?",
+    "accepted_clauses": [
+      13
+    ],
+    "facts": [
+      [
+        "no"
+      ],
+      [
+        "extraordinaria"
+      ]
+    ]
+  },
+  {
+    "id": "Q12",
+    "kind": "paraphrased",
+    "text": "¿Quién determina al final si se otorga el dinero?",
+    "accepted_clauses": [
+      2
+    ],
+    "facts": [
+      [
+        "analista"
+      ]
+    ]
+  },
+  {
+    "id": "Q13",
+    "kind": "paraphrased",
+    "text": "¿Es obligatorio entregar también la versión electrónica del comprobante de pago?",
+    "accepted_clauses": [
+      6
+    ],
+    "facts": [
+      [
+        "opcional",
+        "no es obligatorio",
+        "no es obligatoria"
+      ]
+    ]
+  },
+  {
+    "id": "Q14",
+    "kind": "paraphrased",
+    "text": "¿Qué parte de la deuda debe estar cubierta para solicitar otro préstamo en lugar del actual?",
+    "accepted_clauses": [
+      20
+    ],
+    "facts": [
+      [
+        "50%"
+      ]
+    ]
+  },
+  {
+    "id": "Q15",
+    "kind": "related_topic",
+    "text": "¿Qué comisión se cobra por liquidar el crédito antes de tiempo?",
+    "accepted_clauses": [],
+    "facts": []
+  },
+  {
+    "id": "Q16",
+    "kind": "related_topic",
+    "text": "¿Se consulta el historial crediticio de la persona solicitante?",
+    "accepted_clauses": [],
+    "facts": []
+  },
+  {
+    "id": "Q17",
+    "kind": "related_topic",
+    "text": "¿Se necesita un aval para obtener el crédito?",
+    "accepted_clauses": [],
+    "facts": []
+  },
+  {
+    "id": "Q18",
+    "kind": "related_topic",
+    "text": "¿Qué ocurre con el saldo pendiente si la persona renuncia a su empleo?",
+    "accepted_clauses": [],
+    "facts": []
+  },
+  {
+    "id": "Q19",
+    "kind": "unrelated_topic",
+    "text": "¿Cuál es la capital de Australia?",
+    "accepted_clauses": [],
+    "facts": []
+  },
+  {
+    "id": "Q20",
+    "kind": "calculation",
+    "text": "Un recibo tiene un neto a pagar de 7,500.00 pesos y descuentos por préstamos de 1,200.00 pesos. ¿Cuál es la capacidad de descuento?",
+    "accepted_clauses": [],
+    "facts": []
+  }
+]
