@@ -370,7 +370,7 @@ Every paid run, trial or published, MUST be requested explicitly and needs the u
 
 **Slice**: R4
 
-Trial questions MUST NOT belong to the frozen question set. Their recordings MUST be committed in their own file, `recordings/policy-trials.jsonl`. The published file, `recordings/policy-answers.jsonl`, MUST hold only recordings of frozen questions.
+Trial questions MUST NOT belong to the frozen question set. Their recordings MUST be committed in their own file, `recordings/policy-trials.jsonl`. The recordings of a trial run whose prompt version was dropped MAY be left out, because nothing can replay them; their calls MUST stay in the spend ledger, and the README MUST count them as trial calls and say that a prompt version was dropped (amended 2026-12-30, after the second trial run). The published file, `recordings/policy-answers.jsonl`, MUST hold only recordings of frozen questions.
 
 #### Scenario: Trial call
 
