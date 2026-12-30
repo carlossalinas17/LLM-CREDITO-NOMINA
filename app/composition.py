@@ -43,6 +43,7 @@ from app.settings import (
     INPUT_MARGIN_TOKENS,
     MAX_LEDGER_CALLS,
     MAX_OUTPUT_TOKENS,
+    MAX_PRICED_INPUT_TOKENS,
     MODEL_PRICES,
     PASSAGES_SENT,
     READ_TIMEOUT_SECONDS,
@@ -109,6 +110,7 @@ def spend_guard(data_dir: Path, approval: Approval) -> SpendGuard:
         BUDGET_MICRO_USD,
         approval.budget_alert,
         max_calls=MAX_LEDGER_CALLS,
+        max_input_tokens=MAX_PRICED_INPUT_TOKENS,
     )
 
 

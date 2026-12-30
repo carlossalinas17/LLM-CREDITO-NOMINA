@@ -33,6 +33,10 @@ class CallCapReached(SpendStopped):
     """The next call was not made, because no call is left, whatever money there is."""
 
 
+class InputTooLong(SpendStopped):
+    """The next call was not made, because its price is not known for an input of that size."""
+
+
 @dataclass(frozen=True, slots=True)
 class TokenPrice:
     """Micro-USD per million tokens."""
@@ -92,6 +96,7 @@ class SpendGuard:
         budget_alert: str,
         now: Callable[[], datetime] = _utc_now,
         max_calls: int | None = None,
+        max_input_tokens: int | None = None,
     ) -> None:
         self._path = ledger
         self._prices = prices
@@ -99,6 +104,7 @@ class SpendGuard:
         self._budget_alert = budget_alert
         self._now = now
         self._max_calls = max_calls
+        self._max_input_tokens = max_input_tokens
         # By number of call: its place in the ledger and its reservation.
         self._reserved: dict[int, tuple[int, LedgerCall]] = {}
         with _LOCK:
@@ -118,6 +124,11 @@ class SpendGuard:
         price = self._prices.get(model_id)
         if price is None:
             raise SpendStopped(f"{model_id} has no price, so its cost cannot be limited")
+        if self._max_input_tokens is not None and max_input_tokens > self._max_input_tokens:
+            raise InputTooLong(
+                f"the next call could have {max_input_tokens} input tokens and its price is only "
+                f"valid up to {self._max_input_tokens} tokens"
+            )
         cost = price.cost(max_input_tokens, max_output_tokens)
         with _LOCK:
             calls = read_ledger(self._path)

@@ -2,6 +2,7 @@
 the viewer uploads or asks."""
 
 import json
+import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -26,7 +27,7 @@ from app.infrastructure.embedding_vectors import VectorMissing
 from app.infrastructure.local_embedder import EmbeddingModelUnavailable, TextTooLong
 from app.infrastructure.pdf_text_reader import page_count
 from app.infrastructure.replay_extractor import RecordingMissing
-from app.infrastructure.spend_guard import CallCapReached, SpendStopped
+from app.infrastructure.spend_guard import CallCapReached, InputTooLong, SpendStopped
 from app.settings import (
     DEMO_SAMPLES,
     EXTRACTION_PROVIDER,
@@ -52,7 +53,11 @@ _NOT_CALLED = {
     SpendStopped.__name__: ErrorCode.BUDGET_REACHED,
     EmbeddingModelUnavailable.__name__: ErrorCode.EMBEDDING_MODEL_MISSING,
     TextTooLong.__name__: ErrorCode.QUESTION_TOO_LONG_FOR_MODEL,
+    InputTooLong.__name__: ErrorCode.INPUT_TOO_LONG,
 }
+
+# Letters and symbols that are drawn as nothing: the Hangul fillers and the blank Braille pattern.
+_BLANK = frozenset("\u115f\u1160\u3164\uffa0\u2800")
 
 
 class RequestRefused(Exception):
@@ -116,7 +121,7 @@ class DemoService:
 
     def answer_free(self, question: str) -> tuple[PolicyAnswer, Origin]:
         """Without real calls, only a question that was recorded before has a result."""
-        if not question.strip() or len(question) > MAX_QUESTION_CHARS:
+        if not _has_visible_text(question) or len(question) > MAX_QUESTION_CHARS:
             raise RequestRefused(ErrorCode.QUESTION_LENGTH)
         try:
             return self._open.questions.execute(question), self._origin
@@ -137,6 +142,11 @@ def _listed_questions(data_dir: Path) -> Mapping[str, str]:
     """The text of each frozen question by its id. What is expected of it is not shown."""
     questions = json.loads((data_dir / "policy" / "questions.json").read_bytes())
     return {question["id"]: question["text"] for question in questions}
+
+
+def _has_visible_text(text: str) -> bool:
+    """Whether any character is drawn by itself: not a space, a control, a format or a mark."""
+    return any(unicodedata.category(char)[0] not in "ZCM" and char not in _BLANK for char in text)
 
 
 def _check_limits(pdf: bytes, xml: bytes | None) -> None:

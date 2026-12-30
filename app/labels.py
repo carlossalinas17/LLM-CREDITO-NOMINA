@@ -9,6 +9,7 @@ from app.settings import (
     MAX_BODY_BYTES,
     MAX_PDF_BYTES,
     MAX_PDF_PAGES,
+    MAX_PRICED_INPUT_TOKENS,
     MAX_QUESTION_CHARS,
     MAX_XML_BYTES,
     ErrorCode,
@@ -108,6 +109,10 @@ ERROR_LABELS = {
     ErrorCode.QUESTION_TOO_LONG_FOR_MODEL: (
         "La pregunta es demasiado larga para el modelo de búsqueda, que lee menos de "
         f"{EMBEDDING_INPUT_TOKENS} tokens (fragmentos de palabra). Use menos palabras."
+    ),
+    ErrorCode.INPUT_TOO_LONG: (
+        "El texto es demasiado largo para una llamada real: se estima que supera el límite de "
+        f"{MAX_PRICED_INPUT_TOKENS:,} tokens (fragmentos de palabra). No se hizo la llamada."
     ),
     ErrorCode.CALL_CAP_REACHED: (
         "Se alcanzó el número máximo de llamadas reales de la demo. No se hizo la llamada."

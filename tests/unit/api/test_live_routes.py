@@ -45,6 +45,10 @@ MESSAGES = {
         "La pregunta es demasiado larga para el modelo de búsqueda, que lee menos de 128 tokens "
         "(fragmentos de palabra). Use menos palabras."
     ),
+    "input_too_long": (
+        "El texto es demasiado largo para una llamada real: se estima que supera el límite de "
+        "100,000 tokens (fragmentos de palabra). No se hizo la llamada."
+    ),
     "call_cap_reached": (
         "Se alcanzó el número máximo de llamadas reales de la demo. No se hizo la llamada."
     ),
@@ -181,6 +185,26 @@ def test_a_question_that_the_viewer_writes_is_answered_live(
     assert "tope" not in logs.text
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        pytest.param(f"  \t{NEW} \n", id="spaces around it"),
+        pytest.param(f"\ufeff{NEW}\u200b", id="invisible characters around it"),
+        pytest.param("¿Cua\u0301l  es\r\nel tope?", id="nothing normalized"),
+    ],
+)
+def test_a_question_is_sent_exactly_as_it_was_written(
+    question: str, app: FastAPI, provider: StubProvider, model: StubLocalModel
+) -> None:
+    assert ask(app, question).status_code == 200
+
+    (request,) = provider.requests
+    (message,) = request["messages"]
+    _, sent = message["content"].split("</passages>\n<question>\n")
+    assert sent.removesuffix("\n</question>").encode() == question.encode()
+    assert [text.encode() for text in model.texts] == [question.encode()]
+
+
 def test_what_is_listed_stays_recorded(
     app: FastAPI, provider: StubProvider, model: StubLocalModel, data: Path
 ) -> None:
@@ -217,6 +241,7 @@ def test_an_image_is_in_review_without_a_call(
     [
         pytest.param(ask, "a" * 301, "question_length", id="301 characters"),
         pytest.param(ask, "   ", "question_length", id="only spaces"),
+        pytest.param(ask, "\u200b\ufeff\u3164\x00", "question_length", id="nothing visible"),
         pytest.param(upload, bytes(5 * 1024 * 1024 + 1), "pdf_too_large", id="PDF size"),
         pytest.param(upload, pdf_with_pages(*["NETO"] * 6), "too_many_pages", id="PDF pages"),
     ],
@@ -253,6 +278,41 @@ def test_a_question_too_long_for_the_embedding_model_makes_no_call(
     assert provider.requests == []
     assert contents_of(data) == before
     assert ask(app, longest).status_code == 200
+
+
+def test_a_small_pdf_with_too_much_text_makes_no_call(
+    app: FastAPI, provider: StubProvider, data: Path, logs: pytest.LogCaptureFixture
+) -> None:
+    """Its bytes and its pages are within their limits: only its text is not."""
+    pdf = pdf_with_pages(*["NETO " * 4_000] * 5)
+    before = contents_of(data)
+    assert len(pdf) < 4_000
+
+    assert_error(upload(app, pdf), 422, "input_too_long")
+
+    assert provider.requests == []
+    assert contents_of(data) == before
+    assert "failed: InputTooLong" in logs.text
+
+
+@ASKED
+def test_the_limit_of_the_text_covers_receipts_and_questions(
+    request_to: Callable[[FastAPI], httpx.Response],
+    app: FastAPI,
+    provider: StubProvider,
+    data: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """No question can reach the real limit, so the limit is lowered here."""
+    monkeypatch.setattr("app.composition.MAX_PRICED_INPUT_TOKENS", 2_000)
+    limited = create_app(demo_service(data, APPROVAL), Mode.LOCAL_LIVE)
+    before = contents_of(data)
+
+    assert_error(request_to(limited), 422, "input_too_long")
+
+    assert provider.requests == []
+    assert contents_of(data) == before
+    assert request_to(app).status_code == 200
 
 
 # When the call is not possible, or fails.

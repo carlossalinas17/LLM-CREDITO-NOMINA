@@ -12,7 +12,13 @@ from pydantic import ValidationError
 
 from app.infrastructure import spend_guard
 from app.infrastructure.atomic_file import replace_text
-from app.infrastructure.spend_guard import CallCapReached, SpendGuard, SpendStopped, TokenPrice
+from app.infrastructure.spend_guard import (
+    CallCapReached,
+    InputTooLong,
+    SpendGuard,
+    SpendStopped,
+    TokenPrice,
+)
 from app.settings import BUDGET_MICRO_USD, DATA_DIR, MODEL_PRICES
 from tests.ledger import write_ledger
 
@@ -203,6 +209,25 @@ def test_the_money_still_stops_a_call_under_the_cap(path: Path) -> None:
     with pytest.raises(SpendStopped, match="6100 of 5000000 micro-USD are spent") as stopped:
         capped(path).reserve("profile-a", BUDGET_MICRO_USD, 0)
     assert type(stopped.value) is SpendStopped
+
+
+# A price is valid up to a number of input tokens. Past it, the ledger would show too little.
+
+
+def test_a_call_too_long_for_its_price_is_refused_and_leaves_the_ledger_alone(path: Path) -> None:
+    spend(path, 20)
+    before = path.read_bytes()
+    opened = SpendGuard(path, PRICES, BUDGET_MICRO_USD, "demo-alert", max_input_tokens=100)
+
+    with pytest.raises(InputTooLong, match=r"101 input tokens .* 100 tokens"):
+        opened.reserve("profile-a", 101, 0)
+
+    assert path.read_bytes() == before
+    assert opened.reserve("profile-a", 100, 0) == 1
+
+
+def test_the_commands_take_a_call_that_is_too_long_for_a_stop_of_the_guard() -> None:
+    assert issubclass(InputTooLong, SpendStopped)
 
 
 # Another command, or another part of the app, uses the same ledger.

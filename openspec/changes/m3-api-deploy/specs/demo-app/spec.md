@@ -152,10 +152,11 @@ An input over a limit MUST be refused with a 4xx and a message that states the l
 |---|---|
 | PDF | 5 MB and 5 pages |
 | XML, optional | 1 MB |
-| Free text question | 1 to 300 characters, not only spaces |
+| Free text question | 1 to 300 characters, at least one of them visible |
 | Free text question, in live mode | Fewer than 128 tokens, as the embedding model counts them |
+| Whole request to the model, in live mode | 100,000 input tokens, as estimated before the call |
 
-The size MUST be measured on the bytes received, not on what the request declares. A file within the limits that is not a readable PDF, an image included, MUST go to review as `document-reading` defines, without a real call.
+The size MUST be measured on the bytes received, not on what the request declares. A request to the model over its limit MUST be refused before it is counted in the ledger, because the price is only valid up to that size. A file within the limits that is not a readable PDF, an image included, MUST go to review as `document-reading` defines, without a real call.
 
 #### Scenario: PDF over a limit
 
@@ -180,6 +181,12 @@ The size MUST be measured on the bytes received, not on what the request declare
 - GIVEN local live mode and a question within 300 characters that reaches the 128 tokens of the embedding model
 - WHEN it is sent
 - THEN the response is a 4xx whose message names that cause, and no real call is made
+
+#### Scenario: Small PDF with too much text
+
+- GIVEN local live mode and a PDF within 5 MB and 5 pages whose text is estimated at more than 100,000 input tokens
+- WHEN it is uploaded
+- THEN the response is a 4xx whose message states the limit, no real call is made, and the ledger does not change
 
 ### Requirement: No input in errors, logs or URLs
 

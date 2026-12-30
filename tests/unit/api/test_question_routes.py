@@ -226,6 +226,14 @@ def test_another_failure_is_not_a_missing_recording(
         pytest.param("á" * 301, id="301 characters of two bytes"),
         pytest.param("", id="empty"),
         pytest.param(" \n\t\u00a0", id="only spaces"),
+        pytest.param("\u200b", id="zero width space"),
+        pytest.param("\ufeff", id="byte order mark"),
+        pytest.param("\u3164", id="Hangul filler"),
+        pytest.param("\x00", id="NUL"),
+        pytest.param("\u115f\u1160\uffa0", id="the other Hangul fillers"),
+        pytest.param("\u2800", id="blank Braille pattern"),
+        pytest.param("\u034f\ufe0f", id="marks without a letter"),
+        pytest.param(" \u200b\n\ufeff\x00\u3164 ", id="several of them"),
     ],
 )
 def test_a_question_over_or_under_the_limit_is_refused_with_the_limit(
@@ -234,6 +242,11 @@ def test_a_question_over_or_under_the_limit_is_refused_with_the_limit(
     response = ask(local, question)
 
     assert (response.status_code, response.json()) == (422, QUESTION_LENGTH)
+
+
+@pytest.mark.parametrize("question", ["\u200b?\ufeff", "\u31641", "\x00é", "👩\u200d💻"])
+def test_a_question_with_something_visible_is_not_empty(question: str, local: FastAPI) -> None:
+    assert ask(local, question).json() == NO_RECORDING
 
 
 def test_300_characters_are_not_too_many(local: FastAPI) -> None:

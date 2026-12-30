@@ -12,7 +12,7 @@ Mode: Strict TDD. Delivery: one pull request per slice into `develop`; each slic
 | S2b | 2b.1 to 2b.12 | 2b.13 (user): commit and PR, review, squash-merge | `feat/s2b-sample-routes` (over `22ddf72`, S2a merged as #38), not committed |
 | S2c | 2c.1 to 2c.11 | 2c.12 (user): commit and PR, review, squash-merge | `feat/s2c-local-upload` (over `3629c94`, S2b merged as #39), not committed |
 | S3 part A | 3.1 to 3.6 | (user): commit and PR of its own, review, squash-merge | `feat/s3a-call-cap` (over `0e71a44`, S2c merged as #40), not committed |
-| S3 part B | 3.7 to 3.18 | 3.19 (user): commit and PR, review, squash-merge | `feat/s3b-policy-and-live` (over `8a864ec`, part A merged as #41), not committed |
+| S3 part B | 3.7 to 3.18 | 3.19 (user): commit and PR, review, squash-merge | `feat/s3b-policy-and-live` (over `8a864ec`, part A merged as #41), pushed as `17f7682`; the correction below is staged, not committed |
 | S4 to S5b, release | None | All | Not started |
 
 ## S5-0: TDD Cycle Evidence
@@ -482,6 +482,52 @@ The provider was paid and the reply is lost. The use case reduces the error to i
 - Half of a character, which JSON can hold, is `invalid_request`: the embedding model and the provider cannot read it.
 - Any error while the demo starts now ends in one line and exit 1. Only the messages written for it are shown; for any other, the type.
 - The embedding model is loaded with the first new question, so a live demo without it starts, and says so when it is asked. Two first questions at the same time would load it twice.
-- **Known limit, not fixed**: the ledger uses the price of prompts of up to 100,000 tokens. A PDF within 5 MB and 5 pages can hold more text than that, and the call would then cost more than what the ledger says. It is reachable only in live mode, with a document made for it. No limit on the text is in the spec.
+- **Known limit, fixed by the correction below**: the ledger uses the price of prompts of up to 100,000 tokens. A PDF within 5 MB and 5 pages can hold more text than that, and the call would then cost more than what the ledger says. It is reachable only in live mode, with a document made for it. No limit on the text is in the spec.
 - Not checked: a real client, the real embedding model in live mode, and a browser.
 - For S4: the page needs `questions` of the catalog, and the header `X-Requested-With: nomina-demo` in both local routes.
+
+## S3 part B: Correction after the independent verification, 2026-12-30
+
+Verdict of the verification of `17f7682`: pass with notes. This is the one bounded correction of S3b, with three items. Safety net: 351 passed (API, guard, call, composition, labels, settings).
+
+| Item | Test file | Layer | Safety net | RED | GREEN | TRIANGULATE | REFACTOR |
+|---|---|---|---|---|---|---|---|
+| C1. A call estimated at more than 100,000 input tokens is refused before it is counted (`input_too_long`, 422) | `test_spend_guard.py`, `test_composition.py`, `test_live_routes.py`, `test_errors.py` | Unit, and HTTP in process | 351 passed | `ImportError: cannot import name 'InputTooLong'`; `assert 200 == 422`, the small PDF made its call; `KeyError: 'code'`; no `input_too_long` in the statuses | `650 passed in 48.19s`, with the infrastructure and architecture tests | The limit and one token more; a PDF under 4,000 bytes with 5 pages and about 100,000 characters; a receipt and a question with a lowered limit | None needed |
+| C2. A question without a visible character is refused as empty | `test_question_routes.py`, `test_live_routes.py` | HTTP in process | 351 passed | 9 cases failed: `(409, no_recording) == (422, question_length)`, and the live one went past the check | In the run above | U+200B, U+FEFF, U+3164, NUL, the other Hangul fillers, U+2800, marks alone, several together; four questions with one visible character are still accepted | None needed |
+| C3. A question is sent exactly as it was written. No production code changed | `test_live_routes.py` | HTTP in process | 351 passed | It passed at once: that was already the behavior. With `question.strip()` in the forwarded value, for a moment, it fails | `3 passed` with the code as it was | Spaces and line ends around it; invisible characters around it; a decomposed accent and `\r\n` inside. The provider and the embedding model | None needed |
+
+23 tests added. No existing assertion changed, except the table of statuses, which has the new code. 9 temporary changes of the code, all caught and restored: the forwarded question stripped, the limit off by one, not wired or doubled, the error not mapped, marks or fillers taken as visible, only `strip()`, every character required to be visible.
+
+**Where the limit is, and why.** In `SpendGuard.reserve`, before the ledger is read. Both adapters of the app get there through `paid_call`, which makes the estimate, so one check covers receipts and questions, and `eval record` and the Bedrock adapter too. `_check_limits` sees only the bytes of an upload: it has no estimate and never sees a question. The number is `MAX_PRICED_INPUT_TOKENS` in `app/settings.py`, beside the prices; before, it was only in a comment there. The message and `spend_guard` in `composition.py` read it from there.
+
+- The estimate counts the characters of the whole request in JSON, and 2,000 tokens more, so it is well over the real number. A document can be refused with fewer than 100,000 real tokens, and a letter with an accent counts as 6. The recorded receipts had at most 2,694 input tokens.
+- In `eval record`, the new error is a `SpendStopped`, so it stops the run, as the cap and the budget do.
+- In local replay the limit does not apply: no call is made, and the answer is still `no_recording`.
+- Marks without a letter, and characters without an assigned meaning in Unicode, do not count as visible.
+- The spec has a new row, a sentence and one scenario in "Input limits" ("Small PDF with too much text"). The coverage table of `tasks.md` has it as scenario 59, added last by the parent after the correction.
+
+| Evidence | Value |
+|---|---|
+| Focused tests | `uv run pytest tests/unit/api tests/unit/infrastructure/test_spend_guard.py tests/unit/test_composition.py --no-cov -q`: 347 passed |
+| Runtime harness | The routes over HTTP in process, with a stub provider and a temporary ledger. No server was started for this correction. No paid call and no key |
+| Rollback boundary | `InputTooLong` and `max_input_tokens` in `spend_guard.py`, `MAX_PRICED_INPUT_TOKENS`, `INPUT_TOO_LONG` with its label and status, `_has_visible_text` and `_BLANK` in `service.py`, the edit of the spec, and their tests |
+
+| Command | Result |
+|---|---|
+| `uv sync --locked` | Exit 0, 38 packages checked |
+| `uv run ruff format --check .` | Exit 0, 177 files already formatted |
+| `uv run ruff check .` | Exit 0, all checks passed |
+| `uv run mypy` | Exit 0, no issues in 177 source files |
+| `uv run pytest` | Exit 0, 1651 passed, 17 deselected, `app/core` coverage 100.00% |
+| `uv run python -m eval run --check` | Exit 0, `README.md` up to date |
+| `git diff --stat -- data`, also with `--cached` | Empty |
+
+Size of the correction: 43 changed production lines: `service.py` 14, `spend_guard.py` 11, `settings.py` 10, `labels.py` 5, `composition.py` 2, `errors.py` 1. S3 part B is now 384 (`git diff --shortstat 8a864ec -- app`), under 400.
+
+## Known limits after the S3b verification
+
+Recorded, not fixed:
+
+- With the ledger locked by another process at `reserve`, the response is `live_call_failed`, whose message says that the call may have been charged, although no call was made (finding 3).
+- A shown quote can differ from its clause in whitespace, because the check of the core ignores it. The page of S4 must not highlight a quote by exact match (finding 4).
+- If the ledger is deleted while the app runs, the cap and the budget start again from zero, because `read_ledger` takes a missing file as empty (finding 5).

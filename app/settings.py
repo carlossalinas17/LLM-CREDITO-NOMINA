@@ -59,6 +59,7 @@ class ErrorCode(StrEnum):
     TOO_MANY_PAGES = "too_many_pages"
     QUESTION_LENGTH = "question_length"
     QUESTION_TOO_LONG_FOR_MODEL = "question_too_long_for_model"
+    INPUT_TOO_LONG = "input_too_long"
     NO_RECORDING = "no_recording"
     CALL_CAP_REACHED = "call_cap_reached"
     BUDGET_REACHED = "budget_reached"
@@ -117,10 +118,13 @@ BUDGET_MICRO_USD = 5_000_000
 # whatever they cost. The commands count too: with this number of calls, `eval record` stops.
 MAX_LEDGER_CALLS = 61 + 30
 
+# The price of `claude-haiku-5-5` below is the one for prompts of up to this many tokens. A longer
+# prompt costs more, and the ledger would show less than what was spent, so the guard refuses every
+# call whose estimate is over it.
+MAX_PRICED_INPUT_TOKENS = 100_000
+
 # Published prices, read on 2026-12-22, and on 2026-12-29 for the Anthropic API. USD 0.10 per
-# million tokens is 100,000 micro-USD. The price of `claude-haiku-5-5` is the one for prompts of
-# up to 100,000 tokens. A longer prompt costs more, but a receipt or a policy question is far below
-# that size.
+# million tokens is 100,000 micro-USD.
 MODEL_PRICES = {
     "claude-haiku-5-5": TokenPrice(input=100_000, output=500_000),
     "global.anthropic.claude-haiku-5-5": TokenPrice(input=100_000, output=500_000),

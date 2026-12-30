@@ -336,7 +336,7 @@ Each is dated and written before verify. A removed requirement also leaves the c
 
 ## Coverage
 
-24 requirements and 58 scenarios; 12 scenarios are manual. Each has at least one task.
+24 requirements and 59 scenarios; 12 scenarios are manual. Each has at least one task. Scenario 59 was added by the correction of S3b, after its independent verification; it has no task of its own and is listed last so the other numbers stay.
 
 | # | Requirement | Scenario | Tasks |
 |---:|---|---|---|
@@ -398,5 +398,6 @@ Each is dated and written before verify. A removed requirement also leaves the c
 | 56 | DD True claims | S5 does not ship | REL.2, REL.3 |
 | 57 | DD True claims | Cut services | 1.8, 1.9, REL.3 |
 | 58 | DD True claims | Material outside the repository (manual) | 4.15, REL.9 |
+| 59 | DA Input limits | Small PDF with too much text | correction of S3b (see `apply-progress.md`) |
 
 GATE, SHIP, merge and release tasks trace to the Conventions section of `AGENTS.md`.

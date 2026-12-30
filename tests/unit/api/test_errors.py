@@ -62,6 +62,7 @@ def test_every_code_has_its_status() -> None:
         "too_many_pages": 422,
         "question_length": 422,
         "question_too_long_for_model": 422,
+        "input_too_long": 422,
         "no_recording": 409,
         "call_cap_reached": 429,
         "budget_reached": 429,
