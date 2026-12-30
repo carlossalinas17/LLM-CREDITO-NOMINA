@@ -89,5 +89,15 @@ class AnswerWriter(Protocol):
     def write(self, question: str, passages: Sequence[Passage]) -> AnswerDraft | AnswerRejected: ...
 
 
+class TextEmbedder(Protocol):
+    def embed(self, text: str) -> Sequence[float]:
+        """Return the vector of exactly this text. Nothing is added to it."""
+
+
+class VectorIndex(Protocol):
+    def nearest(self, vector: Sequence[float], limit: int) -> Sequence[tuple[str, float]]:
+        """Return the ids of the closest vectors with their similarity, closest first."""
+
+
 class AuditLog(Protocol):
     def record(self, entry: AuditEntry) -> None: ...
