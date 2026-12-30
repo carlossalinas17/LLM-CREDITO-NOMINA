@@ -154,17 +154,17 @@ Gate 1, by the end of 2026-12-31:
 
 ### S2c (180-210) | needs S2b | feat/s2c-local-upload
 
-- [ ] 2c.1 RED `tests/unit/api/test_config.py`: no option gives public mode, which never reads the key; local mode accepts 127.0.0.1, localhost and ::1 and refuses 0.0.0.0 with the cause (DA "Use and answer modes": Nothing configured, Local mode on another address; D6, D7).
-- [ ] 2c.2 GREEN `app/api/config.py` (`demo_config`, `ConfigRefused`) and `app/api/__main__.py` (`--local`, `--host`, refusal before the server starts, access log off).
-- [ ] 2c.3 RED `tests/unit/api/test_limits.py`: received bytes are counted, not Content-Length; 413 above both file limits plus 64 KB on upload and above 16 KB elsewhere (DA "Input limits"; D10).
-- [ ] 2c.4 GREEN `app/api/limits.py`, wired in `app/api/app.py`.
-- [ ] 2c.5 CHECK D10, unverified: a case in `tests/unit/api/test_limits.py` proves that the cap acts before the framework reads the form. Note the result in `openspec/changes/m3-api-deploy/apply-progress.md`.
-- [ ] 2c.6 RED then GREEN `tests/unit/infrastructure/test_pdf_page_count.py`, `app/infrastructure/pdf_text_reader.py`: `page_count` under the lock; `None` for a file that is not a PDF.
-- [ ] 2c.7 RED `tests/unit/api/test_upload.py`, local replay: a PDF over 5 MB, 6 pages or XML over 1 MB states its limit (DA PDF over a limit); a 1 MB PNG is in review as unreadable with origin `not_called` (Image instead of a PDF, Origin in the API); a readable unrecorded PDF gives 409 `no_recording`, not a review or a 500 (DA "Content without a recording": Receipt without a recording).
-- [ ] 2c.8 RED `tests/unit/api/test_upload.py`: public mode with a key in the environment refuses the upload with 403 and reads no document (DA Nothing configured); in local mode a foreign `Host` or a missing `X-Requested-With: nomina-demo` header gives 403 (D8).
-- [ ] 2c.9 RED `tests/unit/api/test_upload.py`: temporary and data directories are unchanged after an upload over 1 MB (DA "Requests leave no data behind"; checks the unverified temporary file of the framework).
-- [ ] 2c.10 GREEN the upload route in `app/api/app.py`, `analyze_upload` in `app/api/service.py`, codes in `app/api/errors.py` and `app/labels.py`.
-- [ ] 2c.11 REFACTOR; GATE; run `python -m app.api --local` and upload a rendered sample: recorded result.
+- [x] 2c.1 RED `tests/unit/api/test_config.py`: no option gives public mode, which never reads the key; local mode accepts 127.0.0.1, localhost and ::1 and refuses 0.0.0.0 with the cause (DA "Use and answer modes": Nothing configured, Local mode on another address; D6, D7).
+- [x] 2c.2 GREEN `app/api/config.py` (`demo_config`, `ConfigRefused`) and `app/api/__main__.py` (`--local`, `--host`, refusal before the server starts, access log off).
+- [x] 2c.3 RED `tests/unit/api/test_limits.py`: received bytes are counted, not Content-Length; 413 above both file limits plus 64 KB on upload and above 16 KB elsewhere (DA "Input limits"; D10).
+- [x] 2c.4 GREEN `app/api/limits.py`, wired in `app/api/app.py`.
+- [x] 2c.5 CHECK D10, unverified: a case in `tests/unit/api/test_limits.py` proves that the cap acts before the framework reads the form. Note the result in `openspec/changes/m3-api-deploy/apply-progress.md`.
+- [x] 2c.6 RED then GREEN `tests/unit/infrastructure/test_pdf_page_count.py`, `app/infrastructure/pdf_text_reader.py`: `page_count` under the lock; `None` for a file that is not a PDF.
+- [x] 2c.7 RED `tests/unit/api/test_upload.py`, local replay: a PDF over 5 MB, 6 pages or XML over 1 MB states its limit (DA PDF over a limit); a 1 MB PNG is in review as unreadable with origin `not_called` (Image instead of a PDF, Origin in the API); a readable unrecorded PDF gives 409 `no_recording`, not a review or a 500 (DA "Content without a recording": Receipt without a recording).
+- [x] 2c.8 RED `tests/unit/api/test_upload.py`: public mode with a key in the environment refuses the upload with 403 and reads no document (DA Nothing configured); in local mode a foreign `Host` or a missing `X-Requested-With: nomina-demo` header gives 403 (D8).
+- [x] 2c.9 RED `tests/unit/api/test_upload.py`: temporary and data directories are unchanged after an upload over 1 MB (DA "Requests leave no data behind"; checks the unverified temporary file of the framework).
+- [x] 2c.10 GREEN the upload route in `app/api/app.py`, `analyze_upload` in `app/api/service.py`, codes in `app/api/errors.py` and `app/labels.py`.
+- [x] 2c.11 REFACTOR; GATE; run `python -m app.api --local` and upload a rendered sample: recorded result.
 - [ ] 2c.12 (user) Ask for SHIP `feat(api): accept uploads only on this machine`; review; squash-merge.
 
 ## Phase 5: Call cap, policy questions, live mode

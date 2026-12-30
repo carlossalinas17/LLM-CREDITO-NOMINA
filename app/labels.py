@@ -4,7 +4,18 @@ from app.core.capacity import WithheldReason
 from app.core.identifiers import IdentifierProblem
 from app.core.receipt import FieldName
 from app.core.review import ReviewReason
-from app.settings import ErrorCode, Mode, Origin
+from app.settings import (
+    MAX_BODY_BYTES,
+    MAX_PDF_BYTES,
+    MAX_PDF_PAGES,
+    MAX_XML_BYTES,
+    ErrorCode,
+    Mode,
+    Origin,
+)
+
+_MB = 1024 * 1024
+_KB = 1024
 
 FIELD_LABELS = {
     FieldName.EMPLOYEE_NAME: "Nombre del empleado",
@@ -71,6 +82,24 @@ ERROR_LABELS = {
     ErrorCode.NOT_FOUND: "La dirección solicitada no existe.",
     ErrorCode.METHOD_NOT_ALLOWED: "Esta dirección no acepta ese tipo de solicitud.",
     ErrorCode.UNKNOWN_ITEM: "El elemento solicitado no está en la lista de la demo.",
+    ErrorCode.PUBLIC_DEMO: (
+        "La demo pública no recibe archivos ni preguntas libres. Elija un elemento de sus listas."
+    ),
+    ErrorCode.FORBIDDEN_REQUEST: (
+        "Esta solicitud solo se acepta desde la página de la demo en este equipo."
+    ),
+    ErrorCode.TOO_LARGE: (
+        f"La solicitud es demasiado grande. Un PDF puede tener hasta {MAX_PDF_BYTES // _MB} MB, "
+        f"un XML hasta {MAX_XML_BYTES // _MB} MB y cualquier otra solicitud hasta "
+        f"{MAX_BODY_BYTES // _KB} KB."
+    ),
+    ErrorCode.PDF_TOO_LARGE: f"El PDF supera el límite de {MAX_PDF_BYTES // _MB} MB.",
+    ErrorCode.XML_TOO_LARGE: f"El XML supera el límite de {MAX_XML_BYTES // _MB} MB.",
+    ErrorCode.TOO_MANY_PAGES: f"El PDF supera el límite de {MAX_PDF_PAGES} páginas.",
+    ErrorCode.NO_RECORDING: (
+        "No hay una respuesta grabada para este contenido. "
+        "Para obtener una nueva se necesita el modo con llamadas reales."
+    ),
     ErrorCode.INTERNAL_ERROR: "Ocurrió un error inesperado. Intente de nuevo.",
 }
 

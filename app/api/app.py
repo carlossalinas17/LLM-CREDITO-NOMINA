@@ -1,20 +1,27 @@
 """The web application of the demo: its routes, and what is logged about a request."""
 
 import logging
+import re
 from http import HTTPMethod
 from time import perf_counter
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Request, UploadFile
 from fastapi.telemetry import TelemetryConfig
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.api.errors import error_response, install_error_handlers
+from app.api.limits import BodyLimit
 from app.api.presenters import present_catalog, present_receipt
 from app.api.schemas import CatalogResult, ReceiptResult
-from app.api.service import DemoService
-from app.settings import ErrorCode, Mode
+from app.api.service import DemoService, RequestRefused
+from app.settings import MAX_BODY_BYTES, MAX_UPLOAD_BODY_BYTES, ErrorCode, Mode
 
 _LOG = logging.getLogger(__name__)
+
+_UPLOAD_PATH = "/api/receipts/analysis"
+
+# How a client names this machine in the `Host` header.
+_THIS_MACHINE = re.compile(r"(127\.0\.0\.1|localhost|\[::1\])(:\d+)?", re.IGNORECASE)
 
 # The framework would send the URL of a request, with its query, and the message of an error to
 # any collector that the environment or another package configures.
@@ -70,6 +77,17 @@ def _route(scope: Scope) -> str:
     return getattr(scope.get("route"), "path", "unknown")
 
 
+def _from_the_page(request: Request) -> None:
+    """Refuse what the page of another site sends to a local mode through the browser.
+
+    A form cannot set the header, and a script would need a permission that nothing here gives. A
+    site that points its own name to this machine is found by the `Host` header.
+    """
+    is_here = _THIS_MACHINE.fullmatch(request.headers.get("host", ""))
+    if not is_here or request.headers.get("x-requested-with") != "nomina-demo":
+        raise RequestRefused(ErrorCode.FORBIDDEN_REQUEST)
+
+
 def create_app(service: DemoService, mode: Mode) -> FastAPI:
     """Build the app. No route declares a query parameter, so a question in a URL is not read."""
     app = FastAPI(
@@ -78,7 +96,10 @@ def create_app(service: DemoService, mode: Mode) -> FastAPI:
         telemetry=_NO_TELEMETRY,
     )
     install_error_handlers(app)
-    app.add_middleware(RequestLog)
+    app.add_middleware(
+        BodyLimit, default=MAX_BODY_BYTES, by_path={_UPLOAD_PATH: MAX_UPLOAD_BODY_BYTES}
+    )
+    app.add_middleware(RequestLog)  # the last one is the outermost
 
     # Not `async`: an analysis would stop every other request, so each one runs in a thread.
     @app.get("/api/catalog")
@@ -88,5 +109,17 @@ def create_app(service: DemoService, mode: Mode) -> FastAPI:
     @app.post("/api/samples/{sample_id}/analysis")
     def analyze_sample(sample_id: str) -> ReceiptResult:
         return present_receipt(*service.analyze_sample(sample_id))
+
+    if mode is Mode.PUBLIC:
+        # It declares no file, so the framework answers without reading the body.
+        @app.post(_UPLOAD_PATH)
+        def refuse_upload() -> ReceiptResult:
+            raise RequestRefused(ErrorCode.PUBLIC_DEMO)
+    else:
+
+        @app.post(_UPLOAD_PATH, dependencies=[Depends(_from_the_page)])
+        def analyze_upload(pdf: UploadFile, xml: UploadFile | None = None) -> ReceiptResult:
+            reference = None if xml is None else xml.file.read()
+            return present_receipt(*service.analyze_upload(pdf.file.read(), reference))
 
     return app

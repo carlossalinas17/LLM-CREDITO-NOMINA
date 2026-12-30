@@ -28,3 +28,12 @@ class PdfTextReader:
 def _text_of(content: bytes) -> str:
     with _PDFIUM, pdfium.PdfDocument(content) as document:
         return "\n".join(page.get_textpage().get_text_range() for page in document)
+
+
+def page_count(content: bytes) -> int | None:
+    """None when it is not a PDF that can be opened, which is for the reader to report."""
+    try:
+        with _PDFIUM, pdfium.PdfDocument(content) as document:
+            return len(document)
+    except pdfium.PdfiumError:
+        return None

@@ -54,6 +54,13 @@ def test_every_code_has_its_status() -> None:
         "not_found": 404,
         "method_not_allowed": 405,
         "unknown_item": 404,
+        "public_demo": 403,
+        "forbidden_request": 403,
+        "too_large": 413,
+        "pdf_too_large": 413,
+        "xml_too_large": 413,
+        "too_many_pages": 422,
+        "no_recording": 409,
         "internal_error": 500,
     }
     assert set(ERROR_STATUS) == set(ErrorCode)
