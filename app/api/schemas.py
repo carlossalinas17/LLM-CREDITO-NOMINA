@@ -1,0 +1,101 @@
+"""The JSON that the demo returns: codes for a program, and labels in Spanish for the viewer."""
+
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.core.capacity import WithheldReason
+from app.core.identifiers import IdentifierProblem
+from app.core.receipt import FieldName
+from app.core.review import ReviewReason, ReviewStatus
+from app.settings import Origin
+
+
+class _Result(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class OriginResult(_Result):
+    code: Origin
+    label: str
+
+
+class ReasonResult(_Result):
+    code: ReviewReason | IdentifierProblem | WithheldReason
+    message: str
+
+
+class ReadValue(_Result):
+    """A value as the LLM returned it, with the fragment it came from."""
+
+    value: str | None
+    evidence: str | None
+
+
+class ReadLine(_Result):
+    """A line as the LLM returned it. Only a deduction has a SAT code."""
+
+    sat_code: str | None
+    concept: str | None
+    amount: str | None
+    evidence: str | None
+
+
+class DecisionResult(_Result):
+    """What the rules decided. Every field in review has at least one reason, and one that is
+    absent was not printed and did not have to be."""
+
+    status: Literal["accepted", "in_review", "absent"]
+    reasons: tuple[ReasonResult, ...]
+
+
+class FieldLabel(_Result):
+    name: FieldName
+    label: str
+
+
+class ValueField(FieldLabel):
+    read: ReadValue
+    decision: DecisionResult
+
+
+class LinesField(FieldLabel):
+    lines: tuple[ReadLine, ...]
+    decision: DecisionResult
+
+
+class CalculatedCapacity(_Result):
+    """Amounts in integer cents, of the pay period of the receipt."""
+
+    status: Literal["calculated"] = "calculated"
+    amount_cents: int
+    loans_cents: int
+    cap_basis_points: int
+
+
+class WithheldCapacity(_Result):
+    """It has no amount, so nobody can read it as zero."""
+
+    status: Literal["withheld"] = "withheld"
+    reasons: tuple[ReasonResult, ...]
+    fields: tuple[FieldLabel, ...]  # the required fields in review
+
+
+class ModelCall(_Result):
+    """What the call cost when it was made, which is not now when the reply is recorded."""
+
+    model_id: str
+    prompt_version: str
+    input_tokens: int
+    output_tokens: int
+    latency_ms: int
+
+
+class ReceiptResult(_Result):
+    origin: OriginResult
+    document_id: str  # SHA-256 of the file
+    status: ReviewStatus
+    receipt_reasons: tuple[ReasonResult, ...]  # those that concern the whole receipt
+    fields: tuple[ValueField | LinesField, ...]
+    capacity: Annotated[CalculatedCapacity | WithheldCapacity, Field(discriminator="status")]
+    model: ModelCall | None  # None: the model was not called

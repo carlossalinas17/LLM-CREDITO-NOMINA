@@ -28,6 +28,39 @@ class Provider(StrEnum):
     BEDROCK = "bedrock"
 
 
+class Mode(StrEnum):
+    """How the demo runs. Upload and free text need a local mode, and a key only the live one."""
+
+    PUBLIC = "public"
+    LOCAL_REPLAY = "local_replay"
+    LOCAL_LIVE = "local_live"
+
+
+class Origin(StrEnum):
+    """Where the reply of the model behind a result came from."""
+
+    RECORDED = "recorded"
+    LIVE = "live"
+    NOT_CALLED = "not_called"
+
+
+# The receipts of the corpus that the demo lists, in this order. `nomina-030` adds up, so only the
+# comparison with its XML shows what was altered.
+DEMO_SAMPLES = (
+    "nomina-004",
+    "nomina-001",
+    "nomina-022",
+    "nomina-025",
+    "nomina-026",
+    "nomina-030",
+)
+
+# What a local mode accepts. A larger input is refused before any call.
+MAX_PDF_BYTES = 5 * 1024 * 1024
+MAX_PDF_PAGES = 5
+MAX_XML_BYTES = 1024 * 1024
+MAX_QUESTION_CHARS = 300
+
 # AWS denied the Bedrock quota on 2026-12-29, so the fallback of AGENTS.md is the default.
 EXTRACTION_PROVIDER = Provider.ANTHROPIC
 

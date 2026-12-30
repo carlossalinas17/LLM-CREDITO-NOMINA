@@ -8,7 +8,8 @@ Mode: Strict TDD. Delivery: one pull request per slice into `develop`; each slic
 |---|---|---|---|
 | S5-0 | 0.1 to 0.4 | 0.5, 0.6 (user): commit and PR, merge. 0.7, 0.8 (user): budget stack and gate 1, by the end of 2026-12-31 | `feat/m3-api-deploy-planning` (over `ecb9396`), not committed |
 | S1 | 1.1 to 1.10 | 1.11 (user): commit and PR, review, squash-merge | `feat/s1-composition-root` (over `d3f180c`, the planning PR #35 in `develop`), not committed |
-| S2a to S5b, release | None | All | Not started |
+| S2a | 2a.1 to 2a.7 | 2a.8 (user): commit and PR, review, squash-merge | `feat/s2a-receipt-results` (over `7f1047b`, S1 merged as #36), not committed |
+| S2b to S5b, release | None | All | Not started |
 
 ## S5-0: TDD Cycle Evidence
 
@@ -101,3 +102,47 @@ Baseline before any change (1.1): the whole gate passed on `d3f180c`, 1269 passe
 - The README checker takes any "no" in a sentence as a denial, so a person still reads those sentences.
 - The Milestone 3 row of `AGENTS.md` still says "API and Textract, deployed on AWS": its amendment belongs to the release.
 - The layout of `AGENTS.md` does not list `app/composition.py` or `app/labels.py`: no S1 row of the proposal covers it.
+
+## S2a: TDD Cycle Evidence
+
+Baseline: 1317 passed on `7f1047b` (reported at launch, not run again). Safety net run before the first change: 96 passed (labels, composition, table, reader contract, PDF text, architecture).
+
+| Task | Test file | Layer | Safety net | RED | GREEN | TRIANGULATE | REFACTOR |
+|---|---|---|---|---|---|---|---|
+| 2a.1, 2a.2 | `tests/unit/test_labels.py`, `tests/unit/test_settings.py` | Unit | 96 passed | `2 errors in 0.57s`: `ImportError: cannot import name 'DEMO_SAMPLES' from 'app.settings'` | `60 passed`, with the table and architecture tests | One case per group of labels (6); the two origin texts of the spec; the samples against the corpus; the limits against the spec. A label removed was caught | None needed |
+| 2a.3, 2a.4 | `tests/unit/api/test_presenters.py` | Unit, over real analyses | N/A (new) | `1 error in 0.28s`: `ModuleNotFoundError: No module named 'app.api'` | `7 passed in 0.74s` | In 2a.5 | None needed |
+| 2a.5 | `tests/unit/api/test_presenters.py` | Unit, over real analyses | 7 passed | `7 failed, 11 passed`: `'accepted' != 'absent'`, `'recorded' != 'not_called'`, `KeyError: 'model'` | `18 passed in 0.68s` | 11 cases added: absent, blank, extraordinary, unread document in two origins, both origins, rejected reply, unreadable XML, a repeated reason, two reasons in one field. The 4 that passed at once cover code already written in 2a.4 | None needed |
+| 2a.6 | `tests/unit/infrastructure/test_pdf_text_reader_lock.py` | Unit, with the real PDFium | 14 passed (contract and PDF text) | `2 failed in 0.56s`: `assert (8, 0) == (1, 0)`, 8 documents open at once | `16 passed in 0.86s`, with the contract and PDF text tests | Readable files, and unreadable ones mixed in, which must release the lock. A lock per call was caught | None needed |
+
+28 tests added: 18 presenters, 6 labels, 2 settings, 2 lock. The only stand-ins are the `FakeExtractor` that existed and a counting subclass of the real PDFium document. Six of seven temporary changes were caught at once; the seventh (field reasons listed as receipt reasons) was not, so the test of the altered net pay now checks `receipt_reasons`, and it is caught. Every change was restored.
+
+## S2a: Work Unit Evidence
+
+| Evidence | Value |
+|---|---|
+| Focused tests | `uv run pytest tests/unit/api tests/unit/test_labels.py tests/unit/infrastructure/test_pdf_text_reader_lock.py --no-cov -q`: 28 passed |
+| Runtime harness | N/A: no route exists until S2b. `eval run --check` runs the changed reader over the 30 receipts: exit 0 |
+| Rollback boundary | `app/api/`, the additions to `app/labels.py` and `app/settings.py`, the lock in `pdf_text_reader.py`, and their tests. Nothing else uses them yet |
+
+## S2a: GATE, 2026-12-30
+
+| Command | Result |
+|---|---|
+| `uv sync --locked` | Exit 0, 25 packages checked |
+| `uv run ruff format --check .` | Exit 0, 154 files already formatted |
+| `uv run ruff check .` | Exit 0, all checks passed |
+| `uv run mypy` | Exit 0, no issues in 154 source files |
+| `uv run pytest` | Exit 0, 1345 passed, 17 deselected, `app/core` coverage 100.00% |
+| `uv run python -m eval run --check` | Exit 0, `README.md` up to date |
+
+## S2a: Size
+
+311 changed production lines, over the forecast of 200-230 and under 400: `presenters.py` 114, `schemas.py` 101, `labels.py` 56, `settings.py` 33, `pdf_text_reader.py` 7. The ticked boxes of `tasks.md` and this record are not in that number.
+
+## S2a: Decisions and open points
+
+- `Mode` and the new `Origin` are in `app/settings.py`. The design puts `Mode` in `app/api/config.py` (S2b), but `app/labels.py` needs both now, and the evaluation imports that file: it must not depend on `app/api`. S2b imports `Mode` from the settings.
+- A field in review also carries the reason that concerns the whole receipt when that reason voids it (unreadable document, rejected reply), so no field in review is without a reason.
+- `reasons` does not say which line of a list failed: the design gives only `code` and `message`.
+- Labels of error codes come with `errors.py` in S2b.
+- The six ids of `DEMO_SAMPLES` are the candidates of D17. Here they were checked against the generated corpus, with perfect extractions, not against the recordings: S2b does that.
