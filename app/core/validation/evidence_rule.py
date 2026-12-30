@@ -1,17 +1,13 @@
 """Evidence rule: a value counts only when the source text prints it."""
 
-import re
-import unicodedata
 from collections.abc import Iterator, Sequence
 
+from app.core.evidence import normalized_text, prints
 from app.core.receipt import LineKind, Receipt
 from app.core.review import Finding, ReviewReason
 from app.core.validation.rule import RuleContext
 
 _RULE = "evidence"
-
-# Digit groups joined by a comma or a point are one number, whatever the script.
-_NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 
 
 class EvidenceRule:
@@ -21,7 +17,7 @@ class EvidenceRule:
     """
 
     def check(self, ctx: RuleContext) -> Sequence[Finding]:
-        source = _normalize(ctx.document.text)
+        source = normalized_text(ctx.document.text)
         return (*_header_findings(ctx.receipt, source), *_line_findings(ctx.receipt, source))
 
 
@@ -48,36 +44,14 @@ def _line_findings(receipt: Receipt, source: str) -> Iterator[Finding]:
 def _problem(
     printed_values: Sequence[str | None], evidence: str | None, source: str
 ) -> ReviewReason | None:
-    values = [_normalize(value or "") for value in printed_values]
-    fragment = _normalize(evidence or "")
+    values = [normalized_text(value or "") for value in printed_values]
+    fragment = normalized_text(evidence or "")
     if not all(values):
         return ReviewReason.MISSING_VALUE
     if not fragment:
         return ReviewReason.MISSING_EVIDENCE
-    if not _prints(source, fragment):
+    if not prints(source, fragment):
         return ReviewReason.EVIDENCE_NOT_IN_SOURCE
-    if not all(_prints(fragment, value) for value in values):
+    if not all(prints(fragment, value) for value in values):
         return ReviewReason.VALUE_NOT_IN_EVIDENCE
     return None
-
-
-def _normalize(text: str) -> str:
-    return " ".join(unicodedata.normalize("NFC", text).split())
-
-
-def _prints(text: str, fragment: str) -> bool:
-    """Tell whether the text holds the fragment without cutting a number short.
-
-    A plain substring test would find 1,000.00 inside a printed 11,000.00.
-    """
-    inside_a_number = {
-        position
-        for number in _NUMBER.finditer(text)
-        for position in range(number.start() + 1, number.end())
-    }
-    start = text.find(fragment)
-    while start >= 0:
-        if inside_a_number.isdisjoint((start, start + len(fragment))):
-            return True
-        start = text.find(fragment, start + 1)
-    return False

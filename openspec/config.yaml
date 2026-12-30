@@ -4,11 +4,16 @@ schema: spec-driven
 
 context: |
   Project: payroll-loan pre-analysis demo. "The LLM reads, the rules decide."
-  State: toolchain and CI in place since 2026-12-22; the domain comes next.
-  Stack: Python 3.12, uv, pytest, ruff, mypy. Planned: FastAPI, Pydantic.
-  Planned cloud: Lambda, S3, Textract, Bedrock, FAISS on S3, DynamoDB.
+  State: Milestone 1 (extraction, validation, evaluation) is released as v0.1.0; Milestone 2
+  (policy questions with hybrid retrieval and checked citations) is built and evaluated;
+  Milestone 3 (API, Textract, AWS) comes next.
+  Stack: Python 3.12, uv, Pydantic, pytest, ruff, mypy. Planned: FastAPI.
+  LLM: Anthropic API, replayed from committed recordings; Bedrock only as a stubbed extractor.
+  Embeddings: local model through fastembed, in the dependency group `embed`, which CI does not
+  install; the evaluation reads committed vectors, compared by exact cosine in memory.
+  Planned cloud: Lambda, S3, Textract, DynamoDB.
   Architecture: hexagonal; the domain imports no framework, SDK or cloud.
-  Layout (planned): app/{core,infrastructure,api}, eval/, data/synthetic/, tests/, infra/.
+  Layout: app/{core,infrastructure}, eval/, data/synthetic/, tests/, tools/. Planned: app/api, infra/.
   Source of truth: AGENTS.md. Presentable by 2027-01-02.
 
 artifact_store: hybrid

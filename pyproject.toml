@@ -1,12 +1,13 @@
 [project]
 name = "llm-credito-nomina"
-version = "0.1.0"
+version = "0.2.0"
 description = "Pre-analysis of a payroll-loan application: the LLM reads, the rules decide."
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "defusedxml>=0.7.1",
     "pydantic>=2.14.4",
     "pypdfium2>=5.16.0",
+    "snowballstemmer>=3.2.1",
 ]
 
 [dependency-groups]
@@ -23,6 +24,12 @@ eval = [
 live = [
     "anthropic>=2.25.0",
     "boto3>=1.45.7",
+]
+# Only to run the local embedding model, which is free but is downloaded once. It stays out of
+# the default groups and of CI: they read the committed vectors.
+embed = [
+    "fastembed>=0.10.0",
+    "huggingface-hub>=2.8.0",
 ]
 
 [tool.uv]
@@ -46,7 +53,7 @@ files = ["app", "eval", "tests", "tools"]
 explicit_package_bases = true
 
 [[tool.mypy.overrides]]
-module = ["anthropic.*", "boto3.*", "botocore.*", "defusedxml.*", "pypdfium2.*", "reportlab.*"]
+module = ["anthropic.*", "boto3.*", "botocore.*", "defusedxml.*", "fastembed.*", "huggingface_hub.*", "pypdfium2.*", "reportlab.*", "snowballstemmer.*"]
 ignore_missing_imports = true  # no type information, or not installed
 
 [tool.pytest.ini_options]
@@ -56,7 +63,7 @@ addopts = [
     "--import-mode=importlib",
     "--strict-config",
     "--strict-markers",
-    "-m", "not live and not ocr",
+    "-m", "not live and not ocr and not embed",
     "--cov=app/core",
     "--cov-branch",
     "--cov-report=term-missing",
@@ -65,6 +72,7 @@ addopts = [
 markers = [
     "live: calls a real, billable service; deselected by default",
     "ocr: needs the local OCR group; deselected by default",
+    "embed: runs the local embedding model; deselected by default",
 ]
 
 [tool.coverage.report]

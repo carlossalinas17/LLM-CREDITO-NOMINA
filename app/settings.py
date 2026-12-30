@@ -18,7 +18,7 @@ CAPACITY_POLICY = CapacityPolicy(
 
 
 class Provider(StrEnum):
-    """Who answers a real extraction call."""
+    """Who answers a real, billable call."""
 
     ANTHROPIC = "anthropic"
     BEDROCK = "bedrock"
@@ -32,6 +32,8 @@ EXTRACTION_MODEL_IDS = {
     Provider.ANTHROPIC: "claude-haiku-5-5",
     Provider.BEDROCK: "global.anthropic.claude-haiku-5-5",
 }
+# The policy questions. A provider that is not here has no answer writer.
+ANSWER_MODEL_IDS = {Provider.ANTHROPIC: "claude-haiku-5-5"}
 BEDROCK_REGION = "us-east-1"
 ANTHROPIC_REGION = "workspace-default"  # the request names no region, so the workspace decides
 
@@ -40,15 +42,38 @@ MAX_OUTPUT_TOKENS = 16_000  # what the model thinks counts too
 INPUT_MARGIN_TOKENS = 2_000  # added to the size of the request, for what the service adds
 READ_TIMEOUT_SECONDS = 300  # a call that is cut off may still be charged
 
-# USD 5 for the whole Milestone 1, in micro-USD.
+# USD 5 in micro-USD, for the receipts and the policy questions together: they share one ledger, so
+# what Milestone 1 spent counts here too.
 BUDGET_MICRO_USD = 5_000_000
 
 # Published prices, read on 2026-12-22, and on 2026-12-29 for the Anthropic API. USD 0.10 per
 # million tokens is 100,000 micro-USD. The price of `claude-haiku-5-5` is the one for prompts of
-# up to 100,000 tokens. A longer prompt costs more, but a receipt is far below that size.
+# up to 100,000 tokens. A longer prompt costs more, but a receipt or a policy question is far below
+# that size.
 MODEL_PRICES = {
     "claude-haiku-5-5": TokenPrice(input=100_000, output=500_000),
     "global.anthropic.claude-haiku-5-5": TokenPrice(input=100_000, output=500_000),
     "us.anthropic.claude-haiku-5-5": TokenPrice(input=110_000, output=550_000),
     "global.anthropic.claude-sonnet-5-6": TokenPrice(input=2_000_000, output=10_000_000),
 }
+
+# How many clauses of the policy are sent with a question. A change makes the recordings stale.
+PASSAGES_SENT = 5
+
+# The local embedding model: `paraphrase-multilingual-MiniLM-L12-v2` in ONNX format, Apache 2.0.
+# The id has the revision of the repository, so other weights are another model, and its vectors
+# are stale. In this revision, the SHA-256 of `model_optimized.onnx` is
+# 634d0f66c29dc934c8fa72b8a4fe91dd4d420a22f1d82a241058d4316e659a99.
+EMBEDDING_MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+EMBEDDING_MODEL_REPOSITORY = "Qdrant/paraphrase-multilingual-MiniLM-L12-v2-onnx-Q"
+EMBEDDING_MODEL_REVISION = "faf4aa4225822f3bc6376869cb1164e8e3feedd0"
+EMBEDDING_MODEL_FILES = (
+    "model_optimized.onnx",
+    "config.json",
+    "tokenizer.json",
+    "tokenizer_config.json",
+    "special_tokens_map.json",
+)
+EMBEDDING_MODEL_ID = f"{EMBEDDING_MODEL_REPOSITORY}@{EMBEDDING_MODEL_REVISION}"
+EMBEDDING_DIMENSIONS = 384
+EMBEDDING_INPUT_TOKENS = 128  # the model ignores what comes after them

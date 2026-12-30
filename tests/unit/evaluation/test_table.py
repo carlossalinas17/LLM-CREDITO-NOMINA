@@ -121,8 +121,9 @@ def test_a_readme_without_one_pair_of_markers_is_refused(readme: str) -> None:
 
 @pytest.fixture
 def data(tmp_path: Path) -> Path:
-    """A copy of the committed manifest, recordings and ledger, which are real."""
+    """A copy of the committed manifest, policy, vectors, recordings and ledger."""
     shutil.copy(DATA_DIR / "manifest.json", tmp_path)
+    shutil.copytree(DATA_DIR / "policy", tmp_path / "policy")
     shutil.copytree(DATA_DIR / "recordings", tmp_path / "recordings")
     return tmp_path
 
