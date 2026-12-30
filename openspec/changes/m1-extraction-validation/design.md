@@ -260,7 +260,7 @@ The table is Markdown with Spanish labels, written between `<!-- results:start -
 | `app/infrastructure/bedrock_extractor.py`, `spend_guard.py`, `eval/wiring.py`, `data/synthetic/recordings/` | S7b | Live adapter, guard, recordings |
 | `app/infrastructure/anthropic_extractor.py`, `eval/wiring.py`, `eval/__main__.py`, `app/settings.py` | S7d | Anthropic API adapter, provider selection |
 | `eval/metrics.py`, `eval/runner.py` | S8a | Metrics and runner |
-| `eval/table.py`, `README.md`, `ci.yml` | S8b | Table, `--check`, README in Spanish with the stated limits |
+| `eval/table.py`, `eval/publish.py`, `README.md`, `ci.yml` | S8b | Table; replay, metrics and `--check`, refusing a recording with no settled call in the ledger (a fake response); README in Spanish with the stated limits |
 | `eval/corpus/pdf_layouts.py`, `eval/corpus/cases.py` | S9a | Layouts B and C; `layout` label per receipt |
 | `eval/corpus/scan.py`, `app/infrastructure/ocr_reader.py`, `eval/metrics.py`, `eval/table.py` | S9b | Scans, OCR, results by document type |
 
@@ -374,7 +374,7 @@ No migration. S0 is a direct bootstrap; every later slice is one PR into `develo
 - [ ] SAT catalog codes for travel expenses and tax refunds as other payments (S5a).
 - [ ] Spec tension: `receipt-extraction` lists total earnings and total deductions as required, while `receipt-validation` counts an absent total as zero. Both are applied: the arithmetic uses zero and the absent total still goes to review. Corpus receipts always print both.
 - [ ] Authoritative source for the RFC mod 11 character table.
-- [ ] Same extracted text on Windows and Linux from `pypdfium2`. The manifest hash test detects drift.
+- [x] Same extracted text on Windows and Linux from `pypdfium2`. Confirmed on 2026-12-29 in a Linux container: same manifest and same results table, byte for byte. The manifest hash test detects drift.
 - [ ] Coverage gate behavior with zero statements in S1.
 - [ ] Rulesets: per-branch merge methods; repository visibility (user action).
 - [ ] RapidOCR accuracy on Spanish receipts and its Python 3.12 wheels (S9).

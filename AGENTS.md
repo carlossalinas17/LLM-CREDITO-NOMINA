@@ -109,6 +109,8 @@ Only commands that exist and have been run are listed here.
 | `uv run pytest` | Tests, with at least 90% coverage of `app/core` |
 | `uv run pytest <path> --no-cov` | Focused run, without the coverage gate |
 | `uv run python -m eval corpus` | Generate the synthetic receipts and their manifest |
+| `uv run python -m eval run` | Replay the recordings and rewrite the results table of the README; no real call |
+| `uv run python -m eval run --check` | Write nothing; fail when the table is stale or a recording is unused (CI) |
 
 ## Hard rules
 

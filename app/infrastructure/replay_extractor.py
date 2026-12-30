@@ -87,6 +87,10 @@ class RecordingStore:
         recordings = [Recording.model_validate_json(line) for line in lines if line]
         self._recordings = {recording.key: recording for recording in recordings}
 
+    @property
+    def keys(self) -> frozenset[tuple[str, str, str]]:
+        return frozenset(self._recordings)
+
     def find(self, document_sha256: str, prompt_version: str, model_id: str) -> Recording | None:
         return self._recordings.get((document_sha256, prompt_version, model_id))
 

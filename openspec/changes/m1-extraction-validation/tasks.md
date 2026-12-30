@@ -224,12 +224,12 @@ Every real call needs the user's explicit approval in the session, prepaid credi
 
 ### S8b: Results table and README (~270) | needs S8a | feat/s8b-results-table
 
-- [ ] 8b.1 RED `tests/unit/evaluation/test_table.py`: EV "One command regenerates the table" (Repeated run, Missing recording); fake recordings refused; unused recording fails the check; latency labelled as model call time.
-- [ ] 8b.2 RED same file: EV "Stated limits" (Release without S9); DP "Single credential-free workflow" (Results table is stale).
-- [ ] 8b.3 GREEN `eval/table.py`, `eval/__main__.py` (run, run --check).
-- [ ] 8b.4 Write `README.md` in Spanish: results markers, stated limits, the provider that was measured and why it is not Bedrock (design D15), why validators accept impossible dates (SC "Identities that belong to nobody"), out-of-scope items as next steps; then run `uv run python -m eval run`.
-- [ ] 8b.5 Add corpus generation and run --check to the quality job in `.github/workflows/ci.yml`.
-- [ ] 8b.6 REFACTOR; GATE; SHIP `feat(eval): publish the results table and README`.
+- [x] 8b.1 RED `tests/unit/evaluation/test_table.py`: EV "One command regenerates the table" (Repeated run, Missing recording); fake recordings refused; unused recording fails the check; latency labelled as model call time.
+- [x] 8b.2 RED same file: EV "Stated limits" (Release without S9); DP "Single credential-free workflow" (Results table is stale).
+- [x] 8b.3 GREEN `eval/table.py`, `eval/__main__.py` (run, run --check).
+- [x] 8b.4 Write `README.md` in Spanish: results markers, stated limits, the provider that was measured and why it is not Bedrock (design D15), why validators accept impossible dates (SC "Identities that belong to nobody"), out-of-scope items as next steps; then run `uv run python -m eval run`.
+- [x] 8b.5 Add corpus generation and run --check to the quality job in `.github/workflows/ci.yml`.
+- [x] 8b.6 REFACTOR; GATE; SHIP `feat(eval): publish the results table and README`.
 
 ### Release v0.1.0 (not a slice) | needs S8b
 
