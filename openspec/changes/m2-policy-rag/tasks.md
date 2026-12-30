@@ -162,7 +162,7 @@ No new behavior, and no prompt is written here, so it may merge first (D14).
 - [x] 4b.8 RED then GREEN `tests/contract/test_answer_writer_contract.py`: fake, replay, Anthropic with a stub, and a `live` entry that stays deselected (running it is a paid call with its own approval); complete meta, no network (PQ "Recorded and replayed answers": Replay without credentials).
 - [x] 4b.9 RED `tests/unit/evaluation/test_record_command.py`, for `--target policy` and `--target policy-trials`: PQ "Shared spending limit" (Run not approved; Question already recorded); a provider without an answer writer stops first; both question files are validated before any call, and a missing, stale or malformed vector stops the run before any call (PQ "Committed vectors"); no `embed` group is needed; PQ "Trial calls kept apart" (Trial call); the first failed call stops the run and keeps the recordings; errors show question id and type, never the canary RFC (PQ "No question text in logs").
 - [x] 4b.10 GREEN `eval/record_policy.py` (`require_current_vectors` before any call; passages from committed vectors), `eval/wiring.py`, `eval/__main__.py` (`--target`, default `receipts`; `QuestionFailed` among the shown errors) (D11; design "Evaluation commands").
-- [ ] 4b.11 REFACTOR; GATE with `eval run --check`. If production code passes 400 lines, move `eval/record_policy.py` and `--target` to their own PR, merged before any paid run.
+- [x] 4b.11 REFACTOR; GATE with `eval run --check`. If production code passes 400 lines, move `eval/record_policy.py` and `--target` to their own PR, merged before any paid run.
 
 **Paid runs (Anthropic API)**
 
