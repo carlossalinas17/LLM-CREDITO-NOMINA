@@ -1,22 +1,63 @@
-"""What the demo offers, without the web: its samples and, in a local mode, an uploaded receipt."""
+"""What the demo offers, without the web: its samples, its questions and, in a local mode, what
+the viewer uploads or asks."""
 
+import json
+import unicodedata
+from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 
-from app.composition import receipt_analysis, recording_store, replay_extractor
+from app.composition import (
+    Approval,
+    answer_store,
+    answering_retriever,
+    anthropic_answer_writer,
+    anthropic_extractor,
+    policy_retriever,
+    receipt_analysis,
+    recording_store,
+    replay_answer_writer,
+    replay_extractor,
+    spend_guard,
+)
 from app.core.analyze_receipt import AnalysisFailed, AnalyzeReceipt, ReceiptAnalysis
+from app.core.answer_question import AnswerFailed, AnswerPolicyQuestion, PolicyAnswer
 from app.infrastructure.cfdi_xml_reader import read_cfdi
+from app.infrastructure.embedding_vectors import VectorMissing
+from app.infrastructure.local_embedder import EmbeddingModelUnavailable, TextTooLong
 from app.infrastructure.pdf_text_reader import page_count
 from app.infrastructure.replay_extractor import RecordingMissing
+from app.infrastructure.spend_guard import CallCapReached, InputTooLong, SpendStopped
 from app.settings import (
     DEMO_SAMPLES,
     EXTRACTION_PROVIDER,
     MAX_PDF_BYTES,
     MAX_PDF_PAGES,
+    MAX_QUESTION_CHARS,
     MAX_XML_BYTES,
     SAMPLES_WITH_XML,
     ErrorCode,
     Origin,
 )
+
+# By the type of the error, which is all that a use case keeps of one: its message could repeat
+# what was sent.
+_NOT_RECORDED = {
+    RecordingMissing.__name__: ErrorCode.NO_RECORDING,
+    VectorMissing.__name__: ErrorCode.NO_RECORDING,
+}
+# These are raised before the call. Any other error in the live mode is a failed call: it may have
+# been paid, also when what failed was to write in the ledger what it cost.
+_NOT_CALLED = {
+    CallCapReached.__name__: ErrorCode.CALL_CAP_REACHED,
+    SpendStopped.__name__: ErrorCode.BUDGET_REACHED,
+    EmbeddingModelUnavailable.__name__: ErrorCode.EMBEDDING_MODEL_MISSING,
+    TextTooLong.__name__: ErrorCode.QUESTION_TOO_LONG_FOR_MODEL,
+    InputTooLong.__name__: ErrorCode.INPUT_TOO_LONG,
+}
+
+# Letters and symbols that are drawn as nothing: the Hangul fillers and the blank Braille pattern.
+_BLANK = frozenset("\u115f\u1160\u3164\uffa0\u2800")
 
 
 class RequestRefused(Exception):
@@ -31,12 +72,26 @@ class SamplesMissing(Exception):
     """A listed sample has no file. The message is written to be shown to who started the demo."""
 
 
-class DemoService:
-    """A sample is answered by `replay` in every mode, so it never makes a real call."""
+@dataclass(frozen=True, slots=True)
+class UseCases:
+    """The two use cases, over the same source of replies."""
 
-    def __init__(self, data_dir: Path, replay: AnalyzeReceipt) -> None:
+    receipts: AnalyzeReceipt
+    questions: AnswerPolicyQuestion
+
+
+class DemoService:
+    """What is listed is answered by `replay` in every mode, so it never makes a real call.
+
+    What the viewer uploads or asks is answered by `live`, if there is one.
+    """
+
+    def __init__(self, data_dir: Path, replay: UseCases, live: UseCases | None = None) -> None:
         self._corpus = data_dir / "corpus"
         self._replay = replay
+        # Who answers what the viewer uploads or asks.
+        self._open, self._origin = (live, Origin.LIVE) if live else (replay, Origin.RECORDED)
+        self.questions = _listed_questions(data_dir)
 
     def analyze_sample(self, sample_id: str) -> tuple[ReceiptAnalysis, Origin]:
         if sample_id not in DEMO_SAMPLES:  # before it is part of a path
@@ -45,18 +100,53 @@ class DemoService:
         reference = None
         if sample_id in SAMPLES_WITH_XML:
             reference = read_cfdi((self._corpus / f"{sample_id}.xml").read_bytes())
-        return self._replay.execute(content, reference), Origin.RECORDED
+        return self._replay.receipts.execute(content, reference), Origin.RECORDED
+
+    def answer_listed(self, question_id: str) -> tuple[PolicyAnswer, Origin]:
+        if question_id not in self.questions:
+            raise RequestRefused(ErrorCode.UNKNOWN_ITEM)
+        return self._replay.questions.execute(self.questions[question_id]), Origin.RECORDED
 
     def analyze_upload(self, pdf: bytes, xml: bytes | None) -> tuple[ReceiptAnalysis, Origin]:
-        """Analyze a receipt that was recorded before, by its text. Another one is refused."""
+        """Without real calls, only a receipt whose text was recorded before has a result."""
         _check_limits(pdf, xml)
         reference = None if xml is None else read_cfdi(xml)
         try:
-            return self._replay.execute(pdf, reference), Origin.RECORDED
+            return self._open.receipts.execute(pdf, reference), self._origin
         except AnalysisFailed as failure:
-            if failure.error_type != RecordingMissing.__name__:
+            code = self._code_of(failure.error_type)
+            if code is None:
                 raise
-        raise RequestRefused(ErrorCode.NO_RECORDING)
+        raise RequestRefused(code)
+
+    def answer_free(self, question: str) -> tuple[PolicyAnswer, Origin]:
+        """Without real calls, only a question that was recorded before has a result."""
+        if not _has_visible_text(question) or len(question) > MAX_QUESTION_CHARS:
+            raise RequestRefused(ErrorCode.QUESTION_LENGTH)
+        try:
+            return self._open.questions.execute(question), self._origin
+        except AnswerFailed as failure:
+            code = self._code_of(failure.error_type)
+            if code is None:
+                raise
+        raise RequestRefused(code)
+
+    def _code_of(self, error_type: str) -> ErrorCode | None:
+        """Why there is no result, or None when the error was not expected."""
+        if self._origin is Origin.LIVE:
+            return _NOT_CALLED.get(error_type, ErrorCode.LIVE_CALL_FAILED)
+        return _NOT_RECORDED.get(error_type)
+
+
+def _listed_questions(data_dir: Path) -> Mapping[str, str]:
+    """The text of each frozen question by its id. What is expected of it is not shown."""
+    questions = json.loads((data_dir / "policy" / "questions.json").read_bytes())
+    return {question["id"]: question["text"] for question in questions}
+
+
+def _has_visible_text(text: str) -> bool:
+    """Whether any character is drawn by itself: not a space, a control, a format or a mark."""
+    return any(unicodedata.category(char)[0] not in "ZCM" and char not in _BLANK for char in text)
 
 
 def _check_limits(pdf: bytes, xml: bytes | None) -> None:
@@ -70,8 +160,9 @@ def _check_limits(pdf: bytes, xml: bytes | None) -> None:
         raise RequestRefused(ErrorCode.TOO_MANY_PAGES)
 
 
-def demo_service(data_dir: Path) -> DemoService:
-    """The service that answers from the committed recordings. It holds no provider.
+def demo_service(data_dir: Path, approval: Approval | None = None) -> DemoService:
+    """The service that answers from the committed recordings. Without `approval` it holds no
+    provider.
 
     Git ignores the files of the samples, so they are checked here, for whoever starts the demo.
     """
@@ -83,5 +174,17 @@ def demo_service(data_dir: Path) -> DemoService:
             f"the samples cannot be shown without these files: {', '.join(missing)}. "
             "To generate them, run: uv run python -m eval corpus"
         )
-    replay = replay_extractor(recording_store(data_dir), EXTRACTION_PROVIDER)
-    return DemoService(data_dir, receipt_analysis(replay))
+    extractor = replay_extractor(recording_store(data_dir), EXTRACTION_PROVIDER)
+    writer = replay_answer_writer(answer_store(data_dir), EXTRACTION_PROVIDER)
+    # Only the committed vectors: a new question is an error, with or without the local model.
+    questions = AnswerPolicyQuestion(policy_retriever(data_dir), writer)
+    replay = UseCases(receipt_analysis(extractor), questions)
+    return DemoService(data_dir, replay, _live(data_dir, approval) if approval else None)
+
+
+def _live(data_dir: Path, approval: Approval) -> UseCases:
+    """The use cases that spend. Their calls are only counted: nothing here records a reply."""
+    guard = spend_guard(data_dir, approval)
+    writer = anthropic_answer_writer(guard, approval.provider)
+    questions = AnswerPolicyQuestion(answering_retriever(data_dir), writer)
+    return UseCases(receipt_analysis(anthropic_extractor(guard)), questions)

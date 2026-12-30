@@ -1,5 +1,6 @@
 """The real command, in its own process on a free port of this machine."""
 
+import json
 import re
 import shutil
 import subprocess
@@ -20,6 +21,29 @@ from app.settings import DATA_DIR
 RFC = "ZUQX850230AB4"  # synthetic
 REPOSITORY = DATA_DIR.parents[1]
 COMMAND = [sys.executable, "-m", "app.api", "--port", "0"]
+# In the directory of the command, it is found before the package of the provider, installed or
+# not. As the real one can do, it sets up a log when it is imported and writes each request to it.
+FAKE_PROVIDER = """
+import logging
+from types import SimpleNamespace
+
+logging.basicConfig(level=logging.DEBUG)
+
+
+class Anthropic:
+    api_key, auth_token, credentials = "synthetic-key", None, None
+
+    def __init__(self, **options):
+        self.messages = self
+
+    def create(self, **request):
+        logging.getLogger("anthropic").warning("request: %s", ascii(request))
+        return SimpleNamespace(
+            stop_reason="end_turn",
+            content=[SimpleNamespace(type="text", text='{"answer": null, "citations": []}')],
+            usage=SimpleNamespace(input_tokens=900, output_tokens=30),
+        )
+"""
 
 
 @pytest.fixture
@@ -189,3 +213,28 @@ def test_a_local_demo_analyzes_a_recorded_receipt_and_logs_nothing_of_it(checkou
     assert RFC not in demo.output
     # The parser of forms logs the characters that it did not expect.
     assert "invalid character" not in demo.output
+
+
+def test_a_live_demo_asks_the_provider_and_logs_nothing_of_the_question(
+    checkout: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The provider is a module written by this test, and the ledger is the one of the copy."""
+    (checkout / "anthropic.py").write_text(FAKE_PROVIDER, encoding="utf-8")
+    monkeypatch.setenv("NOMINA_ALLOW_SPEND", "1")
+    question = {"question": "¿Cuál es el tope de descuento?"}  # its vector is committed
+
+    with running(checkout, "--local", "--live") as demo:
+        headers = {"X-Requested-With": "nomina-demo"}
+        live = httpx.post(f"{demo.address}/api/questions/answer", headers=headers, json=question)
+        listed = httpx.post(f"{demo.address}/api/questions/Q01/answer")
+
+    assert (live.status_code, live.json()["origin"]["code"]) == (200, "live")
+    assert live.json()["outcome"] == "not_in_policy"  # what this provider says, not the recording
+    assert listed.json()["origin"]["code"] == "recorded"
+    ledger = checkout / "data" / "synthetic" / "recordings" / "spend-ledger.json"
+    calls = json.loads(ledger.read_bytes())["calls"]
+    assert (len(calls), calls[-1]["settled"]) == (62, True)
+    assert re.search(r"INFO: POST /api/questions/answer 200 \d+ ms", demo.output)
+    assert "request:" not in demo.output
+    assert "tope" not in demo.output
+    assert "synthetic-key" not in demo.output

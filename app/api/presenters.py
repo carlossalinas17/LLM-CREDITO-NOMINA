@@ -1,18 +1,21 @@
 """Turn the result of a use case into what the viewer gets. Nothing is decided or computed here."""
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import asdict
 from typing import Literal
 
 from app.api.schemas import (
     CalculatedCapacity,
     CatalogResult,
+    CitationResult,
     DecisionResult,
     FieldLabel,
     InputLimits,
     LinesField,
     ModelCall,
     OriginResult,
+    PolicyResult,
+    QuestionItem,
     ReadLine,
     ReadValue,
     ReasonResult,
@@ -22,8 +25,17 @@ from app.api.schemas import (
     WithheldCapacity,
 )
 from app.core.analyze_receipt import ReceiptAnalysis
+from app.core.answer_question import PolicyAnswer
 from app.core.capacity import CapacityCalculated, CapacityWithheld
-from app.core.receipt import FieldName, LineKind, RawExtraction, RawField, Receipt
+from app.core.policy_answer import Answered, NotInPolicy
+from app.core.receipt import (
+    ExtractionMeta,
+    FieldName,
+    LineKind,
+    RawExtraction,
+    RawField,
+    Receipt,
+)
 from app.core.review import Finding
 from app.labels import (
     FIELD_LABELS,
@@ -47,7 +59,8 @@ _NOT_READ = RawField(value=None, evidence=None)
 _LINE_KINDS = {kind.field: kind for kind in LineKind}
 
 
-def present_catalog(mode: Mode) -> CatalogResult:
+def present_catalog(mode: Mode, questions: Mapping[str, str]) -> CatalogResult:
+    """`questions` has the text of each listed question by its id."""
     local = mode is not Mode.PUBLIC
     return CatalogResult(
         mode=mode,
@@ -63,6 +76,7 @@ def present_catalog(mode: Mode) -> CatalogResult:
         samples=tuple(
             SampleItem(id=sample, label=SAMPLE_LABELS[sample]) for sample in DEMO_SAMPLES
         ),
+        questions=tuple(QuestionItem(id=id_, text=text) for id_, text in questions.items()),
     )
 
 
@@ -70,16 +84,54 @@ def present_receipt(analysis: ReceiptAnalysis, answered_by: Origin) -> ReceiptRe
     """`answered_by` says where the reply came from, if the document got as far as the model."""
     findings = analysis.outcome.findings
     meta = analysis.extraction.meta if analysis.extraction else None
-    origin = answered_by if meta else Origin.NOT_CALLED
     return ReceiptResult(
-        origin=OriginResult(code=origin, label=ORIGIN_LABELS[origin]),
+        origin=_origin(meta, answered_by),
         document_id=analysis.document_id,
         status=analysis.outcome.status,
         receipt_reasons=_reasons(finding for finding in findings if finding.field is None),
         fields=tuple(_field(analysis, name) for name in FieldName),
         capacity=_capacity(analysis.capacity),
-        model=ModelCall(**asdict(meta)) if meta else None,
+        model=_model(meta),
     )
+
+
+def present_answer(answer: PolicyAnswer, answered_by: Origin) -> PolicyResult:
+    """`answered_by` says where the reply came from, if the model was asked."""
+    outcome, text, message = answer.outcome, None, None
+    citations: tuple[CitationResult, ...] = ()
+    code: Literal["answered", "not_in_policy", "withheld"]
+    if isinstance(outcome, Answered):
+        code, text = "answered", outcome.text
+        citations = tuple(
+            CitationResult(
+                clause_number=citation.passage.number,
+                clause_heading=citation.passage.heading,
+                clause_text=citation.passage.text,
+                quote=citation.quote,
+            )
+            for citation in outcome.citations
+        )
+    else:
+        code = "not_in_policy" if isinstance(outcome, NotInPolicy) else "withheld"
+        message = outcome.message
+    return PolicyResult(
+        origin=_origin(answer.meta, answered_by),
+        question_id=answer.question_id,
+        outcome=code,
+        message=message,
+        answer=text,
+        citations=citations,
+        model=_model(answer.meta),
+    )
+
+
+def _origin(meta: ExtractionMeta | None, answered_by: Origin) -> OriginResult:
+    origin = answered_by if meta else Origin.NOT_CALLED
+    return OriginResult(code=origin, label=ORIGIN_LABELS[origin])
+
+
+def _model(meta: ExtractionMeta | None) -> ModelCall | None:
+    return ModelCall(**asdict(meta)) if meta else None
 
 
 def _field(analysis: ReceiptAnalysis, name: FieldName) -> ValueField | LinesField:

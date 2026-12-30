@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.core.capacity import WithheldReason
 from app.core.identifiers import IdentifierProblem
@@ -101,6 +101,27 @@ class ReceiptResult(_Result):
     model: ModelCall | None  # None: the model was not called
 
 
+class CitationResult(_Result):
+    """A quote that its clause prints, beside the whole clause."""
+
+    clause_number: int
+    clause_heading: str
+    clause_text: str
+    quote: str
+
+
+class PolicyResult(_Result):
+    """One of three outcomes. Only an answer that passed the checks has a text and citations."""
+
+    origin: OriginResult
+    question_id: str  # SHA-256 of the question
+    outcome: Literal["answered", "not_in_policy", "withheld"]
+    message: str | None  # None: there is an answer
+    answer: str | None
+    citations: tuple[CitationResult, ...]
+    model: ModelCall | None  # None: the model was not called
+
+
 class InputLimits(_Result):
     pdf_bytes: int
     pdf_pages: int
@@ -113,6 +134,11 @@ class SampleItem(_Result):
     label: str
 
 
+class QuestionItem(_Result):
+    id: str
+    text: str
+
+
 class CatalogResult(_Result):
     """What the demo offers in its mode. The server enforces it, whatever is shown."""
 
@@ -122,3 +148,19 @@ class CatalogResult(_Result):
     free_text: bool
     limits: InputLimits
     samples: tuple[SampleItem, ...]
+    questions: tuple[QuestionItem, ...]
+
+
+class QuestionRequest(BaseModel):
+    """What is sent to ask a question. Its length is checked later, to say what the limit is."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    question: str
+
+    @field_validator("question")
+    @classmethod
+    def _can_be_sent(cls, question: str) -> str:
+        """JSON can hold half of a character, which no model can be asked about."""
+        question.encode()  # its error is a ValueError, so the request is not valid
+        return question

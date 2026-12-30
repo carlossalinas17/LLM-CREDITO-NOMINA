@@ -43,6 +43,7 @@ from app.settings import (
     INPUT_MARGIN_TOKENS,
     MAX_LEDGER_CALLS,
     MAX_OUTPUT_TOKENS,
+    MAX_PRICED_INPUT_TOKENS,
     MODEL_PRICES,
     PASSAGES_SENT,
     READ_TIMEOUT_SECONDS,
@@ -52,6 +53,10 @@ from app.settings import (
 
 class RunNotApproved(Exception):
     """A real run was asked for without everything that approves it."""
+
+
+class CredentialsMissing(Exception):
+    """A real run was approved, but nothing in the environment identifies the account."""
 
 
 class NoAnswerWriter(Exception):
@@ -105,6 +110,7 @@ def spend_guard(data_dir: Path, approval: Approval) -> SpendGuard:
         BUDGET_MICRO_USD,
         approval.budget_alert,
         max_calls=MAX_LEDGER_CALLS,
+        max_input_tokens=MAX_PRICED_INPUT_TOKENS,
     )
 
 
@@ -227,5 +233,10 @@ def anthropic_client() -> MessagesClient:
     # The SDK finds the credentials in the environment. No retry: it could be charged again,
     # and the guard has counted one call.
     client = anthropic.Anthropic(timeout=READ_TIMEOUT_SECONDS, max_retries=0)
+    # The SDK accepts to have none, and then fails in each call, after the guard has counted it.
+    if client.api_key is None and client.auth_token is None and client.credentials is None:
+        raise CredentialsMissing(
+            "no credentials for the Anthropic API were found in the environment"
+        )
     # A cast, because the SDK declares each parameter and the protocol takes any.
     return cast(MessagesClient, client)

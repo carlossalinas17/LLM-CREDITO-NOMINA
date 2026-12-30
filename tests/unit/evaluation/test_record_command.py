@@ -9,7 +9,7 @@ import shutil
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import pytest
@@ -254,9 +254,12 @@ def test_the_anthropic_client_makes_one_attempt_and_is_given_no_key(
 ) -> None:
     package = ModuleType("anthropic")
     built: dict[str, Any] = {}
-    monkeypatch.setattr(
-        package, "Anthropic", lambda **options: built.update(options), raising=False
-    )
+
+    def client(**options: Any) -> SimpleNamespace:
+        built.update(options)
+        return SimpleNamespace(api_key="synthetic", auth_token=None, credentials=None)
+
+    monkeypatch.setattr(package, "Anthropic", client, raising=False)
     monkeypatch.setitem(sys.modules, "anthropic", package)
 
     anthropic_client()
@@ -264,6 +267,23 @@ def test_the_anthropic_client_makes_one_attempt_and_is_given_no_key(
     # Equal, not "contains": the SDK finds the credentials, so the code never holds them.
     # A retry could be charged again, and the guard counts one call.
     assert built == {"timeout": 300, "max_retries": 0}
+
+
+def test_a_run_without_credentials_stops_before_a_call_is_counted(
+    data: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The package accepts it, and would fail in the first call, after the guard counted it."""
+    package = ModuleType("anthropic")
+    without = SimpleNamespace(api_key=None, auth_token=None, credentials=None)
+    monkeypatch.setattr(package, "Anthropic", lambda **options: without, raising=False)
+    monkeypatch.setitem(sys.modules, "anthropic", package)
+    monkeypatch.setattr("app.composition.anthropic_client", anthropic_client)
+    build_corpus(data)
+
+    assert main(APPROVED, data) == 1
+
+    assert capsys.readouterr().err == "error: CredentialsMissing\n"
+    assert not (data / "recordings").exists()
 
 
 def test_the_bedrock_client_makes_one_attempt_and_waits_for_a_slow_answer(

@@ -26,7 +26,7 @@ class Question(BaseModel):
 
 @pytest.fixture
 def app() -> FastAPI:
-    """The handlers over a test-only route with a body, until the question routes exist."""
+    """The handlers over a test-only route with a body."""
     app = FastAPI()
     install_error_handlers(app)
 
@@ -60,7 +60,14 @@ def test_every_code_has_its_status() -> None:
         "pdf_too_large": 413,
         "xml_too_large": 413,
         "too_many_pages": 422,
+        "question_length": 422,
+        "question_too_long_for_model": 422,
+        "input_too_long": 422,
         "no_recording": 409,
+        "call_cap_reached": 429,
+        "budget_reached": 429,
+        "embedding_model_missing": 503,
+        "live_call_failed": 502,
         "internal_error": 500,
     }
     assert set(ERROR_STATUS) == set(ErrorCode)

@@ -12,7 +12,7 @@ from app.core.document import DocumentText
 from app.core.money import Money
 from app.core.policy_answer import AnswerDraft
 from app.core.receipt import FieldName, RawExtraction
-from app.infrastructure.spend_guard import SpendGuard
+from app.infrastructure.spend_guard import InputTooLong, SpendGuard
 from app.settings import Provider
 from eval import policy_questions, wiring
 from eval.corpus import build
@@ -51,6 +51,13 @@ def guard(tmp_path: Path) -> SpendGuard:
     environment = {"NOMINA_ALLOW_SPEND": "1"}
     approval = composition.approve(Provider.ANTHROPIC, True, "", environment)
     return composition.spend_guard(tmp_path, approval)
+
+
+def test_the_guard_refuses_a_call_over_the_100000_tokens_of_its_price(guard: SpendGuard) -> None:
+    assert guard.reserve("claude-haiku-5-5", 100_000, 16_000) == 0
+
+    with pytest.raises(InputTooLong):
+        guard.reserve("claude-haiku-5-5", 100_001, 16_000)
 
 
 def answer_with(reply: str, monkeypatch: pytest.MonkeyPatch) -> StubMessagesClient:

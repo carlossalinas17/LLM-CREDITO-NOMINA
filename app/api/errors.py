@@ -25,7 +25,14 @@ ERROR_STATUS = {
     ErrorCode.PDF_TOO_LARGE: 413,
     ErrorCode.XML_TOO_LARGE: 413,
     ErrorCode.TOO_MANY_PAGES: 422,
+    ErrorCode.QUESTION_LENGTH: 422,
+    ErrorCode.QUESTION_TOO_LONG_FOR_MODEL: 422,
+    ErrorCode.INPUT_TOO_LONG: 422,
     ErrorCode.NO_RECORDING: 409,
+    ErrorCode.CALL_CAP_REACHED: 429,
+    ErrorCode.BUDGET_REACHED: 429,
+    ErrorCode.EMBEDDING_MODEL_MISSING: 503,
+    ErrorCode.LIVE_CALL_FAILED: 502,
     ErrorCode.INTERNAL_ERROR: 500,
 }
 

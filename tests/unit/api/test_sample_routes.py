@@ -1,5 +1,6 @@
 """The sample receipts over HTTP, answered with the committed recordings."""
 
+import json
 import shutil
 from pathlib import Path
 from typing import Any
@@ -9,7 +10,7 @@ from fastapi import FastAPI
 
 from app.api.app import create_app
 from app.api.service import demo_service
-from app.settings import Mode
+from app.settings import DATA_DIR, Mode
 from tests.web import send
 
 RFC = "ZUQX850230AB4"  # synthetic
@@ -21,6 +22,7 @@ SAMPLES = [
     {"id": "nomina-026", "label": "RFC con dígito verificador incorrecto"},
     {"id": "nomina-030", "label": "Recibo que cuadra, pero no coincide con su XML"},
 ]
+QUESTIONS = json.loads((DATA_DIR / "policy" / "questions.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture
@@ -70,6 +72,7 @@ def test_the_catalog_of_the_public_demo_lists_the_samples_and_offers_no_upload(
             "question_chars": 300,
         },
         "samples": SAMPLES,
+        "questions": [{"id": listed["id"], "text": listed["text"]} for listed in QUESTIONS],
     }
 
 
