@@ -4,17 +4,25 @@ The client is a stub in every test, and the ones that must not spend have none a
 """
 
 import json
+import logging
+import shutil
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
 from typing import Any
 
 import pytest
 
+from app.core.answer_question import AnswerPolicyQuestion
+from app.core.policy_answer import NotInPolicy, NotInPolicyCause
+from app.infrastructure.embedding_vectors import text_sha256
+from app.infrastructure.replay_answer_writer import AnswerRecordingStore, ReplayAnswerWriter
 from app.settings import BUDGET_MICRO_USD
 from eval.__main__ import main
-from eval.corpus.build import build_corpus
-from eval.wiring import anthropic_client, bedrock_client
+from eval.corpus.build import DATA_DIR, build_corpus
+from eval.policy_questions import load_questions, load_trial_questions
+from eval.wiring import anthropic_client, bedrock_client, policy_retriever
 from tests.fakes import StubConverseClient, StubMessagesClient, text_block
 from tests.receipts import CLEAN_EXTRACTION, response_of
 
@@ -274,3 +282,305 @@ def test_the_bedrock_client_makes_one_attempt_and_waits_for_a_slow_answer(
     # A retry could be charged again, and the guard counts one call.
     assert built["retries"] == {"total_max_attempts": 1}
     assert built["read_timeout"] >= 120
+
+
+# The policy questions: the frozen ones and the trial ones, each with its own file.
+
+POLICY = [*APPROVED, "--target", "policy"]
+TRIALS = [*APPROVED, "--target", "policy-trials"]
+BOTH_TARGETS = pytest.mark.parametrize("target", [POLICY, TRIALS], ids=["policy", "trials"])
+NO_ANSWER = text_block('{"answer": null, "citations": []}')
+RFC = "ZUQX850230AB4"
+
+type Edit = Callable[[Any], object]
+
+
+@pytest.fixture
+def policy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The committed policy, questions and vectors. The embedding model must not be loaded."""
+
+    def refuse(download: bool = False) -> None:
+        pytest.fail("the embedding model was loaded")
+
+    monkeypatch.setattr("eval.wiring.embedding_model", refuse)
+    shutil.copytree(DATA_DIR / "policy", tmp_path / "policy")
+    return tmp_path
+
+
+def answers(data: Path, name: str) -> list[dict[str, Any]]:
+    text = (data / "recordings" / f"policy-{name}.jsonl").read_text(encoding="utf-8")
+    return [json.loads(line) for line in text.splitlines()]
+
+
+def edit_questions(data: Path, name: str, edit: Edit) -> None:
+    path = data / "policy" / name
+    questions = json.loads(path.read_text(encoding="utf-8"))
+    edit(questions)
+    path.write_text(json.dumps(questions), encoding="utf-8")
+
+
+def edit_vectors(data: Path, edit: Edit) -> None:
+    """Edit the lines of the file by subject. A line that is removed is a missing vector."""
+    path = data / "policy" / "embeddings.jsonl"
+    lines = {
+        line["subject"]: line for line in map(json.loads, path.read_text("utf-8").splitlines())
+    }
+    edit(lines)
+    path.write_text("".join(f"{json.dumps(line)}\n" for line in lines.values()), encoding="utf-8")
+
+
+@BOTH_TARGETS
+@pytest.mark.parametrize(
+    ("dropped", "allowed", "missing"),
+    [("--live", "1", "--live"), (None, "0", "NOMINA_ALLOW_SPEND=1")],
+)
+def test_a_run_of_questions_needs_its_own_approval(
+    target: list[str],
+    dropped: str | None,
+    allowed: str,
+    missing: str,
+    policy: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("NOMINA_ALLOW_SPEND", allowed)
+
+    assert main([option for option in target if option != dropped], policy) == 1
+
+    assert capsys.readouterr() == ("", f"error: the run is not approved; missing: {missing}\n")
+    assert not (policy / "recordings").exists()
+
+
+@BOTH_TARGETS
+def test_a_provider_without_an_answer_writer_stops_before_anything_is_read(
+    target: list[str], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The directory is empty, so any other step would fail first with its own error."""
+    assert main([*target, "--provider", "bedrock", "--budget-alert", "demo-alert"], tmp_path) == 1
+
+    shown = "error: bedrock has no answer writer for the policy questions\n"
+    assert capsys.readouterr() == ("", shown)
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    ("target", "name", "total"), [(POLICY, "answers", 20), (TRIALS, "trials", 4)]
+)
+def test_an_approved_run_records_each_question_and_a_second_run_pays_nothing(
+    target: list[str],
+    name: str,
+    total: int,
+    policy: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client = StubMessagesClient(NO_ANSWER)
+    answer_with(client, monkeypatch)
+    for package in ("fastembed", "huggingface_hub"):
+        monkeypatch.setitem(sys.modules, package, None)  # importing it fails, installed or not
+
+    assert main(target, policy) == 0
+
+    assert capsys.readouterr() == (f"{total} recorded, 0 already recorded\n", "")
+    files = sorted(path.name for path in (policy / "recordings").iterdir())
+    assert files == sorted([f"policy-{name}.jsonl", "spend-ledger.json"])
+    kept = answers(policy, name)
+    assert {(one["model_id"], one["region"], one["outcome"]) for one in kept} == {
+        ("claude-haiku-5-5", "workspace-default", "ok")
+    }
+    assert len(kept) == len(ledger(policy)) == total
+
+    assert main(target, policy) == 0
+
+    assert capsys.readouterr().out == f"0 recorded, {total} already recorded\n"
+    assert len(client.requests) == len(ledger(policy)) == total
+
+
+@BOTH_TARGETS
+def test_the_use_case_replays_every_question_that_was_recorded(
+    target: list[str], policy: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """So the run sent the passages of the hybrid, in the order in which the use case sends them."""
+    answer_with(StubMessagesClient(NO_ANSWER), monkeypatch)
+    assert main(target, policy) == 0
+    trials = target is TRIALS
+    path = policy / "recordings" / ("policy-trials.jsonl" if trials else "policy-answers.jsonl")
+    writer = ReplayAnswerWriter(AnswerRecordingStore(path), "claude-haiku-5-5")
+    use_case = AnswerPolicyQuestion(policy_retriever(policy), writer)
+    questions = load_trial_questions(policy) if trials else load_questions(policy)
+
+    outcomes = [use_case.execute(question.text).outcome for question in questions]
+
+    assert outcomes == [NotInPolicy(NotInPolicyCause.NO_ANSWER_FOUND)] * (4 if trials else 20)
+
+
+def test_a_trial_run_leaves_the_published_file_as_it_was(
+    policy: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    answer_with(StubMessagesClient(NO_ANSWER), monkeypatch)
+    assert main(POLICY, policy) == 0
+    published = (policy / "recordings" / "policy-answers.jsonl").read_bytes()
+
+    assert main(TRIALS, policy) == 0
+
+    assert (policy / "recordings" / "policy-answers.jsonl").read_bytes() == published
+    recorded = {one["message_sha256"] for one in answers(policy, "answers")}
+    assert recorded.isdisjoint(one["message_sha256"] for one in answers(policy, "trials"))
+    assert len(ledger(policy)) == 24
+
+
+def test_a_rejected_response_is_a_result_and_is_not_asked_again(
+    policy: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = StubMessagesClient(text_block("not JSON"))
+    answer_with(client, monkeypatch)
+
+    assert main(TRIALS, policy) == main(TRIALS, policy) == 0
+
+    assert [one["rejection_code"] for one in answers(policy, "trials")] == ["malformed"] * 4
+    assert len(client.requests) == len(ledger(policy)) == 4
+
+
+class FailingAfter(StubMessagesClient):
+    """Answers some calls, and then fails with an error that repeats the whole request."""
+
+    def __init__(self, answered: int) -> None:
+        super().__init__(NO_ANSWER)
+        self._answered = answered
+
+    def create(self, **request: Any) -> Any:
+        response = super().create(**request)
+        if len(self.requests) > self._answered:
+            raise ConnectionError(str(request["messages"]))
+        return response
+
+
+def test_the_first_failed_call_stops_the_run_and_the_next_run_continues_it(
+    policy: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = FailingAfter(2)
+    answer_with(client, monkeypatch)
+
+    assert main(POLICY, policy) == 1
+
+    assert capsys.readouterr() == ("", "error: ConnectionError in question Q03\n")
+    assert len(client.requests) == 3
+    assert len(answers(policy, "answers")) == 2
+
+    answer_with(StubMessagesClient(NO_ANSWER), monkeypatch)
+    assert main(POLICY, policy) == 0
+    assert capsys.readouterr().out == "18 recorded, 2 already recorded\n"
+    settled = [call["settled"] for call in ledger(policy)]
+    assert settled == [True, True, False] + [True] * 18  # the failed call stays counted
+
+
+def test_the_budget_stops_the_questions_and_keeps_what_was_recorded(
+    policy: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = StubMessagesClient(NO_ANSWER, input_tokens=0, output_tokens=3_333_000)
+    answer_with(client, monkeypatch)
+
+    assert main(POLICY, policy) == 1
+
+    shown = capsys.readouterr()
+    assert shown.out == ""
+    assert shown.err.startswith(f"error: 4999500 of {BUDGET_MICRO_USD} micro-USD are spent")
+    assert len(client.requests) == len(answers(policy, "answers")) == len(ledger(policy)) == 3
+
+
+@pytest.mark.parametrize(
+    ("target", "name", "subject"),
+    [(POLICY, "questions.json", "question:Q01"), (TRIALS, "trial-questions.json", "trial:T1")],
+    ids=["policy", "trials"],
+)
+def test_a_failing_call_shows_neither_the_question_nor_its_personal_data(
+    target: list[str],
+    name: str,
+    subject: str,
+    policy: Path,
+    capsys: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    text = f"¿Cuál es el tope para {RFC}?"
+    edit_questions(policy, name, lambda questions: questions[0].update(text=text))
+    edit_vectors(policy, lambda lines: lines[subject].update(text_sha256=text_sha256(text)))
+    client = FailingAfter(0)
+    answer_with(client, monkeypatch)
+
+    assert main(target, policy) == 1
+
+    assert RFC in str(client.requests)
+    # Equal, not "contains": no part of the question, a passage or an answer fits in it.
+    question_id = subject.partition(":")[2]
+    assert capsys.readouterr() == ("", f"error: ConnectionError in question {question_id}\n")
+    assert RFC not in caplog.text
+
+
+@BOTH_TARGETS
+@pytest.mark.parametrize(
+    ("name", "edit", "shown"),
+    [
+        (
+            "questions.json",
+            lambda questions: questions[14].update(accepted_clauses=[8]),
+            "unexpected_answer in question Q15",
+        ),
+        (
+            "trial-questions.json",
+            lambda trials: trials[1].update(text="¿Cuál es el tope de descuento?"),
+            "in_the_frozen_set in question T2",
+        ),
+    ],
+    ids=["frozen", "trial"],
+)
+def test_both_question_files_are_validated_before_any_call(
+    target: list[str],
+    name: str,
+    edit: Edit,
+    shown: str,
+    policy: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    edit_questions(policy, name, edit)
+
+    assert main(target, policy) == 1
+
+    assert capsys.readouterr() == ("", f"error: {shown}\n")
+    assert not (policy / "recordings").exists()
+
+
+@BOTH_TARGETS
+@pytest.mark.parametrize(
+    ("edit", "shown"),
+    [
+        (lambda lines: lines.pop("trial:T4"), "missing vector of trial T4"),
+        (lambda lines: lines.pop("question:Q20"), "missing vector of question Q20"),
+        (lambda lines: lines["clause:9"].update(text_sha256="0"), "stale vector of clause 9"),
+        (lambda lines: lines["question:Q01"].update(model_id="m"), "stale vector of question Q01"),
+        (lambda lines: lines["trial:T1"].update(vector=[1.0]), "malformed vector of trial T1"),
+        (lambda lines: lines["clause:1"].pop("vector"), "ValidationError"),
+    ],
+    ids=["missing trial", "missing question", "text", "model", "malformed", "not parsed"],
+)
+def test_a_vector_that_cannot_be_used_stops_the_run_before_any_call(
+    target: list[str], edit: Edit, shown: str, policy: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    edit_vectors(policy, edit)
+
+    assert main(target, policy) == 1
+
+    assert capsys.readouterr() == ("", f"error: {shown}\n")
+    assert not (policy / "recordings").exists()
+
+
+def test_a_damaged_recording_file_stops_the_run_before_any_call(
+    policy: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (policy / "recordings").mkdir()
+    (policy / "recordings" / "policy-answers.jsonl").write_text(f"{RFC}\n", encoding="utf-8")
+
+    assert main(POLICY, policy) == 1
+
+    assert capsys.readouterr() == ("", "error: ValidationError\n")

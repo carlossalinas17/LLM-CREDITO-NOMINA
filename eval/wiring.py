@@ -19,7 +19,11 @@ from app.infrastructure.embedding_vectors import (
 )
 from app.infrastructure.hybrid_retriever import HybridRetriever
 from app.infrastructure.local_embedder import EmbeddingModel, LocalEmbedder
-from app.infrastructure.replay_answer_writer import AnswerRecordingStore, RecordingAnswerWriter
+from app.infrastructure.replay_answer_writer import (
+    AnswerRecordingStore,
+    RecordingAnswerWriter,
+    ReplayAnswerWriter,
+)
 from app.infrastructure.replay_extractor import RecordingExtractor, RecordingStore, ReplayExtractor
 from app.infrastructure.spend_guard import SpendGuard
 from app.settings import (
@@ -46,6 +50,10 @@ from eval.policy_questions import load_policy
 
 class RunNotApproved(Exception):
     """A real run was asked for without everything that approves it."""
+
+
+class NoAnswerWriter(Exception):
+    """A real run of policy questions was asked for from a provider that cannot answer them."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,6 +86,15 @@ def recording_store(data_dir: Path) -> RecordingStore:
     return RecordingStore(data_dir / "recordings" / "extraction.jsonl")
 
 
+def answer_store(data_dir: Path) -> AnswerRecordingStore:
+    """The published file. It holds only answers to frozen questions."""
+    return AnswerRecordingStore(data_dir / "recordings" / "policy-answers.jsonl")
+
+
+def trial_answer_store(data_dir: Path) -> AnswerRecordingStore:
+    return AnswerRecordingStore(data_dir / "recordings" / "policy-trials.jsonl")
+
+
 def ledger_path(data_dir: Path) -> Path:
     return data_dir / "recordings" / "spend-ledger.json"
 
@@ -106,6 +123,16 @@ def live_extractor(data_dir: Path, store: RecordingStore, approval: Approval) ->
     return RecordingExtractor(anthropic, store, ANTHROPIC_REGION)
 
 
+def answer_model_id(provider: Provider) -> str:
+    if provider not in ANSWER_MODEL_IDS:
+        raise NoAnswerWriter(f"{provider} has no answer writer for the policy questions")
+    return ANSWER_MODEL_IDS[provider]
+
+
+def replay_answer_writer(store: AnswerRecordingStore, provider: Provider) -> ReplayAnswerWriter:
+    return ReplayAnswerWriter(store, answer_model_id(provider))
+
+
 def live_answer_writer(
     data_dir: Path, store: AnswerRecordingStore, approval: Approval
 ) -> RecordingAnswerWriter:
@@ -113,7 +140,7 @@ def live_answer_writer(
     writer = AnthropicAnswerWriter(
         anthropic_client(),
         spend_guard(data_dir, approval),
-        ANSWER_MODEL_IDS[approval.provider],
+        answer_model_id(approval.provider),
         MAX_OUTPUT_TOKENS,
         INPUT_MARGIN_TOKENS,
     )

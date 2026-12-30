@@ -5,7 +5,12 @@ from collections.abc import Sequence
 
 import pytest
 
-from app.core.answer_question import AnswerFailed, AnswerPolicyQuestion, PolicyAnswer
+from app.core.answer_question import (
+    AnswerFailed,
+    AnswerPolicyQuestion,
+    PolicyAnswer,
+    passages_to_send,
+)
 from app.core.policy_answer import (
     AnswerDraft,
     Answered,
@@ -56,6 +61,15 @@ def test_the_writer_gets_the_question_and_the_passages_in_clause_order() -> None
 
     assert retriever.questions == [QUESTION]
     assert writer.requests == [(QUESTION, (CAP, TERM))]
+
+
+@pytest.mark.parametrize(
+    ("best_first", "sent"), [((TERM, CAP), (CAP, TERM)), ((CAP, TERM), (CAP, TERM)), ((), ())]
+)
+def test_the_passages_to_send_do_not_depend_on_their_rank(
+    best_first: tuple[Passage, ...], sent: tuple[Passage, ...]
+) -> None:
+    assert passages_to_send(FakePassageRetriever(*best_first), QUESTION) == sent
 
 
 def test_a_verified_answer_comes_with_the_passages_sent_and_the_cost() -> None:
