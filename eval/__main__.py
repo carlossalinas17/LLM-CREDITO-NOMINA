@@ -1,9 +1,9 @@
 """Command line of the evaluation.
 
 `python -m eval corpus` generates the synthetic corpus. `python -m eval run` replays the
-recordings and writes the results table of the README. `python -m eval record` makes real,
-billable model calls for the receipts or, with `--target`, for the policy questions, and only when
-they are approved. `python -m eval embed` runs the local
+recordings of the receipts and of the policy questions, and writes the results of the README.
+`python -m eval record` makes real, billable model calls for the receipts or, with `--target`, for
+the policy questions, and only when they are approved. `python -m eval embed` runs the local
 embedding model, which is free, and writes the vectors of the policy and its questions.
 """
 
@@ -67,12 +67,12 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("corpus", help="generate the synthetic receipts and their manifest")
     run = commands.add_parser(
-        "run", help="replay the recordings and write the results table of the README"
+        "run", help="replay the receipts and the policy questions and write the README results"
     )
     run.add_argument(
         "--check",
         action="store_true",
-        help="write nothing and fail when the table is stale or a recording is unused",
+        help="write nothing and fail when the results are stale or a recording is unused",
     )
     record = commands.add_parser(
         "record",
@@ -110,8 +110,11 @@ def _parser() -> argparse.ArgumentParser:
 
 def _run(options: argparse.Namespace, data_dir: Path, readme: Path) -> str:
     if options.command == "run":
-        measured = publish_results(data_dir, readme, options.check)
-        return f"{measured} receipts measured, the table of {readme.name} is up to date"
+        receipts, questions = publish_results(data_dir, readme, options.check)
+        return (
+            f"{receipts} receipts and {questions} questions measured, "
+            f"the results of {readme.name} are up to date"
+        )
     if options.command == "record":
         approval = approve(options.provider, options.live, options.budget_alert, os.environ)
         if options.target is Target.RECEIPTS:
