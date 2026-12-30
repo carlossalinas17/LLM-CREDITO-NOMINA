@@ -82,15 +82,18 @@ def replace_table(readme: str, table: str) -> str:
     return f"{before}{_START}\n\n{table}\n\n{_END}{after}"
 
 
+def recorded_text(first: date, last: date) -> str:
+    return f"{first} (UTC)" if first == last else f"{first} a {last} (UTC)"
+
+
 def _header_line(labels: RunLabels) -> str:
     layouts = "diseño" if len(labels.layouts) == 1 else "diseños"
-    first, last = labels.first_recorded, labels.last_recorded
-    recorded = f"{first}" if first == last else f"{first} a {last}"
+    recorded = recorded_text(labels.first_recorded, labels.last_recorded)
     return (
         f"Corpus: {labels.receipts} recibos sintéticos "
         f"(semilla {labels.seed}, {layouts} {', '.join(labels.layouts)}). "
         f"Modelo: `{labels.model_id}`. Prompt: `{labels.prompt_version}`. "
-        f"Fecha de grabación: {recorded} (UTC)."
+        f"Fecha de grabación: {recorded}."
     )
 
 
