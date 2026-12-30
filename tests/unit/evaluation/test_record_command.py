@@ -24,6 +24,7 @@ from eval.corpus.build import DATA_DIR, build_corpus
 from eval.policy_questions import load_questions, load_trial_questions
 from eval.wiring import anthropic_client, bedrock_client, policy_retriever
 from tests.fakes import StubConverseClient, StubMessagesClient, text_block
+from tests.ledger import write_ledger
 from tests.receipts import CLEAN_EXTRACTION, response_of
 
 APPROVED = ["record", "--live"]  # the default provider, which has no budget alert
@@ -586,3 +587,87 @@ def test_a_damaged_recording_file_stops_the_run_before_any_call(
     assert main(POLICY, policy) == 1
 
     assert capsys.readouterr() == ("", "error: ValidationError\n")
+
+
+# The cap of calls of Milestone 3, for every command that spends.
+
+CAPPED_COMMANDS = pytest.mark.parametrize(
+    ("arguments", "builder", "client", "recorded"),
+    [
+        (
+            APPROVED,
+            "app.composition.anthropic_client",
+            lambda: StubMessagesClient(TEXT),
+            "extraction.jsonl",
+        ),
+        (
+            BEDROCK,
+            "eval.wiring.bedrock_client",
+            lambda: StubConverseClient({"text": RESPONSE}),
+            "extraction.jsonl",
+        ),
+        (
+            POLICY,
+            "app.composition.anthropic_client",
+            lambda: StubMessagesClient(NO_ANSWER),
+            "policy-answers.jsonl",
+        ),
+        (
+            TRIALS,
+            "app.composition.anthropic_client",
+            lambda: StubMessagesClient(NO_ANSWER),
+            "policy-trials.jsonl",
+        ),
+    ],
+    ids=["receipts", "receipts with bedrock", "policy", "policy-trials"],
+)
+CAP_MESSAGE = "error: 91 calls are in the ledger and the cap is 91 calls, whatever money is left\n"
+type NewClient = Callable[[], StubMessagesClient | StubConverseClient]
+
+
+@CAPPED_COMMANDS
+def test_a_command_makes_no_call_when_the_ledger_has_91(
+    arguments: list[str],
+    builder: str,
+    client: NewClient,
+    recorded: str,
+    data: Path,
+    policy: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path = data / "recordings" / "spend-ledger.json"
+    write_ledger(path, settled=60, unsettled=31)
+    before = path.read_bytes()
+    stub = client()
+    answer_with(stub, monkeypatch, builder)
+
+    assert main(arguments, data) == 1
+
+    assert capsys.readouterr() == ("", CAP_MESSAGE)
+    assert stub.requests == []
+    assert path.read_bytes() == before
+    assert not (data / "recordings" / recorded).exists()
+
+
+@CAPPED_COMMANDS
+def test_a_command_makes_one_call_when_the_ledger_has_90_and_keeps_its_recording(
+    arguments: list[str],
+    builder: str,
+    client: NewClient,
+    recorded: str,
+    data: Path,
+    policy: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    write_ledger(data / "recordings" / "spend-ledger.json", settled=90)
+    stub = client()
+    answer_with(stub, monkeypatch, builder)
+
+    assert main(arguments, data) == 1
+
+    assert capsys.readouterr() == ("", CAP_MESSAGE)
+    assert len(stub.requests) == 1
+    assert len(ledger(data)) == 91
+    assert len((data / "recordings" / recorded).read_text(encoding="utf-8").splitlines()) == 1

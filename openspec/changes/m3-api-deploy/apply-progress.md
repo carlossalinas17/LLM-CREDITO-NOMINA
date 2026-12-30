@@ -11,7 +11,8 @@ Mode: Strict TDD. Delivery: one pull request per slice into `develop`; each slic
 | S2a | 2a.1 to 2a.7 | 2a.8 (user): commit and PR, review, squash-merge | `feat/s2a-receipt-results` (over `7f1047b`, S1 merged as #36), not committed |
 | S2b | 2b.1 to 2b.12 | 2b.13 (user): commit and PR, review, squash-merge | `feat/s2b-sample-routes` (over `22ddf72`, S2a merged as #38), not committed |
 | S2c | 2c.1 to 2c.11 | 2c.12 (user): commit and PR, review, squash-merge | `feat/s2c-local-upload` (over `3629c94`, S2b merged as #39), not committed |
-| S3 to S5b, release | None | All | Not started |
+| S3 part A | 3.1 to 3.6 | (user): commit and PR of its own, review, squash-merge | `feat/s3a-call-cap` (over `0e71a44`, S2c merged as #40), not committed |
+| S3 part B to S5b, release | None | All | Not started |
 
 ## S5-0: TDD Cycle Evidence
 
@@ -315,3 +316,104 @@ Recorded, not fixed:
 - A small PDF within the limits can make PDFium work for a long time while it holds the module lock: a file of 39 KB and one page took 17.6 s. It is reachable only in local modes.
 - Routes that read no body are not capped: an oversized body sent to a sample route is not read and not refused.
 - The verification ran on Windows only and did not use a real browser.
+
+## S3 part A: TDD Cycle Evidence
+
+The spend guard, in a pull request of its own because it is on the paid path. Baseline: 1487 passed on `0e71a44` (reported at launch, not run again). Safety net run before the first change: 723 passed (infrastructure, evaluation, contracts, composition).
+
+| Task | Test file | Layer | Safety net | RED | GREEN | TRIANGULATE | REFACTOR |
+|---|---|---|---|---|---|---|---|
+| 3.1, 3.3 (cap) | `tests/unit/infrastructure/test_spend_guard.py` | Unit | 723 passed | `ImportError: cannot import name 'CallCapReached'`; with the names and no check, `5 failed, 20 passed`: `DID NOT RAISE CallCapReached` | `25 passed in 1.01s` | 91 settled, 61 and 30, 91 unsettled, 92; the last call allowed; no cap; money first under the cap | Shorter message |
+| 3.2, 3.3 (lock, re-read) | `tests/unit/infrastructure/test_spend_guard.py` | Unit, with two real threads | 25 passed | `12 failed, 26 passed`: `[(100, True)] == [(100, True), (20, True)]` (a paid call erased), `(91, 90) == (90, 'cap reached')`, `(90, 90) == (90, 'cap reached')` | `744 passed`, with the evaluation, contract and composition tests | One guard or two; two requests that both fit; a settlement and a read of `spent` during a reservation; an entry of another command, already settled or removed; a copy of the committed ledger | Checks in `_require_room` |
+| 3.4, 3.5 | `tests/unit/evaluation/test_record_command.py` | Command, with stub clients | 53 passed | `8 failed, 53 passed`: `assert 0 == 1`, every command went past the cap | `129 passed in 8.33s`, with the guard and composition tests | Receipts with both providers, `policy` and `policy-trials`, on 90 and on 91 calls | Parameters as a plain list |
+
+29 tests added: 21 guard, 8 commands. No existing test or assertion was changed. 12 temporary changes of the code, in a copy outside the repository, all caught: no lock in each of the three operations, a lock per guard, a read before the lock, a cap off by one, a cap that counts settled calls only, a settlement that does not compare, a reservation not written, a damaged ledger found late, a cap of 92, a cap not wired.
+
+**How the interleaving is forced.** The guard asks for the time after its checks and before it writes. There the first thread stops, and goes on only when the second one has found the lock taken (a real lock that says so) or has finished because nothing made it wait. No result depends on time: the 10 second limits only stop a test that would never end. 30 runs in a row, no failure.
+
+## S3 part A: Work Unit Evidence
+
+| Evidence | Value |
+|---|---|
+| Focused tests | `uv run pytest tests/unit/infrastructure/test_spend_guard.py tests/unit/evaluation/test_record_command.py --no-cov -q`: exit 0, 99 passed |
+| Runtime harness | `eval record` through its real `main`, with stub clients and a temporary ledger (the 8 tests above). Also two real processes on a temporary ledger, one after the other: both histories kept, cap of 5 respected. No paid call and no key |
+| Rollback boundary | `spend_guard.py`, `MAX_LEDGER_CALLS` in `settings.py`, `spend_guard` in `composition.py`, `tests/ledger.py` and their tests. The format of the ledger did not change, and the ledger is never rolled back |
+
+## S3 part A: GATE, 2026-12-30
+
+| Command | Result |
+|---|---|
+| `uv sync --locked` | Exit 0, 38 packages checked |
+| `uv run ruff format --check .` | Exit 0, 173 files already formatted |
+| `uv run ruff check .` | Exit 0, all checks passed |
+| `uv run mypy` | Exit 0, no issues in 173 source files |
+| `uv run pytest` | Exit 0, 1516 passed, 17 deselected, `app/core` coverage 100.00% |
+| `uv run python -m eval run --check` | Exit 0, `README.md` up to date |
+| `git diff --stat -- data` | Empty; the ledger has the same SHA-256 as before the slice (`9974f7687fb9...`) |
+
+## S3 part A: Size
+
+94 changed production lines before the correction below (126 after it): `spend_guard.py` 79, `composition.py` 11, `settings.py` 4.
+
+## S3 part A: Decisions and open points
+
+- One lock for the process, not one per guard: D14 does not say which. Two guards in the app can then share the ledger and still respect the cap.
+- When both limits are reached, the cap is the one reported.
+- A settlement whose reservation is gone wrote nothing and raised nothing. That lost a paid call: see the correction below.
+- **Not covered: two processes in the same instant** (accepted in D14 and in the spec). Between the read and the replacement of the file, a few milliseconds, the other process is not seen. Two processes that wrote without pause on Windows gave three results: one fails with `PermissionError`, an entry is lost, or the file is damaged, because both use the same `.tmp` name. The cap and the budget can then be passed by a call. A damaged ledger stops every run. If the failure is in the settlement, the call was paid, its worst case stays and its reply is lost.
+- The previous code had the same window, and also erased every call that the other process had added since the start.
+- New with the re-read: if the ledger is removed or reverted by hand (for example, `git checkout`) while the app runs, the calls already finished stop counting at once; a call in flight is added again when it is settled. The previous guard did not have this effect: it wrote its own history back at its next write. Commit the ledger after each paid run, and do not revert it.
+- For part B: `CallCapReached` is a `SpendStopped`, so check it first when the errors are mapped. `tests/ledger.py` writes a temporary ledger with any number of calls.
+
+## S3 part A: Correction after the independent verification, 2026-12-30
+
+Verdict of the verification: pass with notes. One bounded correction, two items. Safety net: 38 passed in `test_spend_guard.py`.
+
+| Item | Test file | Layer | Safety net | RED | GREEN | TRIANGULATE | REFACTOR |
+|---|---|---|---|---|---|---|---|
+| C1. A paid call is in the ledger when `settle` returns | `tests/unit/infrastructure/test_spend_guard.py` | Unit | 38 passed | `10 failed, 36 passed`: `assert [100] == [100, 700]`, the sequence of the verifier. Then, with a guard for each call, `4 failed, 48 passed`: `assert [(700, True)] == [(700, True), (701, True)]` | `46 passed in 1.64s`, then `52 passed in 0.80s` | Ledger reverted, emptied, or with other calls in that place; over the cap; settled twice; two calls of the same instant, in both orders, with one guard or two | The check in `_is_settled` |
+| C2. The write of `settle` is under the lock. No production code changed | `tests/unit/infrastructure/test_spend_guard.py` | Unit, with two real threads | 38 passed | With the write moved out of the lock, for a moment: `assert [100] == [100, 200]` and `assert [50, 100] == [50, 100, 200]`, `2 failed, 50 passed` | `52 passed` with the code restored | Reservation settled in place, and call added at the end | None needed |
+
+**How a settled call is told from a missing one.** The guard remembers the place of each call. If that place holds the reservation, it is settled there. If it holds a settled entry with the same time, model and alert, the call is already settled and nothing is written, unless this process settled another call there: two calls of the same instant share those three values. In any other case the call is added at the end with its real cost, and the guard remembers the new place, so a second settlement does not count it twice. No other entry is touched. If in doubt, a call is counted twice, not lost.
+
+**Existing test changed**, one: `test_a_settlement_leaves_an_entry_that_is_not_its_reservation`, now `test_a_settlement_leaves_an_entry_that_is_already_settled`. It keeps its case "already settled", with the same assertion. Its cases "removed" and "call of another command" expected no write; they are now in `test_a_paid_call_without_its_reservation_is_added_after_the_others`, which expects the paid call at the end.
+
+14 tests more. 8 temporary changes of the code, all caught and restored: the write out of the lock, nothing written for a missing call, every second settlement added, no memory of who settled a place, the new place not remembered, two calls with one number, any settled entry taken as the call, the call inserted first. 30 runs in a row of the tests with threads, no failure.
+
+| Evidence | Value |
+|---|---|
+| Focused tests | `uv run pytest tests/unit/infrastructure/test_spend_guard.py tests/unit/evaluation/test_record_command.py --no-cov -q`: 113 passed |
+| Runtime harness | The guard of `0e71a44` and this one, without a cap, on temporary ledgers: 3,750 random reservations and settlements, each call settled once. Same bytes, same numbers and same messages at every step. No paid call and no key |
+| Rollback boundary | `settle`, `_is_settled`, `_SETTLED`, the number given by `reserve`, and their tests |
+
+| Command | Result |
+|---|---|
+| `uv sync --locked` | Exit 0, 38 packages checked |
+| `uv run ruff format --check .` | Exit 0, 173 files already formatted |
+| `uv run ruff check .` | Exit 0, all checks passed |
+| `uv run mypy` | Exit 0, no issues in 173 source files |
+| `uv run pytest` | Exit 0, 1530 passed, 17 deselected, `app/core` coverage 100.00% |
+| `uv run python -m eval run --check` | Exit 0, `README.md` up to date |
+| `git diff --stat -- data`, also with `--cached` | Empty; the ledger has the same SHA-256 (`9974f7687fb9...`) |
+
+Size of the slice: 126 changed production lines: `spend_guard.py` 111, `composition.py` 11, `settings.py` 4.
+
+- D14 says that when the entry is no longer the reservation "the worst case stays". That holds for an entry already settled; when the reservation is gone, the call is now added. `design.md` was not edited.
+- If a change by hand moves a reservation to another place, its worst case stays and its real cost is added: the call counts twice, on the safe side.
+
+## S3 part A: Found by the independent verification
+
+Recorded, not fixed:
+
+- `settle` reads the ledger again, so it can now raise after the provider was paid, when the file is damaged or locked by another process (`ValidationError`, or `PermissionError` on Windows). The paid reply is then lost, and the worst case normally stays. Part B must treat an exception from `settle` as "paid, reply lost".
+- Two overlapping processes, measured by the verifier on Windows with 8 pairs:
+
+| Measure | Old code | New code |
+|---|---|---|
+| Calls paid | 633 | 623 |
+| Calls in the ledger | 322 | 619 |
+| `PermissionError` in `reserve` | 7 | 17 |
+| `PermissionError` in `settle` | 1 | 7 |
+
+  A damaged file was not reproduced.
+- The lock is not re-entrant: a `now` hook that reads `spent` would wait forever. No production code does that.
