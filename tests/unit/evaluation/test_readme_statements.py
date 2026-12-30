@@ -150,6 +150,12 @@ def test_the_first_measurement_is_the_one_of_the_table(fixed: str, generated: st
     assert stated == the_only(r"\| Solo BM25 \| (\d+ de \d+) \|", generated) == "10 de 14"
 
 
+def test_the_readme_says_that_nothing_was_tuned_after_either_measurement(fixed: str) -> None:
+    """The sentences are pinned, not their truth: no test can see what was tried before a commit."""
+    the_only(r"(El método cambió por un resultado)", fixed)
+    the_only(r"(No se ajustó nada después de ninguna de las dos mediciones)", fixed)
+
+
 def test_the_stated_fusion_is_the_one_of_the_code(fixed: str) -> None:
     constant = the_only(r"constante de (\d+)", fixed)
     depth = the_only(r"peso igual y solo las (\d+) primeras posiciones de cada lista", fixed)

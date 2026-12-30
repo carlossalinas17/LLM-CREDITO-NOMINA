@@ -9,7 +9,7 @@ Change `m2-policy-rag`. Slice ids, order, dependencies and line forecasts come f
 - **Outlook**: the milestone is likely to slip past 2026-12-30 into the margin before 2027-01-02. Finished slices ran up to 50% over forecast.
 - **If time runs out**: the cut comes from Milestone 3 (due 2027-01-02), never from the citation checks or the evaluation. R7 is optional and is dropped first. Without R5 there is no v0.2.0, and v0.1.0 stays the presentable release.
 - **Fallback**: if the embedding model is unusable (3b2.3), retrieval stays BM25 alone, with its measured 10 of 14 published; the specs and the design are amended first.
-- **Waiting on the user**: the merges, the policy approval, the model download, the pay decision (3b2.19), two paid-run approvals and the release merge. While a review waits, stack the next slice on it.
+- **Waiting on the user** (as planned; all of it was given by 2026-12-30): the merges, the policy approval, the model download, the pay decision (3b2.19), two paid-run approvals and the release merge. While a review waits, stack the next slice on it.
 
 ## Conventions
 
@@ -51,9 +51,9 @@ R4a -----------------------------------+
 - [x] 1.11 GREEN `data/synthetic/policy/politica-credito.md`: Spanish, declared fictitious, no real lender, law or contact, numbered clauses of at most 80 words, figures in digits, invented tenure, amounts, terms and rate, the example 10,000.00 and 2,000.00 giving 2,800.00, and nothing on what the unanswerable questions ask (PQ "Fictitious policy document").
 - [x] 1.12 GREEN `data/synthetic/policy/questions.json` (20 Spanish questions: 7 close wording, 7 paraphrased, 4 related unanswerable, 1 unrelated, 1 calculation with other amounts) and `data/synthetic/policy/trial-questions.json` (3 or 4). Both exist before any prompt is written (PE "Freeze before the paid run").
 - [x] 1.13 REFACTOR; GATE. The receipt table must not change.
-- [ ] 1.14 (user) Ask for SHIP `feat(policy): add the credit policy, question set and clause parser`.
-- [ ] 1.15 (user) In that PR, **review and approve the policy text and its invented figures** (tenure, amounts, terms, rate) before the freeze; also the fictitious and no-approval wording, that no real lender, law or contact is named, and that the unanswerable questions have no answer in it. Clause headings are fixed here (PQ "Fictitious policy document"; "R1 acceptance").
-- [ ] 1.16 (user) Squash-merge the R1 PR.
+- [x] 1.14 (user) Ask for SHIP `feat(policy): add the credit policy, question set and clause parser`. Done: PR #21.
+- [x] 1.15 (user) In that PR, **review and approve the policy text and its invented figures** (tenure, amounts, terms, rate) before the freeze; also the fictitious and no-approval wording, that no real lender, law or contact is named, and that the unanswerable questions have no answer in it. Clause headings are fixed here (PQ "Fictitious policy document"; "R1 acceptance"). Done: the user reviewed and approved the policy text and its invented figures by merging PR #21, before the freeze and before any paid run. The user confirmed on 2026-12-30 that the merge was that approval; the policy has not changed since.
+- [x] 1.16 (user) Squash-merge the R1 PR. Done: PR #21.
 
 ## Phase 2: Checks and use case
 
@@ -68,7 +68,7 @@ R4a -----------------------------------+
 - [x] 2.7 RED `tests/unit/test_log_redaction.py`: PQ "No question text in logs" (Question with personal data, canary `ZUQX850230AB4`), on success and on error.
 - [x] 2.8 GREEN the log line of `app/core/answer_question.py`: hash, `answered`, `not_in_policy:<cause>` or `withheld:<reason>`, and counts; on error, hash and exception type.
 - [x] 2.9 REFACTOR; GATE. `tests/architecture/test_core_imports.py` (read-only) already covers the new core modules.
-- [ ] 2.10 (user) Open and merge: ask for SHIP `feat(core): add citation checks and the policy question use case`, review, squash-merge.
+- [x] 2.10 (user) Open and merge: ask for SHIP `feat(core): add citation checks and the policy question use case`, review, squash-merge. Done: PR #22.
 
 ## Phase 3: Retrieval
 
@@ -83,11 +83,11 @@ R4a -----------------------------------+
 - [x] 3.7 RED then GREEN `tests/unit/evaluation/test_policy_metrics.py`, `eval/policy_metrics.py`: hit@5, an accepted clause among the passages retrieved, out of the 14 answerable (PE "Answer metrics").
 - [x] 3.8 Wire the retriever over the parsed policy in `eval/wiring.py` (design "Retrieval").
 - [x] 3.9 RED then GREEN `tests/integration/test_policy_retrieval.py`: hit@5 over the committed files, pinned to the measured count, with no model call (PE "Freeze before the paid run"). Also pin the passages selected per question, so Linux CI confirms them before any paid call (design open question on Windows and Linux).
-- [ ] 3.10 Record in the PR body the first measured hit@5 (10 of 14), its four misses and that nothing was adjusted, and every later change of the retriever, the fusion, the embedding model or `PASSAGES_SENT`; R5 publishes it (PE "Stated method and limits"). The questions are never changed.
+- [x] 3.10 Record in the PR body the first measured hit@5 (10 of 14), its four misses and that nothing was adjusted, and every later change of the retriever, the fusion, the embedding model or `PASSAGES_SENT`; R5 publishes it (PE "Stated method and limits"). The questions are never changed. Done: the body of PR #23 records it, and the README publishes it since R5.
 - [x] 3.11 REFACTOR; GATE.
-- [ ] 3.12 SUPERSEDED BY 3b2.19 (2026-12-29: the answer path became a hybrid; no minimum is fixed and the recommended 12 of 14 is withdrawn; not to be done). (user) Decide the hit@5 required before paying.
-- [ ] 3.13 (user) Open and merge: ask for SHIP `feat(retrieval): add BM25 retrieval over the credit policy`, review, squash-merge.
-- [ ] 3.14 (user) Once merged, confirm Anthropic API credit and when the R4b runs can be approved. This is notice, not approval (design Rollout).
+- 3.12 (no checkbox: not a task any more) SUPERSEDED BY 3b2.19 (2026-12-29: the answer path became a hybrid; no minimum is fixed and the recommended 12 of 14 is withdrawn; not to be done). (user) Decide the hit@5 required before paying.
+- [x] 3.13 (user) Open and merge: ask for SHIP `feat(retrieval): add BM25 retrieval over the credit policy`, review, squash-merge. Done: PR #23.
+- [x] 3.14 (user) Once merged, confirm Anthropic API credit and when the R4b runs can be approved. This is notice, not approval (design Rollout). Done: the user ran the approved R4b runs with their own credit on 2026-12-30.
 
 ### R3b-1: Embeddings ranking, fusion, vector store (~225) | needs R1, R2, R3 | feat/r3b-hybrid-retriever
 
@@ -104,7 +104,7 @@ Fakes only: no package, no model, no download, nothing measured (D25). `app/infr
 - [x] 3b1.9 GREEN `app/infrastructure/embedding_vectors.py` (`EmbeddedText`, `VectorStore`, `CommittedEmbedder`, `CommittedThenLocal`, `VectorMissing`, `text_sha256`) and the typed error `EmbeddingModelUnavailable` in `app/infrastructure/local_embedder.py` (D22, D23).
 - [x] 3b1.10 TRIANGULATE `tests/unit/infrastructure/test_embedding_vectors.py` and `tests/unit/test_log_redaction.py`, through the use case with a fake model: PQ "Question without a committed vector" (New question, model installed; New question, model not installed: `AnswerFailed`, writer not called, no passage from BM25 alone); canary `ZUQX850230AB4` leaves only hash and type name, no vector (PQ "No question text in logs").
 - [x] 3b1.11 REFACTOR; GATE. `tests/architecture/test_core_imports.py` (read-only) covers the new ports.
-- [ ] 3b1.12 (user) Open and merge: SHIP `feat(retrieval): fuse BM25 with an embeddings ranking`, stacked on R3; review, squash-merge.
+- [x] 3b1.12 (user) Open and merge: SHIP `feat(retrieval): fuse BM25 with an embeddings ranking`, stacked on R3; review, squash-merge. Done: PR #25.
 
 ### R3b-2: Local model, committed vectors, one measurement (~190) | needs R3b-1, R1, R3 | feat/r3b-embedding-vectors
 
@@ -127,7 +127,7 @@ The model is downloaded on the user's machine (about 220 MB, to confirm): free, 
 - [x] 3b2.15 Add `embed`-marked tests in `tests/integration/test_embedding_model.py` and run `uv run --isolated --locked --group embed pytest -m embed --no-cov`: committed vectors match the model within a tolerance fixed on this first run, and the pinned passages hold with the model (design "Testing Strategy").
 - [x] 3b2.16 Report every miss of the three retrievers with the position of its accepted clause in the complete BM25 ranking, the complete embeddings ranking and the fused order, in the PR body and `openspec/changes/m2-policy-rag/apply-progress.md` (design "Measurement" step 6).
 - [x] 3b2.17 REFACTOR; GATE; the pinned values do not change.
-- [ ] 3b2.18 (user) Open and merge: SHIP `feat(retrieval): retrieve with local embeddings and BM25`, stacked on R3b-1; review, squash-merge.
+- [x] 3b2.18 (user) Open and merge: SHIP `feat(retrieval): retrieve with local embeddings and BM25`, stacked on R3b-1; review, squash-merge. Done: PR #26.
 - [x] 3b2.19 (user) **Once 3b2.16 reports the three counts, decide whether the hybrid is enough to pay** (no minimum and no recommended number; this is not the approval of a run). No paid run starts before it (PE "Hybrid fixed before it is measured": Result of the hybrid). Replaces 3.12.
   - Decided by the user on 2026-12-29, after seeing the three counts (BM25 10, embeddings 12, hybrid 12 of 14): 12 of 14 with the hybrid is enough to pay. This approves no run.
 
@@ -146,7 +146,7 @@ No new behavior, and no prompt is written here, so it may merge first (D14).
 - [x] 4a.7 TRIANGULATE `tests/unit/infrastructure/test_anthropic_call.py`: a call that raises stays reserved and unsettled; a cut response settles its tokens and has no text.
 - [x] 4a.8 REFACTOR `app/infrastructure/anthropic_extractor.py` to use `paid_call`, with the same request, meta and `prompt_sha256`, and an explicit re-export of `MessagesClient`. Unchanged and passing: `tests/unit/infrastructure/test_anthropic_extractor.py` (read-only), `tests/unit/infrastructure/test_replay_extractor.py` (read-only), `tests/unit/evaluation/test_table.py` (read-only), `tests/contract/test_field_extractor_contract.py` (read-only), `eval/wiring.py` (read-only) (D8).
 - [x] 4a.9 GATE with `eval run --check`: the receipt table is unchanged.
-- [ ] 4a.10 (user) Open and merge: ask for SHIP `refactor(infrastructure): share the recording store and the paid call`, review, squash-merge.
+- [x] 4a.10 (user) Open and merge: ask for SHIP `refactor(infrastructure): share the recording store and the paid call`, review, squash-merge. Done: PR #24.
 
 ### R4b: Answer writer, recordings, paid runs (~345) | needs R1, R2, R3, R3b, R4a | feat/r4b-answer-writer
 
@@ -175,7 +175,7 @@ Each run needs its own approval at the time; the Milestone 1 approval covers nei
 - [x] 4b.16 (user) BLOCKED ON USER APPROVAL: published run, 20 calls, approved separately from 4b.12: the same command with `--target policy`. 4b.15 then passes (PQ "Shared spending limit").
 - [x] 4b.17 On the user's request, commit `data/synthetic/recordings/policy-trials.jsonl`, `data/synthetic/recordings/policy-answers.jsonl` and `data/synthetic/recordings/spend-ledger.json` in this PR; note in its body how many published runs were made, since no file records it (PQ "Trial calls kept apart"; "README statements").
 - [x] 4b.18 GATE with `eval run --check`: the receipt table is unchanged.
-- [ ] 4b.19 (user) Open and merge: SHIP `feat(policy): answer policy questions with checked citations`, review, squash-merge.
+- [x] 4b.19 (user) Open and merge: SHIP `feat(policy): answer policy questions with checked citations`, review, squash-merge. Done: PRs #27 and #28 (code, split for the 400-line limit) and #29 (recordings).
 
 ## Phase 5: Results and documentation
 
@@ -203,15 +203,15 @@ Tasks 5.13 to 5.15 follow the design table "`AGENTS.md` and `openspec/config.yam
 - [x] 5.15 Update `openspec/config.yaml` context: the state line, remove "FAISS on S3" from the planned cloud, name the local embeddings and the `embed` group.
 - [x] 5.16 REFACTOR; GATE. If production code passes 400 lines, ship 5.1 to 5.3 (metrics and runner) as their own PR first.
   - Measured on 2026-12-30: 447 changed lines (394 added, 53 deleted), over the limit. Split at 5.1 to 5.3, 176 lines, which pass on their own; the rest is 271.
-- [ ] 5.17 (user) Open and merge: SHIP `feat(eval): publish the policy question results`; in review, confirm the number of published paid runs, which no test can check; squash-merge.
+- [x] 5.17 (user) Open and merge: SHIP `feat(eval): publish the policy question results`; in review, confirm the number of published paid runs, which no test can check; squash-merge. Done: PRs #30 and #31 (split for the 400-line limit). One published paid run, stated in the body of #31 and merged by the user.
 
 ## Release v0.2.0 (not a slice) | needs R5
 
 - [x] REL.1 Verify the proposal's success criteria: CI green without credentials or the embedding model; every answer shown has a verified citation; a test ties the policy to `CAPACITY_POLICY`; the table shows hit@5 for the three retrievers, correct answers, not answered, wrong and shown, cost and latency; Milestone 1 recordings and results unchanged; ledger total at most USD 5.
 - [x] REL.2 On the user's request, cut release/0.2.0 from develop; set version 0.2.0 in `pyproject.toml` and run `uv lock` so `uv.lock` matches; GATE with `eval run --check`; open a PR into main.
-- [x] REL.3 (user) Merge it with a **merge commit**, never squash: the v0.1.0 release was squashed by mistake and had to be repaired. Check the author email first.
-- [x] REL.4 On the user's request, tag v0.2.0 on that merge commit of main and push the tag.
-- [x] REL.5 (user) Merge main back into develop through a PR with a merge commit.
+- [x] REL.3 (user) Merge it with a **merge commit**, never squash: the v0.1.0 release was squashed by mistake and had to be repaired. Check the author email first. Deviation: PR #32 was squash-merged by the merge button. `main` was not rewritten, as with v0.1.0.
+- [x] REL.4 On the user's request, tag v0.2.0 on that merge commit of main and push the tag. Deviation: the tag is on the squash commit `80b1bec`, whose tree equals the release branch.
+- [x] REL.5 (user) Merge main back into develop through a PR with a merge commit. Deviation: PR #33 was squash-merged too; PR #34 joined the histories with a merge commit, with squash merging switched off while it was open.
 
 ---
 
@@ -225,11 +225,21 @@ These tasks trace to the R7 row of the Rollout and File Changes tables of `desig
 
 ### R7: Bedrock answer writer with a stub (~90) | needs R4b | dropped first | feat/r7-bedrock-writer
 
-- [ ] 7.1 RED `tests/unit/infrastructure/test_bedrock_answer_writer.py` (stub client) and a Bedrock entry in `tests/contract/test_answer_writer_contract.py`: same contract and complete meta (PQ "Answer contract": interchangeable writers).
-- [ ] 7.2 GREEN `app/infrastructure/bedrock_answer_writer.py` and its model id in `app/settings.py`. No real call, and a Bedrock policy run still stops before any call: real answers come from the Anthropic API (PQ "Shared spending limit").
-- [ ] 7.3 TRIANGULATE `tests/unit/infrastructure/test_bedrock_answer_writer.py`: a cut response and an extra field give `AnswerRejected`.
-- [ ] 7.4 REFACTOR; GATE with `eval run --check`.
-- [ ] 7.5 (user) Open and merge: SHIP `feat(policy): add a stubbed Bedrock answer writer`, review, squash-merge.
+**NOT BUILT. Dropped on 2026-12-30, before the archive of the change, as the cut line allows. The tasks stay here without checkboxes, as a record of what the slice would be.**
+
+- 7.1 RED `tests/unit/infrastructure/test_bedrock_answer_writer.py` (stub client) and a Bedrock entry in `tests/contract/test_answer_writer_contract.py`: same contract and complete meta (PQ "Answer contract": interchangeable writers).
+- 7.2 GREEN `app/infrastructure/bedrock_answer_writer.py` and its model id in `app/settings.py`. No real call, and a Bedrock policy run still stops before any call: real answers come from the Anthropic API (PQ "Shared spending limit").
+- 7.3 TRIANGULATE `tests/unit/infrastructure/test_bedrock_answer_writer.py`: a cut response and an extra field give `AnswerRejected`.
+- 7.4 REFACTOR; GATE with `eval run --check`.
+- 7.5 (user) Open and merge: SHIP `feat(policy): add a stubbed Bedrock answer writer`, review, squash-merge.
+
+## Process evidence (added at verification, 2026-12-30)
+
+Three scenarios of PE describe what people did, not what the code does. No test can cover them in full; this is the evidence for each.
+
+- **PE "Hybrid fixed before it is measured", scenario "Result of the hybrid"**: the fusion, the passage count and the model were committed in R3b-1 and R3b-2 before task 3b2.16 measured once (10, 12 and 12 of 14). The result was reported to the user unchanged, and the user decided on 2026-12-29 that it was enough to pay (task 3b2.19). The trial run (4b.12) and the published run (4b.16) came after, each with its own approval. `tests/integration/test_policy_retrieval.py` pins the three counts and the parameters.
+- **PE "Stated method and limits", scenario "Retriever adjusted after measuring"**: not applicable. Nothing was adjusted after either measurement, so the README has nothing to declare under it.
+- **PE "Stated method and limits", scenario "No adjustment"**: the README says that the method changed because of the first measurement and that nothing was tuned after either one. `tests/unit/evaluation/test_readme_statements.py` pins both sentences. It pins the statement, not its truth; the truth rests on the commit order above.
 
 ## Coverage check
 
