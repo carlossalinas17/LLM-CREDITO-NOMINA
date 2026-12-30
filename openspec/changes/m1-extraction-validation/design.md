@@ -367,10 +367,10 @@ No migration. S0 is a direct bootstrap; every later slice is one PR into `develo
 
 ## Open Questions
 
-- [ ] **Anthropic request shape**: nothing has been run. The first real call (7d.9) validates `output_config`, the stop reason, the usage fields and the input estimate, and settles `maxTokens` and the margin below.
+- [x] **Anthropic request shape**: validated on 2026-12-30 by the first real call (7d.9) and the recorded run (7d.11): 31 completed calls, all accepted, all 30 receipts recorded with outcome `ok`.
 - [ ] **Bedrock IAM** (on hold since 2026-12-29, D15): exact ARN form for the policy. The form for the default project was seen only in a search summary; confirm it in the AWS documentation before writing the policy.
 - [ ] **Bedrock request shape** (on hold since 2026-12-29, D15): nothing has been run. The first real call (first task of S7b) validates `outputConfig.textFormat`, block selection by type, `maxTokens` and the timeout.
-- [ ] `maxTokens` value that covers thinking plus output, and the margin of the local input estimate. Both are configuration, settled by that first call.
+- [x] `maxTokens` value that covers thinking plus output, and the margin of the local input estimate. Settled 2026-12-30: 16,000 and 2,000 are kept. Observed maxima over 31 completed calls: 1,535 output tokens and 2,694 input tokens; the estimate stays above the real input.
 - [ ] SAT catalog codes for travel expenses and tax refunds as other payments (S5a).
 - [ ] Spec tension: `receipt-extraction` lists total earnings and total deductions as required, while `receipt-validation` counts an absent total as zero. Both are applied: the arithmetic uses zero and the absent total still goes to review. Corpus receipts always print both.
 - [ ] Authoritative source for the RFC mod 11 character table.

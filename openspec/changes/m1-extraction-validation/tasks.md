@@ -188,7 +188,7 @@ Every real call needs the user's explicit approval in the session, an existing A
 
 **No AWS account needed**
 
-- [ ] 7b.11 After 7d.11: replay the whole corpus with no provider credentials (RE "Interchangeable model providers": Replay without credentials).
+- [x] 7b.11 After 7d.11: replay the whole corpus with no provider credentials (RE "Interchangeable model providers": Replay without credentials).
 - [ ] 7b.12 REFACTOR; GATE; SHIP `feat(extraction): add guarded Bedrock adapter and recordings`.
 
 ### S7d: Anthropic API adapter (fallback provider) | needs S7b without its real calls | feat/s7d-anthropic-extractor
@@ -210,9 +210,9 @@ AWS denied the Bedrock quota (applied quota 0, increase request refused on 2026-
 
 Every real call needs the user's explicit approval in the session, prepaid credit in the account, and total milestone spend within USD 5. Both commands need `NOMINA_ALLOW_SPEND=1` and credentials that the SDK finds in the environment.
 
-- [ ] 7d.9 BLOCKED ON USER APPROVAL: validate the request shape with one real call, counted in the ledger: `uv run --isolated --locked --group live pytest tests/contract -m live -k "every_value and live-anthropic" --no-cov`. Without `every_value`, the selection makes two calls.
-- [ ] 7d.10 Settle maxTokens and the input-estimate margin in `app/settings.py` from that call; close the request-shape item in `design.md`.
-- [ ] 7d.11 BLOCKED ON USER APPROVAL: run `uv run --isolated --locked --group live python -m eval record --live --provider anthropic`; commit `data/synthetic/recordings/extraction.jsonl` and `data/synthetic/recordings/spend-ledger.json`.
+- [x] 7d.9 BLOCKED ON USER APPROVAL: validate the request shape with one real call, counted in the ledger: `uv run --isolated --locked --group live pytest tests/contract -m live -k "every_value and live-anthropic" --no-cov`. Without `every_value`, the selection makes two calls.
+- [x] 7d.10 Settle maxTokens and the input-estimate margin in `app/settings.py` from that call; close the request-shape item in `design.md`. Settled 2026-12-30: both values kept (31 completed calls: at most 2,694 input tokens against an estimate near 6,600, at most 1,535 output tokens against 16,000).
+- [x] 7d.11 BLOCKED ON USER APPROVAL: run `uv run --isolated --locked --group live python -m eval record --live --provider anthropic`; commit `data/synthetic/recordings/extraction.jsonl` and `data/synthetic/recordings/spend-ledger.json`.
 
 ### S8a: Metrics and runner (~310) | needs S5b, S7d | feat/s8a-metrics
 
