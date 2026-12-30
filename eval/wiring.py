@@ -1,15 +1,22 @@
 """Build the adapters: the extractors (replay, and the real one for an approved run) and the
-policy retriever."""
+policy retrievers."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
+from app.core.ports import TextEmbedder
 from app.infrastructure.anthropic_extractor import AnthropicExtractor, MessagesClient
 from app.infrastructure.bedrock_extractor import BedrockExtractor, ConverseClient
 from app.infrastructure.bm25_retriever import Bm25Retriever
-from app.infrastructure.embedding_vectors import VectorStore
+from app.infrastructure.dense_retriever import DenseRetriever
+from app.infrastructure.embedding_vectors import (
+    CommittedEmbedder,
+    CommittedThenLocal,
+    VectorStore,
+)
+from app.infrastructure.hybrid_retriever import HybridRetriever
 from app.infrastructure.local_embedder import EmbeddingModel, LocalEmbedder
 from app.infrastructure.replay_extractor import RecordingExtractor, RecordingStore, ReplayExtractor
 from app.infrastructure.spend_guard import SpendGuard
@@ -19,6 +26,7 @@ from app.settings import (
     BUDGET_MICRO_USD,
     EMBEDDING_INPUT_TOKENS,
     EMBEDDING_MODEL_FILES,
+    EMBEDDING_MODEL_ID,
     EMBEDDING_MODEL_NAME,
     EMBEDDING_MODEL_REPOSITORY,
     EMBEDDING_MODEL_REVISION,
@@ -91,9 +99,38 @@ def live_extractor(data_dir: Path, store: RecordingStore, approval: Approval) ->
     return RecordingExtractor(anthropic, store, ANTHROPIC_REGION)
 
 
-def policy_retriever(data_dir: Path) -> Bm25Retriever:
-    """Index the committed policy. It needs no credentials and makes no call."""
-    return Bm25Retriever(load_policy(data_dir), PASSAGES_SENT)
+@dataclass(frozen=True, slots=True)
+class PolicyRetrievers:
+    """The evaluation compares the three. Only the hybrid feeds the answers."""
+
+    bm25: Bm25Retriever
+    embeddings: DenseRetriever
+    hybrid: HybridRetriever
+
+
+def policy_retrievers(data_dir: Path) -> PolicyRetrievers:
+    """Read the committed policy and vectors. No model is needed, and no call is made."""
+    committed = CommittedEmbedder(vector_store(data_dir), EMBEDDING_MODEL_ID)
+    return _retrievers(data_dir, committed, committed)
+
+
+def policy_retriever(data_dir: Path) -> HybridRetriever:
+    """The retriever of the evaluated answers. A question without a vector is an error."""
+    return policy_retrievers(data_dir).hybrid
+
+
+def answering_retriever(data_dir: Path) -> HybridRetriever:
+    """The same retriever for any question: the local model embeds the ones without a vector."""
+    committed = CommittedEmbedder(vector_store(data_dir), EMBEDDING_MODEL_ID)
+    questions = CommittedThenLocal(committed, local_embedder())
+    return _retrievers(data_dir, committed, questions).hybrid
+
+
+def _retrievers(data_dir: Path, clauses: TextEmbedder, questions: TextEmbedder) -> PolicyRetrievers:
+    policy = load_policy(data_dir)
+    bm25 = Bm25Retriever(policy, PASSAGES_SENT)
+    embeddings = DenseRetriever(policy, clauses, questions, PASSAGES_SENT)
+    return PolicyRetrievers(bm25, embeddings, HybridRetriever((bm25, embeddings), PASSAGES_SENT))
 
 
 def vector_store(data_dir: Path) -> VectorStore:
