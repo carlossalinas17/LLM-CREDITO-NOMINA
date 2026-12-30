@@ -3,7 +3,8 @@
 The audit log needs no fake: the in-memory adapter already keeps what it was given.
 """
 
-from collections.abc import Sequence
+import hashlib
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Any
 
@@ -61,6 +62,26 @@ class FakeAnswerWriter:
             pytest.fail("the answer writer was called")
         self.requests.append((question, tuple(passages)))
         return self._result
+
+
+class FakeEmbedder:
+    """Keeps every text it is asked for.
+
+    With vectors, any other text fails the test. Without them, a vector is made from a hash of the
+    text: it is the same each time, and it says nothing about the meaning.
+    """
+
+    def __init__(self, vectors: Mapping[str, Sequence[float]] | None = None) -> None:
+        self.texts: list[str] = []
+        self._vectors = vectors
+
+    def embed(self, text: str) -> Sequence[float]:
+        self.texts.append(text)
+        if self._vectors is None:
+            return [byte + 1.0 for byte in hashlib.sha256(text.encode()).digest()[:4]]
+        if text not in self._vectors:
+            pytest.fail("the embedder was called with a text that has no vector")
+        return self._vectors[text]
 
 
 class StubConverseClient:

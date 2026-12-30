@@ -7,6 +7,7 @@ import hashlib
 import logging
 import traceback
 from collections.abc import Sequence
+from pathlib import Path
 
 import pytest
 
@@ -15,14 +16,31 @@ from app.core.answer_question import AnswerFailed, AnswerPolicyQuestion
 from app.core.document import DocumentText
 from app.core.policy_answer import AnswerDraft, DraftCitation
 from app.core.policy_document import Passage
-from app.core.ports import AnswerRejected, AuditEntry, RejectionCode
+from app.core.ports import AnswerRejected, AuditEntry, RejectionCode, TextEmbedder
 from app.core.receipt import ExtractionMeta, FieldName, RawExtraction
 from app.core.review import Finding
 from app.core.validation import default_rules
 from app.core.validation.rule import RuleContext
+from app.infrastructure.bm25_retriever import Bm25Retriever
+from app.infrastructure.dense_retriever import DenseRetriever, embedded_text
+from app.infrastructure.embedding_vectors import (
+    CommittedEmbedder,
+    CommittedThenLocal,
+    EmbeddedText,
+    VectorStore,
+    text_sha256,
+)
+from app.infrastructure.hybrid_retriever import HybridRetriever
 from app.infrastructure.in_memory_audit_log import InMemoryAuditLog
-from app.settings import CAPACITY_POLICY
-from tests.fakes import FakeAnswerWriter, FakeExtractor, FakePassageRetriever, FakeReader
+from app.infrastructure.local_embedder import EmbeddingModelUnavailable
+from app.settings import CAPACITY_POLICY, PASSAGES_SENT
+from tests.fakes import (
+    FakeAnswerWriter,
+    FakeEmbedder,
+    FakeExtractor,
+    FakePassageRetriever,
+    FakeReader,
+)
 from tests.receipts import CLEAN_EXTRACTION, CLEAN_RECEIPT, SOURCE_TEXT, printing
 
 CONTENT = b"%PDF synthetic"
@@ -174,5 +192,80 @@ def test_a_failed_question_leaves_only_its_hash_and_the_exception_type(
     # The traceback shows source lines too, so only the personal data is searched there.
     shown = "".join(traceback.format_exception(failure.value))
     assert f"question {QUESTION_ID} failed: ValueError" in shown
+    assert leaked(shown) == []
+    assert failure.value.__context__ is None
+
+
+EMBEDDING_MODEL = "fake-embedding-model@1"
+CLAUSE_VECTORS = {TERM: (0.6, 0.8), CAP: (1.0, 0.0)}
+QUESTION_VECTOR = (0.123457, 0.654321)
+
+
+class NotInstalled:
+    def embed(self, text: str) -> Sequence[float]:
+        raise EmbeddingModelUnavailable
+
+
+def committed_clauses(path: Path) -> CommittedEmbedder:
+    """The clauses have a committed vector, and QUESTION does not."""
+    store = VectorStore(path)
+    store.replace_all(
+        EmbeddedText(
+            model_id=EMBEDDING_MODEL,
+            subject=f"clause:{passage.id}",
+            text_sha256=text_sha256(embedded_text(passage)),
+            vector=vector,
+        )
+        for passage, vector in CLAUSE_VECTORS.items()
+    )
+    return CommittedEmbedder(store, EMBEDDING_MODEL)
+
+
+def hybrid(clauses: CommittedEmbedder, questions: TextEmbedder) -> HybridRetriever:
+    document = tuple(CLAUSE_VECTORS)
+    lexical = Bm25Retriever(document, PASSAGES_SENT)
+    # BM25 alone would answer with one clause, so its result cannot pass for the hybrid one.
+    assert lexical.retrieve(QUESTION) == (TERM,)
+    dense = DenseRetriever(document, clauses, questions, PASSAGES_SENT)
+    return HybridRetriever((lexical, dense), PASSAGES_SENT)
+
+
+def test_a_new_question_is_embedded_locally_and_its_vector_is_neither_logged_nor_stored(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    clauses = committed_clauses(tmp_path / "embeddings.jsonl")
+    before = (tmp_path / "embeddings.jsonl").read_bytes()
+    model = FakeEmbedder({QUESTION: QUESTION_VECTOR})
+    writer = FakeAnswerWriter(AnswerDraft(ANSWER, (QUOTE,), META))
+    use_case = AnswerPolicyQuestion(hybrid(clauses, CommittedThenLocal(clauses, model)), writer)
+
+    use_case.execute(QUESTION)
+
+    assert model.texts == [QUESTION]
+    assert writer.requests == [(QUESTION, (CAP, TERM))]  # both clauses: the hybrid, not BM25
+    assert caplog.messages == [f"question {QUESTION_ID}: answered, passages=2, citations=1"]
+    assert [file.name for file in tmp_path.iterdir()] == ["embeddings.jsonl"]
+    assert (tmp_path / "embeddings.jsonl").read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    ("in_the_evaluation", "error_type"),
+    [(True, "VectorMissing"), (False, "EmbeddingModelUnavailable")],
+)
+def test_a_question_without_a_vector_nor_a_model_fails_before_the_llm_is_called(
+    in_the_evaluation: bool, error_type: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    clauses = committed_clauses(tmp_path / "embeddings.jsonl")
+    questions = clauses if in_the_evaluation else CommittedThenLocal(clauses, NotInstalled())
+    use_case = AnswerPolicyQuestion(hybrid(clauses, questions), FakeAnswerWriter(None))
+
+    with pytest.raises(AnswerFailed) as failure:
+        use_case.execute(QUESTION)
+
+    assert failure.value.error_type == error_type
+    assert caplog.messages == [f"question {QUESTION_ID} failed: {error_type}"]
+    shown = "".join(traceback.format_exception(failure.value))
     assert leaked(shown) == []
     assert failure.value.__context__ is None

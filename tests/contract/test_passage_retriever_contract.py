@@ -10,8 +10,10 @@ import pytest
 from app.core.policy_document import Passage
 from app.core.ports import PassageRetriever
 from app.infrastructure.bm25_retriever import Bm25Retriever
+from app.infrastructure.dense_retriever import DenseRetriever
+from app.infrastructure.hybrid_retriever import HybridRetriever
 from app.settings import PASSAGES_SENT
-from tests.fakes import FakePassageRetriever
+from tests.fakes import FakeEmbedder, FakePassageRetriever
 
 DOCUMENT = tuple(
     Passage(number, f"Préstamo {number}", "Los préstamos se descuentan de la nómina.")
@@ -28,7 +30,20 @@ def bm25() -> PassageRetriever:
     return Bm25Retriever(DOCUMENT, PASSAGES_SENT)
 
 
-RETRIEVERS = [pytest.param(fake, id="fake"), pytest.param(bm25, id="bm25")]
+def embeddings() -> DenseRetriever:
+    return DenseRetriever(DOCUMENT, FakeEmbedder(), FakeEmbedder(), PASSAGES_SENT)
+
+
+def hybrid() -> PassageRetriever:
+    return HybridRetriever((Bm25Retriever(DOCUMENT, PASSAGES_SENT), embeddings()), PASSAGES_SENT)
+
+
+RETRIEVERS = [
+    pytest.param(fake, id="fake"),
+    pytest.param(bm25, id="bm25"),
+    pytest.param(embeddings, id="embeddings"),
+    pytest.param(hybrid, id="hybrid"),
+]
 
 
 @pytest.fixture(params=RETRIEVERS)
