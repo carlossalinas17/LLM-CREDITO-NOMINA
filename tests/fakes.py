@@ -3,13 +3,16 @@
 The audit log needs no fake: the in-memory adapter already keeps what it was given.
 """
 
+from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 from app.core.document import DocumentText
-from app.core.ports import ExtractionRejected, ReadFailure
+from app.core.policy_answer import AnswerDraft
+from app.core.policy_document import Passage
+from app.core.ports import AnswerRejected, ExtractionRejected, ReadFailure
 from app.core.receipt import RawExtraction
 
 
@@ -31,6 +34,32 @@ class FakeExtractor:
         if self._result is None:
             # Not an Exception, so the code under test cannot catch it by accident.
             pytest.fail("the extractor was called")
+        return self._result
+
+
+class FakePassageRetriever:
+    """Finds the same passages for every question, best first, and keeps the questions."""
+
+    def __init__(self, *passages: Passage) -> None:
+        self.questions: list[str] = []
+        self._passages = passages
+
+    def retrieve(self, question: str) -> Sequence[Passage]:
+        self.questions.append(question)
+        return self._passages
+
+
+class FakeAnswerWriter:
+    """Keeps every request. Without a result, a call fails the test, as in FakeExtractor."""
+
+    def __init__(self, result: AnswerDraft | AnswerRejected | None) -> None:
+        self.requests: list[tuple[str, tuple[Passage, ...]]] = []
+        self._result = result
+
+    def write(self, question: str, passages: Sequence[Passage]) -> AnswerDraft | AnswerRejected:
+        if self._result is None:
+            pytest.fail("the answer writer was called")
+        self.requests.append((question, tuple(passages)))
         return self._result
 
 

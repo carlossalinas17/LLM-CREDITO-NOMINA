@@ -5,6 +5,7 @@ no message text can carry personal data out of an adapter.
 """
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
@@ -12,6 +13,8 @@ from typing import Protocol
 from app.core.capacity import WithheldReason
 from app.core.document import DocumentText
 from app.core.identifiers import IdentifierProblem
+from app.core.policy_answer import AnswerDraft
+from app.core.policy_document import Passage
 from app.core.receipt import ExtractionMeta, RawExtraction
 from app.core.review import ReviewReason, ReviewStatus
 
@@ -26,7 +29,7 @@ class ReadFailureCode(StrEnum):
 
 
 class RejectionCode(StrEnum):
-    """How a response broke the extraction schema."""
+    """How a response broke the schema it was asked for."""
 
     MALFORMED = "malformed"
     EXTRA_FIELD = "extra_field"
@@ -41,6 +44,14 @@ class ReadFailure:
 @dataclass(frozen=True, slots=True)
 class ExtractionRejected:
     """No value of the response is accepted. The call still has its cost."""
+
+    code: RejectionCode
+    meta: ExtractionMeta
+
+
+@dataclass(frozen=True, slots=True)
+class AnswerRejected:
+    """No part of the response is accepted. The call still has its cost."""
 
     code: RejectionCode
     meta: ExtractionMeta
@@ -67,6 +78,15 @@ class DocumentReader(Protocol):
 
 class FieldExtractor(Protocol):
     def extract(self, document: DocumentText) -> RawExtraction | ExtractionRejected: ...
+
+
+class PassageRetriever(Protocol):
+    def retrieve(self, question: str) -> Sequence[Passage]:
+        """Return the most relevant passages, best first, or none when nothing matches."""
+
+
+class AnswerWriter(Protocol):
+    def write(self, question: str, passages: Sequence[Passage]) -> AnswerDraft | AnswerRejected: ...
 
 
 class AuditLog(Protocol):
