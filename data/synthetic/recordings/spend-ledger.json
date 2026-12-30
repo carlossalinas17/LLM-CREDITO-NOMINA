@@ -296,6 +296,258 @@
       "output_tokens": 942,
       "cost_micro_usd": 740,
       "settled": true
+    },
+    {
+      "at": "2026-12-30T05:43:30.572704Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1397,
+      "output_tokens": 72,
+      "cost_micro_usd": 176,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T05:43:32.281007Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1373,
+      "output_tokens": 84,
+      "cost_micro_usd": 180,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T05:43:33.192339Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1328,
+      "output_tokens": 16,
+      "cost_micro_usd": 141,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T05:43:33.647489Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1439,
+      "output_tokens": 65,
+      "cost_micro_usd": 177,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:01:43.093138Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1395,
+      "output_tokens": 89,
+      "cost_micro_usd": 184,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:01:44.663369Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1371,
+      "output_tokens": 84,
+      "cost_micro_usd": 180,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:01:45.559711Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1326,
+      "output_tokens": 16,
+      "cost_micro_usd": 141,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:01:46.126219Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1437,
+      "output_tokens": 73,
+      "cost_micro_usd": 181,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:13:45.203427Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1386,
+      "output_tokens": 349,
+      "cost_micro_usd": 314,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:13:47.569318Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1346,
+      "output_tokens": 100,
+      "cost_micro_usd": 185,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:13:48.510907Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1351,
+      "output_tokens": 72,
+      "cost_micro_usd": 172,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:13:49.364407Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1312,
+      "output_tokens": 64,
+      "cost_micro_usd": 164,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:13:50.182513Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1351,
+      "output_tokens": 66,
+      "cost_micro_usd": 169,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:13:50.946423Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1445,
+      "output_tokens": 100,
+      "cost_micro_usd": 195,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:13:51.819907Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1366,
+      "output_tokens": 81,
+      "cost_micro_usd": 178,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:13:52.645552Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1314,
+      "output_tokens": 16,
+      "cost_micro_usd": 140,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:13:53.263823Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1435,
+      "output_tokens": 201,
+      "cost_micro_usd": 244,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:13:54.436731Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1394,
+      "output_tokens": 78,
+      "cost_micro_usd": 179,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:13:55.312667Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1400,
+      "output_tokens": 318,
+      "cost_micro_usd": 299,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:13:57.235727Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1418,
+      "output_tokens": 230,
+      "cost_micro_usd": 257,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:13:58.729026Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1407,
+      "output_tokens": 16,
+      "cost_micro_usd": 149,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:13:59.333059Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1457,
+      "output_tokens": 16,
+      "cost_micro_usd": 154,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:13:59.957347Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1319,
+      "output_tokens": 16,
+      "cost_micro_usd": 140,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:14:00.566971Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1328,
+      "output_tokens": 16,
+      "cost_micro_usd": 141,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:14:01.303277Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1334,
+      "output_tokens": 16,
+      "cost_micro_usd": 142,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:14:01.915412Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1314,
+      "output_tokens": 16,
+      "cost_micro_usd": 140,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:14:02.596507Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1341,
+      "output_tokens": 16,
+      "cost_micro_usd": 143,
+      "settled": true
+    },
+    {
+      "at": "2026-12-30T13:14:03.245510Z",
+      "model_id": "claude-haiku-5-5",
+      "budget_alert": "",
+      "input_tokens": 1459,
+      "output_tokens": 85,
+      "cost_micro_usd": 189,
+      "settled": true
     }
   ]
 }
