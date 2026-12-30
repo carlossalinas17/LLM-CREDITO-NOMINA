@@ -233,8 +233,8 @@ Every real call needs the user's explicit approval in the session, prepaid credi
 
 ### Release v0.1.0 (not a slice) | needs S8b
 
-- [ ] R.1 Verify the proposal's success criteria: CI green without AWS credentials, one command regenerates the table, every accepted field has evidence, 30 to 50 receipts, ledger within USD 5.
-- [ ] R.2 Cut release/0.1.0 from develop and open a PR into main; the user merges with a merge commit (DP "Gitflow branches": Release targets main).
+- [x] R.1 Verify the proposal's success criteria: CI green without AWS credentials, one command regenerates the table, every accepted field has evidence, 30 to 50 receipts, ledger within USD 5.
+- [x] R.2 Cut release/0.1.0 from develop and open a PR into main; the user merges with a merge commit (DP "Gitflow branches": Release targets main).
 - [ ] R.3 Tag v0.1.0 on that commit of main (DP "Commit messages and release tag": Milestone 1 release); return the release to develop through a merge-commit PR.
 
 ---
