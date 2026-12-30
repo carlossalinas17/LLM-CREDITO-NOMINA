@@ -91,10 +91,10 @@ planning --> S1 --> S2a --> S2b --> S2c --> S3 --> S4 --> S5a --> S5b --> releas
 
 ### S5-0: budget template and gate record (~30) | feat/m3-api-deploy-planning
 
-- [ ] 0.1 RED `tests/unit/infra/test_budget_template.py` (text checks, no YAML library yet): a monthly cost budget of USD 1 with an `ACTUAL` e-mail notification to the parameter `AlertEmail`, which has no default, and no e-mail address in the file (DD "Cost guard before any resource").
-- [ ] 0.2 GREEN `infra/budget.yaml` (design "Templates").
-- [ ] 0.3 Create `openspec/changes/m3-api-deploy/gates.md`: the three gates of DD "Paths and gates" with condition and next path, empty fields for date, local time, result, reason and next path, and a "Published path" line.
-- [ ] 0.4 GATE.
+- [x] 0.1 RED `tests/unit/infra/test_budget_template.py` (text checks, no YAML library yet): a monthly cost budget of USD 1 with an `ACTUAL` e-mail notification to the parameter `AlertEmail`, which has no default, and no e-mail address in the file (DD "Cost guard before any resource").
+- [x] 0.2 GREEN `infra/budget.yaml` (design "Templates").
+- [x] 0.3 Create `openspec/changes/m3-api-deploy/gates.md`: the three gates of DD "Paths and gates" with condition and next path, empty fields for date, local time, result, reason and next path, and a "Published path" line.
+- [x] 0.4 GATE.
 - [ ] 0.5 (user) Ask for SHIP `docs(openspec): plan the demo API, page and deploy` (planning documents, `gates.md`, budget template and its test); review.
 - [ ] 0.6 (user) Squash-merge it into develop (planned for 2026-12-30), after checking the author email. Evidence: the merged PR.
 
