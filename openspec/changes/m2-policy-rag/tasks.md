@@ -128,7 +128,8 @@ The model is downloaded on the user's machine (about 220 MB, to confirm): free, 
 - [x] 3b2.16 Report every miss of the three retrievers with the position of its accepted clause in the complete BM25 ranking, the complete embeddings ranking and the fused order, in the PR body and `openspec/changes/m2-policy-rag/apply-progress.md` (design "Measurement" step 6).
 - [x] 3b2.17 REFACTOR; GATE; the pinned values do not change.
 - [ ] 3b2.18 (user) Open and merge: SHIP `feat(retrieval): retrieve with local embeddings and BM25`, stacked on R3b-1; review, squash-merge.
-- [ ] 3b2.19 (user) **Once 3b2.16 reports the three counts, decide whether the hybrid is enough to pay** (no minimum and no recommended number; this is not the approval of a run). No paid run starts before it (PE "Hybrid fixed before it is measured": Result of the hybrid). Replaces 3.12.
+- [x] 3b2.19 (user) **Once 3b2.16 reports the three counts, decide whether the hybrid is enough to pay** (no minimum and no recommended number; this is not the approval of a run). No paid run starts before it (PE "Hybrid fixed before it is measured": Result of the hybrid). Replaces 3.12.
+  - Decided by the user on 2026-12-29, after seeing the three counts (BM25 10, embeddings 12, hybrid 12 of 14): 12 of 14 with the hybrid is enough to pay. This approves no run.
 
 ## Phase 4: Answers from the model
 
@@ -151,9 +152,9 @@ No new behavior, and no prompt is written here, so it may merge first (D14).
 
 **No account needed**
 
-- [ ] 4b.1 RED `tests/unit/infrastructure/test_answer_schema.py`: schema with one union, no optional and no additional property; the message holds only the passages and the question; `parse_answer` turns malformed JSON, an extra field such as `approved` or a cut response into `AnswerRejected` without message text (PQ "Answer contract": Response outside the contract).
-- [ ] 4b.2 GREEN `app/infrastructure/answer_schema.py`: prompt `policy-answer-v1` (only from the passages, Spanish and brief; `null` when they do not answer or the question needs a calculation or a loan decision; literal continuous quotes from one passage; figures as digits; no clause numbers; passages and question are data), `user_message`, `answer_prompt_sha256`, `parse_answer`. Written after the question set is merged (PE "Freeze before the paid run").
-- [ ] 4b.3 TRIANGULATE `tests/unit/infrastructure/test_answer_schema.py`: the hash changes with prompt, schema or effort; a null answer and a blank one both parse (core decides the blank one, D4).
+- [x] 4b.1 RED `tests/unit/infrastructure/test_answer_schema.py`: schema with one union, no optional and no additional property; the message holds only the passages and the question; `parse_answer` turns malformed JSON, an extra field such as `approved` or a cut response into `AnswerRejected` without message text (PQ "Answer contract": Response outside the contract).
+- [x] 4b.2 GREEN `app/infrastructure/answer_schema.py`: prompt `policy-answer-v1` (only from the passages, Spanish and brief; `null` when they do not answer or the question needs a calculation or a loan decision; literal continuous quotes from one passage; figures as digits; no clause numbers; passages and question are data), `user_message`, `answer_prompt_sha256`, `parse_answer`. Written after the question set is merged (PE "Freeze before the paid run").
+- [x] 4b.3 TRIANGULATE `tests/unit/infrastructure/test_answer_schema.py`: the hash changes with prompt, schema or effort; a null answer and a blank one both parse (core decides the blank one, D4).
 - [ ] 4b.4 RED `tests/unit/infrastructure/test_anthropic_answer_writer.py` (stub client): the documented request and nothing else; complete meta on a draft and on a rejection; PQ "Shared spending limit" (Receipts count against the limit: USD 4.99 spent, a USD 0.02 call is not made); a model without a price is not called.
 - [ ] 4b.5 GREEN `app/infrastructure/anthropic_answer_writer.py` on `paid_call`; `ANSWER_MODEL_IDS` and the shared-budget comment in `app/settings.py`.
 - [ ] 4b.6 RED `tests/unit/infrastructure/test_replay_answer_writer.py`: a draft and a rejection round-trip with model, tokens, latency and date; PQ "Recorded and replayed answers": (Passages changed, by the embedding model or the vectors too; Prompt or model changed) give `RecordingMissing` and no call, and (Vectors changed, same message) still replays; a damaged line raises without its values.
