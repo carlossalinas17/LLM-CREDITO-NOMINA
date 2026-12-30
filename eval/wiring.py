@@ -1,5 +1,5 @@
-"""Build the adapters: the extractors (replay, and the real one for an approved run) and the
-policy retrievers."""
+"""Build the adapters: the extractors and the answer writers (replay, and the real ones for an
+approved run), and the policy retrievers."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import cast
 
 from app.core.ports import TextEmbedder
+from app.infrastructure.anthropic_answer_writer import AnthropicAnswerWriter
 from app.infrastructure.anthropic_extractor import AnthropicExtractor, MessagesClient
 from app.infrastructure.bedrock_extractor import BedrockExtractor, ConverseClient
 from app.infrastructure.bm25_retriever import Bm25Retriever
@@ -18,9 +19,11 @@ from app.infrastructure.embedding_vectors import (
 )
 from app.infrastructure.hybrid_retriever import HybridRetriever
 from app.infrastructure.local_embedder import EmbeddingModel, LocalEmbedder
+from app.infrastructure.replay_answer_writer import AnswerRecordingStore, RecordingAnswerWriter
 from app.infrastructure.replay_extractor import RecordingExtractor, RecordingStore, ReplayExtractor
 from app.infrastructure.spend_guard import SpendGuard
 from app.settings import (
+    ANSWER_MODEL_IDS,
     ANTHROPIC_REGION,
     BEDROCK_REGION,
     BUDGET_MICRO_USD,
@@ -79,15 +82,19 @@ def ledger_path(data_dir: Path) -> Path:
     return data_dir / "recordings" / "spend-ledger.json"
 
 
+def spend_guard(data_dir: Path, approval: Approval) -> SpendGuard:
+    """One ledger and one limit for every real call, whatever it asks for."""
+    return SpendGuard(ledger_path(data_dir), MODEL_PRICES, BUDGET_MICRO_USD, approval.budget_alert)
+
+
 def replay_extractor(store: RecordingStore, provider: Provider) -> ReplayExtractor:
     return ReplayExtractor(store, EXTRACTION_MODEL_IDS[provider])
 
 
 def live_extractor(data_dir: Path, store: RecordingStore, approval: Approval) -> RecordingExtractor:
     """Build the extractor that spends. Its calls are recorded and counted in the ledger."""
-    guard = SpendGuard(ledger_path(data_dir), MODEL_PRICES, BUDGET_MICRO_USD, approval.budget_alert)
     common = (
-        guard,
+        spend_guard(data_dir, approval),
         EXTRACTION_MODEL_IDS[approval.provider],
         MAX_OUTPUT_TOKENS,
         INPUT_MARGIN_TOKENS,
@@ -97,6 +104,20 @@ def live_extractor(data_dir: Path, store: RecordingStore, approval: Approval) ->
         return RecordingExtractor(bedrock, store, BEDROCK_REGION)
     anthropic = AnthropicExtractor(anthropic_client(), *common)
     return RecordingExtractor(anthropic, store, ANTHROPIC_REGION)
+
+
+def live_answer_writer(
+    data_dir: Path, store: AnswerRecordingStore, approval: Approval
+) -> RecordingAnswerWriter:
+    """Build the writer that spends. Its calls are recorded and counted in the ledger."""
+    writer = AnthropicAnswerWriter(
+        anthropic_client(),
+        spend_guard(data_dir, approval),
+        ANSWER_MODEL_IDS[approval.provider],
+        MAX_OUTPUT_TOKENS,
+        INPUT_MARGIN_TOKENS,
+    )
+    return RecordingAnswerWriter(writer, store, ANTHROPIC_REGION)
 
 
 @dataclass(frozen=True, slots=True)
