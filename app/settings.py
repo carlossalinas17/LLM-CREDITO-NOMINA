@@ -55,3 +55,21 @@ MODEL_PRICES = {
 
 # How many clauses of the policy are sent with a question. A change makes the recordings stale.
 PASSAGES_SENT = 5
+
+# The local embedding model: `paraphrase-multilingual-MiniLM-L12-v2` in ONNX format, Apache 2.0.
+# The id has the revision of the repository, so other weights are another model, and its vectors
+# are stale. In this revision, the SHA-256 of `model_optimized.onnx` is
+# 634d0f66c29dc934c8fa72b8a4fe91dd4d420a22f1d82a241058d4316e659a99.
+EMBEDDING_MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+EMBEDDING_MODEL_REPOSITORY = "Qdrant/paraphrase-multilingual-MiniLM-L12-v2-onnx-Q"
+EMBEDDING_MODEL_REVISION = "faf4aa4225822f3bc6376869cb1164e8e3feedd0"
+EMBEDDING_MODEL_FILES = (
+    "model_optimized.onnx",
+    "config.json",
+    "tokenizer.json",
+    "tokenizer_config.json",
+    "special_tokens_map.json",
+)
+EMBEDDING_MODEL_ID = f"{EMBEDDING_MODEL_REPOSITORY}@{EMBEDDING_MODEL_REVISION}"
+EMBEDDING_DIMENSIONS = 384
+EMBEDDING_INPUT_TOKENS = 128  # the model ignores what comes after them

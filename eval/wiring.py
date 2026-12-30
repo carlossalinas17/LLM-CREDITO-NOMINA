@@ -9,12 +9,17 @@ from typing import cast
 from app.infrastructure.anthropic_extractor import AnthropicExtractor, MessagesClient
 from app.infrastructure.bedrock_extractor import BedrockExtractor, ConverseClient
 from app.infrastructure.bm25_retriever import Bm25Retriever
+from app.infrastructure.local_embedder import EmbeddingModel
 from app.infrastructure.replay_extractor import RecordingExtractor, RecordingStore, ReplayExtractor
 from app.infrastructure.spend_guard import SpendGuard
 from app.settings import (
     ANTHROPIC_REGION,
     BEDROCK_REGION,
     BUDGET_MICRO_USD,
+    EMBEDDING_MODEL_FILES,
+    EMBEDDING_MODEL_NAME,
+    EMBEDDING_MODEL_REPOSITORY,
+    EMBEDDING_MODEL_REVISION,
     EXTRACTION_MODEL_IDS,
     INPUT_MARGIN_TOKENS,
     MAX_OUTPUT_TOKENS,
@@ -87,6 +92,27 @@ def live_extractor(data_dir: Path, store: RecordingStore, approval: Approval) ->
 def policy_retriever(data_dir: Path) -> Bm25Retriever:
     """Index the committed policy. It needs no credentials and makes no call."""
     return Bm25Retriever(load_policy(data_dir), PASSAGES_SENT)
+
+
+def embedding_model(download: bool = False) -> EmbeddingModel:
+    """Load the local model. Without `download`, only from the files of an earlier download."""
+    # Imported here because only the `embed` group has them installed.
+    from fastembed import TextEmbedding
+    from huggingface_hub import snapshot_download
+
+    # Downloaded apart, because `fastembed` cannot ask for a revision. No token is sent.
+    files = snapshot_download(
+        EMBEDDING_MODEL_REPOSITORY,
+        revision=EMBEDDING_MODEL_REVISION,
+        allow_patterns=list(EMBEDDING_MODEL_FILES),
+        local_files_only=not download,
+        token=False,
+    )
+    model = TextEmbedding(
+        EMBEDDING_MODEL_NAME, specific_model_path=files, providers=["CPUExecutionProvider"]
+    )
+    # A cast, because the package declares more parameters than the protocol.
+    return cast(EmbeddingModel, model)
 
 
 def anthropic_client() -> MessagesClient:

@@ -16,7 +16,10 @@ from app.infrastructure.embedding_vectors import (
     VectorStore,
     text_sha256,
 )
-from tests.fakes import FakeEmbedder
+from app.infrastructure.local_embedder import LocalEmbedder
+from app.settings import EMBEDDING_INPUT_TOKENS
+from eval.wiring import embedding_model
+from tests.fakes import FakeEmbedder, StubEmbeddingModel
 
 TEXTS = ("Tope El tope es 40%.", "Plazo El plazo es de 36 meses.", "¿Cuánto me prestan?")
 
@@ -40,7 +43,23 @@ def committed(directory: Path) -> TextEmbedder:
     return CommittedEmbedder(store, "fake-embedding-model@1")
 
 
-EMBEDDERS = [pytest.param(fake, id="fake"), pytest.param(committed, id="committed")]
+def local(directory: Path) -> TextEmbedder:
+    return LocalEmbedder(StubEmbeddingModel, EMBEDDING_INPUT_TOKENS)
+
+
+def local_model(directory: Path) -> TextEmbedder:
+    """The real model. It runs only with `-m embed`, once `eval embed` has downloaded it."""
+    # Here and not at the top: without the package, only this entry is skipped.
+    pytest.importorskip("fastembed")
+    return LocalEmbedder(embedding_model, EMBEDDING_INPUT_TOKENS)
+
+
+EMBEDDERS = [
+    pytest.param(fake, id="fake"),
+    pytest.param(committed, id="committed"),
+    pytest.param(local, id="local"),
+    pytest.param(local_model, id="local-model", marks=pytest.mark.embed),
+]
 
 
 @pytest.fixture(params=EMBEDDERS)
