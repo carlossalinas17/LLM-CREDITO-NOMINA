@@ -29,13 +29,15 @@ measured beats a large thing half done.
 ## Flow
 
 1. **Upload**: payroll receipt as PDF or image, optionally its XML.
-2. **Read**: OCR extracts the text; the LLM maps it to the schema: name, RFC,
-   CURP, employer (dependencia), period, earnings, deductions, net pay,
-   active payroll discounts.
+2. **Read**: a document reader extracts the text (local in Milestone 1,
+   Textract from Milestone 3); the LLM maps it to the schema: name, RFC, CURP,
+   employer (dependencia), period, payroll type, earnings, other payments,
+   deductions, net pay, active payroll discounts.
 3. **Evidence**: each field keeps its source fragment.
 4. **Deterministic validation**:
    - RFC and CURP format;
-   - earnings minus deductions equals net pay, in integer cents;
+   - net pay equals earnings plus other payments minus deductions, in integer
+     cents (the SAT payroll filling guide defines the CFDI total this way);
    - coherent period;
    - when the XML is present, field-by-field comparison against it.
 5. **Business rule**: discount capacity computed by code, as a cap on net pay.
@@ -64,10 +66,12 @@ Hexagonal. The domain depends on no framework, SDK or cloud.
 
 | Piece | Choice | Why |
 |---|---|---|
-| API | FastAPI on Lambda (container image) | Near-zero idle cost |
+| API (Milestone 3) | FastAPI on Lambda (container image) | Near-zero idle cost |
 | Files | S3, encrypted | Standard |
-| OCR | Amazon Textract | Handles scans with no training |
-| LLM and embeddings | Amazon Bedrock | Managed LLM access inside the same AWS account |
+| Document reading, Milestone 1 | Local readers: PDF text layer, then local OCR for scans | No AWS account or cost; same port as Textract |
+| OCR, Milestone 3 | Amazon Textract | Handles scans with no training |
+| LLM, Milestone 1 | Anthropic API; a Bedrock adapter behind the same port | AWS denied the Bedrock quota on 2026-12-29 (see Fallback) |
+| LLM and embeddings, from Milestone 2 | Amazon Bedrock, if its quota is granted | Managed LLM access inside the same AWS account |
 | Vector index | FAISS file stored in S3 | Tiny corpus; no managed vector service |
 | Audit log | DynamoDB | One record per extraction and decision |
 | Delivery | GitHub Actions with OIDC | Real deploy, no long-lived keys |
@@ -86,11 +90,27 @@ app/
 eval/              corpus generator, runners, results table
 data/synthetic/    generated receipts and the invented credit policy
 tests/
+tools/             repository checks run by CI
 infra/             deployment definition
 ```
 
-Stack: Python 3.12, FastAPI, Pydantic, pytest, ruff, mypy. No commands are
-listed here until they exist and have been run.
+Stack: Python 3.12, uv, FastAPI, Pydantic, pytest, ruff, mypy.
+
+## Commands
+
+Only commands that exist and have been run are listed here.
+
+| Command | What it does |
+|---|---|
+| `uv sync --locked` | Install the locked environment; fails if the lock is out of date |
+| `uv run ruff format --check .` | Check formatting |
+| `uv run ruff check .` | Lint |
+| `uv run mypy` | Type-check, strict |
+| `uv run pytest` | Tests, with at least 90% coverage of `app/core` |
+| `uv run pytest <path> --no-cov` | Focused run, without the coverage gate |
+| `uv run python -m eval corpus` | Generate the synthetic receipts and their manifest |
+| `uv run python -m eval run` | Replay the recordings and rewrite the results table of the README; no real call |
+| `uv run python -m eval run --check` | Write nothing; fail when the table is stale or a recording is unused (CI) |
 
 ## Hard rules
 
@@ -116,21 +136,35 @@ They are named as next steps in the README, not built.
 
 | # | Deliverable | Due |
 |---|---|---|
-| 1 | Extraction + validation + synthetic corpus + metrics table, running locally | 2026-12-27 |
+| 1 | Extraction + validation + synthetic corpus + metrics table, running locally with local readers | 2026-12-27 |
 | 2 | RAG with citations and its evaluation | 2026-12-30 |
-| 3 | Deployed on AWS, README with results, short video, portfolio page | 2027-01-02 |
+| 3 | API and Textract, deployed on AWS, README with results, short video, portfolio page | 2027-01-02 |
 
 Milestone 1 alone is presentable. If time runs out, cut from the end.
 
 Fallback: if Bedrock model access is not granted in time, the Bedrock adapter
 is swapped for another provider behind the same port and the README says so.
+Taken on 2026-12-29: AWS denied the quota, so the real extraction calls go to
+the Anthropic API. The Bedrock adapter stays, tested with a stub client.
 
 ## Conventions
 
 - **Commits**: Conventional Commits. No AI co-author or attribution trailers.
-- **Branches**: work on `feat/` or `fix/` branches; `main` stays deployable.
+- **Branches (Gitflow)**: `main` holds releases and stays deployable;
+  `develop` integrates.
+  - `feat/*` and `fix/*` start from `develop` and are squashed into it.
+  - Only `release/*` and `hotfix/*` may target `main`, with a merge commit; CI
+    checks it. They are merged back into `develop`.
+  - Each milestone is a release tagged on `main`: Milestone 1 is `v0.1.0`.
+- **CI/CD**: one GitHub Actions workflow runs format, lint, types, tests and
+  core coverage on every pull request and push to `develop` and `main`, with
+  no AWS credentials. Deployment arrives in Milestone 3.
+- **SDD**: specs, design and tasks live in `openspec/`. A change is specified
+  before it is coded, and the spec wins when it differs from the design.
 - **TDD** for the domain: validation, arithmetic and the business rule get
   their tests first.
+- **SOLID**, applied where it pays: one class per rule, small ports, and
+  dependencies wired from outside the domain.
 - **Verification**: never claim a test, build or deploy passes without having
   run it and read the output.
 - **Language**: code, identifiers and comments in English. The README and the

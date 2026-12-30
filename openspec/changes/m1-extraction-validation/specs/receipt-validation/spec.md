@@ -84,7 +84,7 @@ A field MUST go to review unless its evidence fragment appears in the source tex
 
 > **Verified 2026-12-22** against the SAT payroll filling guide (*Guía de llenado del comprobante del recibo de pago de nómina y su complemento*, CFDI 4.0 / nómina 1.2, revision 8, 16 Jan 2026): `SubTotal` = `TotalPercepciones` + `TotalOtrosPagos` (p. 19), `Descuento` = `TotalDeducciones` (p. 19), `Total` = `SubTotal` − `Descuento` (p. 9). AGENTS.md ("earnings minus deductions equals net pay") MUST be corrected in slice S1.
 
-Net pay (CFDI `Total`) MUST equal total earnings (`TotalPercepciones`) + total other payments (`TotalOtrosPagos`) − total deductions (`TotalDeducciones`), in integer cents with no tolerance. All three totals are optional in `nomina12`: an absent total counts as zero, but total earnings or total other payments MUST be present, otherwise the amounts go to review. On failure, all the amounts involved MUST go to review.
+Net pay (CFDI `Total`) MUST equal total earnings (`TotalPercepciones`) + total other payments (`TotalOtrosPagos`) − total deductions (`TotalDeducciones`), in integer cents with no tolerance. All three totals are optional in `nomina12`: an absent total counts as zero, but total earnings or total other payments MUST be present, otherwise the amounts go to review. An absent total that `receipt-extraction` requires (total earnings or total deductions) counts as zero here and MUST still go to review as a missing required field. On failure, all the amounts involved MUST go to review.
 
 #### Scenario: Totals agree
 

@@ -1,0 +1,106 @@
+"""Build the extractors: the replay for everything, and the real one for an approved run."""
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import cast
+
+from app.infrastructure.anthropic_extractor import AnthropicExtractor, MessagesClient
+from app.infrastructure.bedrock_extractor import BedrockExtractor, ConverseClient
+from app.infrastructure.replay_extractor import RecordingExtractor, RecordingStore, ReplayExtractor
+from app.infrastructure.spend_guard import SpendGuard
+from app.settings import (
+    ANTHROPIC_REGION,
+    BEDROCK_REGION,
+    BUDGET_MICRO_USD,
+    EXTRACTION_MODEL_IDS,
+    INPUT_MARGIN_TOKENS,
+    MAX_OUTPUT_TOKENS,
+    MODEL_PRICES,
+    READ_TIMEOUT_SECONDS,
+    Provider,
+)
+
+
+class RunNotApproved(Exception):
+    """A real run was asked for without everything that approves it."""
+
+
+@dataclass(frozen=True, slots=True)
+class Approval:
+    """Proof that `approve` accepted the run. The alert is the one that exists in AWS, and it
+    is empty for the Anthropic API, whose external cap is the prepaid credit of the account."""
+
+    provider: Provider
+    budget_alert: str
+
+
+def approve(
+    provider: Provider, live: bool, budget_alert: str, environment: Mapping[str, str]
+) -> Approval:
+    """Ask for separate confirmations, so a copied command alone cannot spend."""
+    alert = budget_alert.strip() if provider is Provider.BEDROCK else ""
+    confirmations = {
+        "--live": live,
+        "NOMINA_ALLOW_SPEND=1": environment.get("NOMINA_ALLOW_SPEND") == "1",
+    }
+    if provider is Provider.BEDROCK:
+        confirmations["--budget-alert <name>"] = bool(alert)
+    missing = ", ".join(name for name, given in confirmations.items() if not given)
+    if missing:
+        raise RunNotApproved(f"the run is not approved; missing: {missing}")
+    return Approval(provider, alert)
+
+
+def recording_store(data_dir: Path) -> RecordingStore:
+    return RecordingStore(data_dir / "recordings" / "extraction.jsonl")
+
+
+def ledger_path(data_dir: Path) -> Path:
+    return data_dir / "recordings" / "spend-ledger.json"
+
+
+def replay_extractor(store: RecordingStore, provider: Provider) -> ReplayExtractor:
+    return ReplayExtractor(store, EXTRACTION_MODEL_IDS[provider])
+
+
+def live_extractor(data_dir: Path, store: RecordingStore, approval: Approval) -> RecordingExtractor:
+    """Build the extractor that spends. Its calls are recorded and counted in the ledger."""
+    guard = SpendGuard(ledger_path(data_dir), MODEL_PRICES, BUDGET_MICRO_USD, approval.budget_alert)
+    common = (
+        guard,
+        EXTRACTION_MODEL_IDS[approval.provider],
+        MAX_OUTPUT_TOKENS,
+        INPUT_MARGIN_TOKENS,
+    )
+    if approval.provider is Provider.BEDROCK:
+        bedrock = BedrockExtractor(bedrock_client(), *common)
+        return RecordingExtractor(bedrock, store, BEDROCK_REGION)
+    anthropic = AnthropicExtractor(anthropic_client(), *common)
+    return RecordingExtractor(anthropic, store, ANTHROPIC_REGION)
+
+
+def anthropic_client() -> MessagesClient:
+    # Imported here because only an approved run has the `live` group installed.
+    import anthropic
+
+    # The SDK finds the credentials in the environment. No retry: it could be charged again,
+    # and the guard has counted one call.
+    client = anthropic.Anthropic(timeout=READ_TIMEOUT_SECONDS, max_retries=0)
+    # A cast, because the SDK declares each parameter and the protocol takes any.
+    return cast(MessagesClient, client)
+
+
+def bedrock_client() -> ConverseClient:
+    # Imported here because only an approved run has the `live` group installed.
+    import boto3
+    from botocore.config import Config
+
+    config = Config(
+        region_name=BEDROCK_REGION,
+        read_timeout=READ_TIMEOUT_SECONDS,
+        # No retry: it could be charged again, and the guard has counted one call.
+        retries={"total_max_attempts": 1},
+    )
+    client: ConverseClient = boto3.client("bedrock-runtime", config=config)
+    return client
