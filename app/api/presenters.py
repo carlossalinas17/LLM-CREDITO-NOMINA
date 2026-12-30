@@ -6,8 +6,10 @@ from typing import Literal
 
 from app.api.schemas import (
     CalculatedCapacity,
+    CatalogResult,
     DecisionResult,
     FieldLabel,
+    InputLimits,
     LinesField,
     ModelCall,
     OriginResult,
@@ -15,6 +17,7 @@ from app.api.schemas import (
     ReadValue,
     ReasonResult,
     ReceiptResult,
+    SampleItem,
     ValueField,
     WithheldCapacity,
 )
@@ -24,14 +27,43 @@ from app.core.receipt import FieldName, LineKind, RawExtraction, RawField, Recei
 from app.core.review import Finding
 from app.labels import (
     FIELD_LABELS,
+    MODE_LABELS,
     ORIGIN_LABELS,
     REVIEW_REASON_LABELS,
+    SAMPLE_LABELS,
     WITHHELD_REASON_LABELS,
 )
-from app.settings import Origin
+from app.settings import (
+    DEMO_SAMPLES,
+    MAX_PDF_BYTES,
+    MAX_PDF_PAGES,
+    MAX_QUESTION_CHARS,
+    MAX_XML_BYTES,
+    Mode,
+    Origin,
+)
 
 _NOT_READ = RawField(value=None, evidence=None)
 _LINE_KINDS = {kind.field: kind for kind in LineKind}
+
+
+def present_catalog(mode: Mode) -> CatalogResult:
+    local = mode is not Mode.PUBLIC
+    return CatalogResult(
+        mode=mode,
+        mode_label=MODE_LABELS[mode],
+        upload=local,
+        free_text=local,
+        limits=InputLimits(
+            pdf_bytes=MAX_PDF_BYTES,
+            pdf_pages=MAX_PDF_PAGES,
+            xml_bytes=MAX_XML_BYTES,
+            question_chars=MAX_QUESTION_CHARS,
+        ),
+        samples=tuple(
+            SampleItem(id=sample, label=SAMPLE_LABELS[sample]) for sample in DEMO_SAMPLES
+        ),
+    )
 
 
 def present_receipt(analysis: ReceiptAnalysis, answered_by: Origin) -> ReceiptResult:

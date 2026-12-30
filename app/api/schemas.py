@@ -8,7 +8,7 @@ from app.core.capacity import WithheldReason
 from app.core.identifiers import IdentifierProblem
 from app.core.receipt import FieldName
 from app.core.review import ReviewReason, ReviewStatus
-from app.settings import Origin
+from app.settings import Mode, Origin
 
 
 class _Result(BaseModel):
@@ -99,3 +99,26 @@ class ReceiptResult(_Result):
     fields: tuple[ValueField | LinesField, ...]
     capacity: Annotated[CalculatedCapacity | WithheldCapacity, Field(discriminator="status")]
     model: ModelCall | None  # None: the model was not called
+
+
+class InputLimits(_Result):
+    pdf_bytes: int
+    pdf_pages: int
+    xml_bytes: int
+    question_chars: int
+
+
+class SampleItem(_Result):
+    id: str
+    label: str
+
+
+class CatalogResult(_Result):
+    """What the demo offers in its mode. The server enforces it, whatever is shown."""
+
+    mode: Mode
+    mode_label: str
+    upload: bool
+    free_text: bool
+    limits: InputLimits
+    samples: tuple[SampleItem, ...]

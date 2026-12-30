@@ -1,0 +1,92 @@
+"""The web application of the demo: its routes, and what is logged about a request."""
+
+import logging
+from http import HTTPMethod
+from time import perf_counter
+
+from fastapi import FastAPI
+from fastapi.telemetry import TelemetryConfig
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from app.api.errors import error_response, install_error_handlers
+from app.api.presenters import present_catalog, present_receipt
+from app.api.schemas import CatalogResult, ReceiptResult
+from app.api.service import DemoService
+from app.settings import ErrorCode, Mode
+
+_LOG = logging.getLogger(__name__)
+
+# The framework would send the URL of a request, with its query, and the message of an error to
+# any collector that the environment or another package configures.
+_NO_TELEMETRY: TelemetryConfig = {
+    "tracing": False,
+    "metrics": False,
+    "logs": False,
+    "auto_configure": False,
+}
+
+
+class RequestLog:
+    """Log one line per request, and answer any error that nothing else handled.
+
+    It has to be the outermost middleware. An error that gets past it reaches the server, which
+    logs its message and its traceback, and those can hold data of a receipt.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self._app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self._app(scope, receive, send)
+            return
+        status: int | None = None
+
+        async def send_and_note(message: Message) -> None:
+            nonlocal status
+            if message["type"] == "http.response.start":
+                status = message["status"]
+            await send(message)
+
+        started = perf_counter()
+        try:
+            await self._app(scope, receive, send_and_note)
+        except Exception as error:
+            _LOG.error("unexpected error: %s", type(error).__name__)
+            if status is None:  # a response that has started cannot be replaced
+                await error_response(ErrorCode.INTERNAL_ERROR)(scope, receive, send_and_note)
+        elapsed_ms = round((perf_counter() - started) * 1000)
+        _LOG.info("%s %s %s %d ms", _method(scope), _route(scope), status, elapsed_ms)
+
+
+def _method(scope: Scope) -> str:
+    """A client can send any word as the method, so only the standard ones are logged."""
+    method: str = scope["method"]
+    return method if method in HTTPMethod.__members__ else "unknown"
+
+
+def _route(scope: Scope) -> str:
+    """The template of the route, never the path: that is what the client wrote."""
+    return getattr(scope.get("route"), "path", "unknown")
+
+
+def create_app(service: DemoService, mode: Mode) -> FastAPI:
+    """Build the app. No route declares a query parameter, so a question in a URL is not read."""
+    app = FastAPI(
+        openapi_url=None,  # nor the pages of documentation, which load scripts of another site
+        redirect_slashes=False,  # a redirect repeats the URL
+        telemetry=_NO_TELEMETRY,
+    )
+    install_error_handlers(app)
+    app.add_middleware(RequestLog)
+
+    # Not `async`: an analysis would stop every other request, so each one runs in a thread.
+    @app.get("/api/catalog")
+    def catalog() -> CatalogResult:
+        return present_catalog(mode)
+
+    @app.post("/api/samples/{sample_id}/analysis")
+    def analyze_sample(sample_id: str) -> ReceiptResult:
+        return present_receipt(*service.analyze_sample(sample_id))
+
+    return app

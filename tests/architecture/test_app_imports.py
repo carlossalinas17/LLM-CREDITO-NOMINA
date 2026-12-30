@@ -8,15 +8,24 @@ import pytest
 APP = Path(__file__).parents[2] / "app"
 
 
-def evaluation_imports(source: str) -> list[str]:
-    """List the imported modules that belong to the evaluation, wherever the import is written."""
+def imported_modules(source: str) -> list[str]:
+    """List the imported modules, wherever the import is written."""
     imported: list[str] = []
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Import):
             imported.extend(alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom) and node.level == 0:
             imported.append(node.module or "")
-    return [name for name in imported if name.split(".")[0] == "eval"]
+    return imported
+
+
+def imported_packages(source: str) -> set[str]:
+    return {name.split(".")[0] for name in imported_modules(source)}
+
+
+def evaluation_imports(source: str) -> list[str]:
+    """List the imported modules that belong to the evaluation."""
+    return [name for name in imported_modules(source) if name.split(".")[0] == "eval"]
 
 
 @pytest.mark.parametrize(
@@ -50,3 +59,12 @@ def test_no_module_of_the_app_imports_the_evaluation() -> None:
     }
 
     assert violations == {}
+
+
+def test_the_service_of_the_demo_does_not_depend_on_the_web_framework() -> None:
+    """It is tested without HTTP (D5)."""
+    source = (APP / "api" / "service.py").read_text(encoding="utf-8")
+
+    packages = imported_packages(source)
+    assert "app" in packages
+    assert not packages & {"fastapi", "starlette", "uvicorn"}

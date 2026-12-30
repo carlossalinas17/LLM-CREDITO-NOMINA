@@ -136,18 +136,18 @@ Gate 1, by the end of 2026-12-31:
 
 ### S2b (190-220) | needs S2a | feat/s2b-sample-routes
 
-- [ ] 2b.1 Add `fastapi`, `uvicorn`, `python-multipart` to dependencies and `httpx` to dev in `pyproject.toml`; `uv lock` (`uv.lock`); check their types under strict mypy (D4).
-- [ ] 2b.2 RED `tests/unit/api/test_errors.py`: every code has one fixed Spanish message; validation, 404 and 405 bodies hold only code and message, without the RFC `ZUQX850230AB4` sent in the request, through a test-only route with a body until S3 (DA "No input in errors, logs or URLs": Invalid request with personal data).
-- [ ] 2b.3 GREEN `app/api/errors.py` and the error labels in `app/labels.py` (design "Errors").
-- [ ] 2b.4 RED `tests/unit/api/test_unexpected_error.py`: an analysis raising with that RFC in its message gives a generic 500; `caplog` and stderr hold neither; one log line per request with method, route template, status and milliseconds (DA Unexpected error; D9).
-- [ ] 2b.5 GREEN the outermost middleware in `app/api/app.py`, which logs the exception type only.
-- [ ] 2b.6 RED `tests/unit/api/conftest.py` (temporary copy of the data, samples rendered by the corpus builder) and `tests/unit/api/test_sample_routes.py`: the catalog; each sample answers as recorded with AWS and key variables unset and no outbound network (DA "Samples and listed questions": Every listed item has a result; Unknown id, not repeated); the six ids of D17 give the expected results with the committed recordings, else pick another candidate (DA Clean receipt, Altered net pay, Only the XML shows the difference).
-- [ ] 2b.7 RED `tests/unit/api/test_sample_routes.py`: a question in a query string is refused and no log line has it (DA Question in the URL); a sample has origin `recorded` (DA "Visible origin": Origin in the API).
-- [ ] 2b.8 GREEN `app/api/config.py` (`Mode`), `app/api/service.py` (replay use cases, catalog, unknown item; no FastAPI import) and `app/api/app.py` (`create_app`, catalog and sample routes) (D5).
-- [ ] 2b.9 RED then GREEN `tests/unit/api/test_concurrency.py`: 20 simultaneous requests through `httpx.AsyncClient` each give the result of their sample (DA "Simultaneous requests": Several receipts at once).
-- [ ] 2b.10 RED then GREEN `tests/unit/infrastructure/test_in_memory_audit_log.py`, `app/infrastructure/in_memory_audit_log.py`: `max_entries` 1,000 (design "Logging").
-- [ ] 2b.11 CHECK D9, unverified: in `tests/unit/api/test_unexpected_error.py` run the app under a real `uvicorn` server on loopback with a raising service: no traceback or message in its output. Note the result in `openspec/changes/m3-api-deploy/apply-progress.md`.
-- [ ] 2b.12 REFACTOR; GATE.
+- [x] 2b.1 Add `fastapi`, `uvicorn`, `python-multipart` to dependencies and `httpx` to dev in `pyproject.toml`; `uv lock` (`uv.lock`); check their types under strict mypy (D4).
+- [x] 2b.2 RED `tests/unit/api/test_errors.py`: every code has one fixed Spanish message; validation, 404 and 405 bodies hold only code and message, without the RFC `ZUQX850230AB4` sent in the request, through a test-only route with a body until S3 (DA "No input in errors, logs or URLs": Invalid request with personal data).
+- [x] 2b.3 GREEN `app/api/errors.py` and the error labels in `app/labels.py` (design "Errors").
+- [x] 2b.4 RED `tests/unit/api/test_unexpected_error.py`: an analysis raising with that RFC in its message gives a generic 500; `caplog` and stderr hold neither; one log line per request with method, route template, status and milliseconds (DA Unexpected error; D9).
+- [x] 2b.5 GREEN the outermost middleware in `app/api/app.py`, which logs the exception type only.
+- [x] 2b.6 RED `tests/unit/api/conftest.py` (temporary copy of the data, samples rendered by the corpus builder) and `tests/unit/api/test_sample_routes.py`: the catalog; each sample answers as recorded with AWS and key variables unset and no outbound network (DA "Samples and listed questions": Every listed item has a result; Unknown id, not repeated); the six ids of D17 give the expected results with the committed recordings, else pick another candidate (DA Clean receipt, Altered net pay, Only the XML shows the difference).
+- [x] 2b.7 RED `tests/unit/api/test_sample_routes.py`: a question in a query string is refused and no log line has it (DA Question in the URL); a sample has origin `recorded` (DA "Visible origin": Origin in the API).
+- [x] 2b.8 GREEN `app/api/config.py` (`Mode`), `app/api/service.py` (replay use cases, catalog, unknown item; no FastAPI import) and `app/api/app.py` (`create_app`, catalog and sample routes) (D5).
+- [x] 2b.9 RED then GREEN `tests/unit/api/test_concurrency.py`: 20 simultaneous requests through `httpx.AsyncClient` each give the result of their sample (DA "Simultaneous requests": Several receipts at once).
+- [x] 2b.10 RED then GREEN `tests/unit/infrastructure/test_in_memory_audit_log.py`, `app/infrastructure/in_memory_audit_log.py`: `max_entries` 1,000 (design "Logging").
+- [x] 2b.11 CHECK D9, unverified: in `tests/unit/api/test_unexpected_error.py` run the app under a real `uvicorn` server on loopback with a raising service: no traceback or message in its output. Note the result in `openspec/changes/m3-api-deploy/apply-progress.md`.
+- [x] 2b.12 REFACTOR; GATE.
 - [ ] 2b.13 (user) Ask for SHIP `feat(api): analyze the sample receipts over HTTP`; review; squash-merge.
 
 ## Phase 4: Local upload and limits

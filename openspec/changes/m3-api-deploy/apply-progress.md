@@ -9,7 +9,8 @@ Mode: Strict TDD. Delivery: one pull request per slice into `develop`; each slic
 | S5-0 | 0.1 to 0.4 | 0.5, 0.6 (user): commit and PR, merge. 0.7, 0.8 (user): budget stack and gate 1, by the end of 2026-12-31 | `feat/m3-api-deploy-planning` (over `ecb9396`), not committed |
 | S1 | 1.1 to 1.10 | 1.11 (user): commit and PR, review, squash-merge | `feat/s1-composition-root` (over `d3f180c`, the planning PR #35 in `develop`), not committed |
 | S2a | 2a.1 to 2a.7 | 2a.8 (user): commit and PR, review, squash-merge | `feat/s2a-receipt-results` (over `7f1047b`, S1 merged as #36), not committed |
-| S2b to S5b, release | None | All | Not started |
+| S2b | 2b.1 to 2b.12 | 2b.13 (user): commit and PR, review, squash-merge | `feat/s2b-sample-routes` (over `22ddf72`, S2a merged as #38), not committed |
+| S2c to S5b, release | None | All | Not started |
 
 ## S5-0: TDD Cycle Evidence
 
@@ -146,3 +147,65 @@ Baseline: 1317 passed on `7f1047b` (reported at launch, not run again). Safety n
 - `reasons` does not say which line of a list failed: the design gives only `code` and `message`.
 - Labels of error codes come with `errors.py` in S2b.
 - The six ids of `DEMO_SAMPLES` are the candidates of D17. Here they were checked against the generated corpus, with perfect extractions, not against the recordings: S2b does that.
+
+## S2b: TDD Cycle Evidence
+
+Baseline: 1345 passed on `22ddf72` (reported at launch, not run again). Versions added (2b.1): `fastapi` 0.170.8, `uvicorn` 0.58.0, `python-multipart` 0.0.37 and, in `dev`, `httpx` 0.29.0. All four have type information: strict mypy passes with no stub, plugin or override. They bring `starlette` 1.11.2, `opentelemetry-api` 1.46.2, `anyio`, `h11`, `httpcore`, `click` and four small packages.
+
+| Task | Test file | Layer | Safety net | RED | GREEN | TRIANGULATE | REFACTOR |
+|---|---|---|---|---|---|---|---|
+| 2b.1 | None | N/A | `uv sync --locked` | Not applicable: dependencies, no behavior | `uv sync --locked`: exit 0 | N/A | N/A |
+| 2b.2, 2b.3 | `tests/unit/api/test_errors.py`, `tests/unit/test_labels.py` | HTTP in process | In the new file | `2 errors in 1.27s`: `ModuleNotFoundError: No module named 'app.api.errors'` | `24 passed in 1.00s` | 5 codes; 6 invalid bodies, one of them not UTF-8, which the framework answers with 400; 404; 405 with its `Allow`. Without the handlers: `8 failed, 7 passed`, with the RFC in the body | None needed |
+| 2b.4, 2b.5 | `tests/unit/api/test_unexpected_error.py` | HTTP in process | N/A (new) | `ModuleNotFoundError: No module named 'app.api.app'` | `7 passed`, and 2 that waited for the sample route until 2b.8 | A matched route, a 405, an unknown path, a word sent as the method, an error after the response started. 5 broken versions caught | None needed |
+| 2b.6 to 2b.8 | `tests/unit/api/test_sample_routes.py`, `tests/unit/test_settings.py`, `tests/architecture/test_app_imports.py` | HTTP in process | 17 passed (architecture) | With an app without routes, 34 failed in the three new API files, some of them because of a defect of the `logs` fixture that was then fixed: `assert 404 == 200`, `not_found != unknown_item`, `/docs` answered 200. `ImportError: SAMPLES_WITH_XML` | `97 passed in 3.64s`, with the architecture, labels and settings tests | Six samples; three modes; four ids that are not listed, two of which name a file of the corpus; four questions in a URL; a damaged PDF. 7 broken versions caught, two of them a call to another machine | Import checker of the architecture test split in functions |
+| 2b.8 (telemetry) | `tests/unit/api/test_unexpected_error.py` | HTTP in process | 9 passed | `assert 2 == 1`: the framework asked for a tracer | `10 passed in 1.66s` | A plain app is the control | None needed |
+| 2b.9 | `tests/unit/api/test_concurrency.py` | HTTP in process | N/A (new) | `KeyError: 'document_id'`, in the run without routes | Passed with the routes of 2b.8; no other code was needed | State shared between requests was caught | None needed |
+| 2b.10 | `tests/unit/infrastructure/test_in_memory_audit_log.py` | Unit | Tests that use the log green | `2 failed`: `unexpected keyword argument 'max_entries'`, and 1,001 entries kept | `29 passed in 0.81s`, with the redaction and use case tests | An explicit limit and the default | None needed |
+| 2b.11 | `tests/unit/api/test_unexpected_error.py` | Real server on loopback | N/A | With an app without routes, 404 instead of 500 | Passed; removing the middleware was caught | A control without the middleware, below | None needed |
+
+55 tests added: 15 errors, 24 sample routes, 10 unexpected error, 2 audit log, 1 concurrency, 1 labels, 1 settings, 1 architecture. Stand-ins: an extractor that fails and a tracer provider that counts. Every temporary change was restored.
+
+## S2b: CHECK of D9 (2b.11): confirmed
+
+With `uvicorn` 0.58.0 and `starlette` 1.11.2, on 127.0.0.1 and a free port:
+
+- With the middleware and the access log off, an analysis that raises with the RFC in its message gives the generic 500. The output of the server has neither the RFC, nor the message, nor a traceback, nor the question sent in the URL.
+- Control: with a handler of `Exception` alone, the same kind of error is printed with its message, and the access log prints the question of the URL. Both parts of D9 are needed.
+
+## S2b: Work Unit Evidence
+
+| Evidence | Value |
+|---|---|
+| Focused tests | `uv run pytest tests/unit/api tests/unit/infrastructure/test_in_memory_audit_log.py tests/unit/test_labels.py tests/unit/test_settings.py tests/architecture --no-cov -q`: exit 0, 100 passed |
+| Runtime harness | The loopback server of 2b.11, started and stopped inside three tests, in a daemon thread. There is no entry point until S2c |
+| Rollback boundary | `app/api/app.py`, `errors.py`, `service.py`, the catalog in `presenters.py` and `schemas.py`, `ErrorCode`, `ERROR_LABELS`, `SAMPLES_WITH_XML`, the limit of the audit log, the four dependencies and their tests |
+
+## S2b: GATE, 2026-12-30
+
+| Command | Result |
+|---|---|
+| `uv sync --locked` | Exit 0, 38 packages checked |
+| `uv run ruff format --check .` | Exit 0, 164 files already formatted |
+| `uv run ruff check .` | Exit 0, all checks passed |
+| `uv run mypy` | Exit 0, no issues in 164 source files |
+| `uv run pytest` | Exit 0, 1400 passed, 17 deselected, `app/core` coverage 100.00% |
+| `uv run python -m eval run --check` | Exit 0, `README.md` up to date |
+
+The corpus was not generated in this checkout when the tests ran, as in CI.
+
+## S2b: Size
+
+276 changed production lines, over the forecast of 190-220 and under 400: `app.py` 92, `errors.py` 52, `service.py` 35, `presenters.py` 34, `schemas.py` 25, `settings.py` 13, `labels.py` 11, `in_memory_audit_log.py` 10, `pyproject.toml` 4.
+
+## S2b: Decisions and open points
+
+- The six samples of D17 give the expected results with the committed recordings. None was replaced.
+- `app/api/config.py` was not created: `Mode` is in the settings, and nothing reads a configuration until S2c.
+- `ErrorCode` is in `app/settings.py`, for the same reason as `Mode` and `Origin`: the labels need it, and the evaluation imports them. Each slice adds the codes that it uses.
+- The tests use `httpx` directly, not the test client of Starlette: that one now asks for `httpx2` and warns that `httpx` is deprecated.
+- Not in the design: the telemetry of FastAPI is turned off. This version would send the URL with its query, and the error with its message, to a collector configured by the environment or by another package.
+- Not in the design: redirects of a final slash are off, because the redirect repeats the URL; the documentation pages are off; a method that is not a standard one is logged as `unknown`, because it is free text.
+- A sample without a recording would be `internal_error`, not `no_recording`: that code comes with the upload.
+- For S2c: the request line is logged at `INFO`, so the entry point has to configure logging, or nothing is shown. `uvicorn` has to start with `access_log=False`.
+- For S2c: this version of FastAPI has a `max_body_size` option, for the app and for a route. Check it before writing the middleware of D10.
+- The catalog has no `questions` until S3. In a local mode it already says that upload and free text are offered, but no entry point starts a local mode before S2c, and free text has no route until S3.
