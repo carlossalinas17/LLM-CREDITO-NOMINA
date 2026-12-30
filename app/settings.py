@@ -1,9 +1,13 @@
 """Configuration of the demo, passed to the core by whoever wires it."""
 
 from enum import StrEnum
+from pathlib import Path
 
 from app.core.capacity import CapacityPolicy
 from app.infrastructure.spend_guard import TokenPrice
+
+# The corpus, the policy and the recordings, all synthetic.
+DATA_DIR = Path(__file__).resolve().parents[1] / "data" / "synthetic"
 
 # An invented policy, for illustration only: it belongs to no real lender.
 # The codes are keys of the SAT catalog c_TipoDeduccion. ABONO, AHORRO, CUOTA and

@@ -41,7 +41,7 @@ def test_the_vectors_are_written_and_then_kept(
         downloads.append(download)
         return LongModel()
 
-    monkeypatch.setattr("eval.wiring.embedding_model", load)
+    monkeypatch.setattr("app.composition.embedding_model", load)
 
     assert main(["embed"], data) == 0
     assert capsys.readouterr() == ("44 vectors embedded, 0 kept\n", "")
@@ -60,7 +60,7 @@ def test_without_the_model_only_the_type_of_the_error_is_shown(
     def load(download: bool = False) -> EmbeddingModel:
         raise ImportError("No module named 'fastembed'")
 
-    monkeypatch.setattr("eval.wiring.embedding_model", load)
+    monkeypatch.setattr("app.composition.embedding_model", load)
 
     assert main(["embed"], data) == 1
 
@@ -74,8 +74,8 @@ def test_a_text_that_does_not_fit_is_named(
     policy = data / "policy" / "politica-credito.md"
     text = policy.read_text(encoding="utf-8")
     policy.write_text(text.replace("Se redactó para", "Se redactó 1 2 3 4 5 6 7 8 para"), "utf-8")
-    monkeypatch.setattr("eval.wiring.EMBEDDING_INPUT_TOKENS", 30)
-    monkeypatch.setattr("eval.wiring.embedding_model", lambda download=False: LongModel(30))
+    monkeypatch.setattr("app.composition.EMBEDDING_INPUT_TOKENS", 30)
+    monkeypatch.setattr("app.composition.embedding_model", lambda download=False: LongModel(30))
 
     assert main(["embed"], data) == 1
 
@@ -85,7 +85,7 @@ def test_a_text_that_does_not_fit_is_named(
 def test_a_file_that_cannot_be_parsed_stops_the_command(
     data: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setattr("eval.wiring.embedding_model", lambda download=False: LongModel())
+    monkeypatch.setattr("app.composition.embedding_model", lambda download=False: LongModel())
     file_of(data).write_text("not JSON\n", encoding="utf-8")
 
     assert main(["embed"], data) == 1

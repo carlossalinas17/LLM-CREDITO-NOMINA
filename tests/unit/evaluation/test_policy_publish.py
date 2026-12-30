@@ -40,8 +40,12 @@ def no_account_and_no_model(monkeypatch: pytest.MonkeyPatch) -> None:
     def refuse(*args: object, **kwargs: object) -> None:
         pytest.fail("a client was built or a connection was opened")
 
-    for client in ("anthropic_client", "bedrock_client", "embedding_model"):
-        monkeypatch.setattr(f"eval.wiring.{client}", refuse)
+    for client in (
+        "app.composition.anthropic_client",
+        "app.composition.embedding_model",
+        "eval.wiring.bedrock_client",
+    ):
+        monkeypatch.setattr(client, refuse)
     monkeypatch.setattr(socket.socket, "connect", refuse)
     monkeypatch.setattr(socket, "create_connection", refuse)
     monkeypatch.setitem(sys.modules, "fastembed", None)  # importing it fails, as in CI

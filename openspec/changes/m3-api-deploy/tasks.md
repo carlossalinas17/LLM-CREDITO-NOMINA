@@ -107,16 +107,16 @@ Gate 1, by the end of 2026-12-31:
 
 ### S1 (230-280) | needs planning | feat/s1-composition-root
 
-- [ ] 1.1 Baseline before any change: GATE passes on the base, and the results block and recordings are those of commit 7b735c8 (DA "Published results unchanged").
-- [ ] 1.2 RED `tests/architecture/test_app_imports.py`: a checker flags a canary import of `eval`, and no module of the app package imports `eval`.
-- [ ] 1.3 RED `tests/unit/test_composition.py`: `app.composition` offers the moved builders plus `load_policy`, `receipt_analysis`, `anthropic_extractor` and `anthropic_answer_writer`; the last two write no recording (stub client); `DATA_DIR` comes from the app settings (D1, D2).
-- [ ] 1.4 GREEN `git mv` of `eval/wiring.py` to `app/composition.py` and edit it (SDK and model imports stay inside their loaders); move `DATA_DIR` to `app/settings.py`; `eval/corpus/build.py` re-exports it (D1).
-- [ ] 1.5 GREEN new thin `eval/wiring.py` (trial store, `live_extractor` and `live_answer_writer` wrapping the bare builders in `Recording*`, `bedrock_client`, explicit re-exports); `eval/policy_questions.py` re-exports `load_policy`; `eval/runner.py` uses `receipt_analysis` (D2).
-- [ ] 1.6 RED then GREEN `tests/unit/test_labels.py`, `app/labels.py`: `FIELD_LABELS` moved from `eval/table.py`, which imports it; every field name has a label (D3).
-- [ ] 1.7 Point the patches of moved builders to `app.composition` in `tests/unit/evaluation/test_embed_command.py`, `tests/unit/evaluation/test_policy_publish.py`, `tests/unit/evaluation/test_policy_runner.py`, `tests/unit/evaluation/test_record_command.py` and `tests/unit/evaluation/test_retriever_wiring.py`; `bedrock_client` stays; no assertion changes.
-- [ ] 1.8 RED `tests/unit/evaluation/test_readme_statements.py`: the next steps of `README.md` (read-only) name Textract, scans, S3 and DynamoDB, and no other text says they are built (DD "True claims": Cut services).
-- [ ] 1.9 GREEN `README.md` (Spanish), `AGENTS.md` (the S1 rows of the proposal) and `openspec/config.yaml` (state, planned cloud).
-- [ ] 1.10 REFACTOR; GATE; results block and `data/synthetic/recordings/` (read-only) byte for byte as at 7b735c8 (DA Results after the move).
+- [x] 1.1 Baseline before any change: GATE passes on the base, and the results block and recordings are those of commit 7b735c8 (DA "Published results unchanged").
+- [x] 1.2 RED `tests/architecture/test_app_imports.py`: a checker flags a canary import of `eval`, and no module of the app package imports `eval`.
+- [x] 1.3 RED `tests/unit/test_composition.py`: `app.composition` offers the moved builders plus `load_policy`, `receipt_analysis`, `anthropic_extractor` and `anthropic_answer_writer`; the last two write no recording (stub client); `DATA_DIR` comes from the app settings (D1, D2).
+- [x] 1.4 GREEN `git mv` of `eval/wiring.py` to `app/composition.py` and edit it (SDK and model imports stay inside their loaders); move `DATA_DIR` to `app/settings.py`; `eval/corpus/build.py` re-exports it (D1).
+- [x] 1.5 GREEN new thin `eval/wiring.py` (trial store, `live_extractor` and `live_answer_writer` wrapping the bare builders in `Recording*`, `bedrock_client`, explicit re-exports); `eval/policy_questions.py` re-exports `load_policy`; `eval/runner.py` uses `receipt_analysis` (D2).
+- [x] 1.6 RED then GREEN `tests/unit/test_labels.py`, `app/labels.py`: `FIELD_LABELS` moved from `eval/table.py`, which imports it; every field name has a label (D3).
+- [x] 1.7 Point the patches of moved builders to `app.composition` in `tests/unit/evaluation/test_embed_command.py`, `tests/unit/evaluation/test_policy_publish.py`, `tests/unit/evaluation/test_policy_runner.py`, `tests/unit/evaluation/test_record_command.py` and `tests/unit/evaluation/test_retriever_wiring.py`; `bedrock_client` stays; no assertion changes.
+- [x] 1.8 RED `tests/unit/evaluation/test_readme_statements.py`: the next steps of `README.md` (read-only) name Textract, scans, S3 and DynamoDB, and no other text says they are built (DD "True claims": Cut services).
+- [x] 1.9 GREEN `README.md` (Spanish), `AGENTS.md` (the S1 rows of the proposal) and `openspec/config.yaml` (state, planned cloud).
+- [x] 1.10 REFACTOR; GATE; results block and `data/synthetic/recordings/` (read-only) byte for byte as at 7b735c8 (DA Results after the move).
 - [ ] 1.11 (user) Ask for SHIP `refactor(app): move the composition root into app`; review; squash-merge.
 
 ## Phase 2: Receipt results

@@ -11,8 +11,9 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, TypeAdapter
 
+from app.composition import load_policy as load_policy  # re-exported
 from app.core.evidence import NUMBER, prints
-from app.core.policy_document import Passage, parse_policy
+from app.core.policy_document import Passage
 from app.core.words import folded_words
 from eval.policy_facts import states
 
@@ -86,11 +87,6 @@ class QuestionCountsWrong(Exception):
 
 class ClauseNotFound(Exception):
     """No clause, or more than one, has the heading."""
-
-
-def load_policy(data_dir: Path) -> tuple[Passage, ...]:
-    path = data_dir / "policy" / "politica-credito.md"
-    return parse_policy(path.read_text(encoding="utf-8"))
 
 
 def load_questions(data_dir: Path) -> tuple[PolicyQuestion, ...]:

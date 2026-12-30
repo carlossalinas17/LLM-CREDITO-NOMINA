@@ -1,4 +1,4 @@
-"""The fixed text of the README about the policy results agrees with the code and the ledger.
+"""The fixed text of the README agrees with the code, the ledger and what is really built.
 
 No file says how many paid runs were published, so that statement is reviewed by a person.
 """
@@ -26,6 +26,14 @@ MILESTONE_1_CALLS = 33
 MILESTONE_2_END = 61
 
 _START, _END = "<!-- results:start -->", "<!-- results:end -->"
+
+# What was cut from Milestone 3, as the README writes it. "escane" is the start of "escaneos".
+CUT_SERVICES = {
+    "Textract": r"\btextract\b",
+    "scans": r"\bescane",
+    "S3": r"\bs3\b",
+    "DynamoDB": r"\bdynamodb\b",
+}
 
 
 @pytest.fixture(scope="module")
@@ -159,6 +167,54 @@ def test_the_embedding_model_is_named_beside_the_table_and_in_it(
 @pytest.mark.parametrize("name", ["faiss", "vector database", "base de datos vectorial"])
 def test_no_index_service_is_claimed(name: str) -> None:
     assert name not in _readme().lower()
+
+
+def next_steps(readme: str) -> tuple[str, str]:
+    """Split the README into the next steps of the project and everything else."""
+    before, section = readme.split("## Siguientes pasos\n")
+    planned, excluded = section.split("Fuera del alcance de la demostración:")
+    return planned, before + excluded
+
+
+def claims_that_it_is_built(text: str) -> list[str]:
+    """List the sentences that name a cut service without denying it.
+
+    A "no" anywhere in the sentence is taken as a denial, so each one is still read by a person.
+    """
+    sentences = re.split(r"(?<=[.:;])\s+|\n", text)
+    return [
+        sentence
+        for sentence in sentences
+        if any(re.search(service, sentence, re.IGNORECASE) for service in CUT_SERVICES.values())
+        and not re.search(r"\bno\b", sentence, re.IGNORECASE)
+    ]
+
+
+@pytest.mark.parametrize("service", CUT_SERVICES)
+def test_a_service_that_was_cut_is_a_next_step(service: str) -> None:
+    planned, _ = next_steps(_readme())
+
+    assert re.search(CUT_SERVICES[service], planned, re.IGNORECASE)
+
+
+def test_no_other_part_says_that_a_service_that_was_cut_is_built() -> None:
+    _, rest = next_steps(_readme())
+
+    assert claims_that_it_is_built(rest) == []
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        "Los escaneos se leen con OCR.",
+        "- **Lectura**: Amazon Textract obtiene el texto.",
+        "Los archivos se guardan en S3; no hacen falta credenciales.",
+        "| Registro | DynamoDB |",
+    ],
+)
+def test_the_checker_finds_a_claim_and_accepts_its_denial(claim: str) -> None:
+    assert len(claims_that_it_is_built(f"No se midió el OCR. {claim}\nOtro párrafo.")) == 1
+    assert claims_that_it_is_built("El corpus no contiene escaneos y no se usa S3.") == []
 
 
 def test_the_ledger_is_in_the_order_of_the_calls() -> None:

@@ -7,27 +7,11 @@ from dataclasses import dataclass
 from datetime import date
 
 from app.core.receipt import FieldName
+from app.labels import FIELD_LABELS
 from eval.metrics import FieldMetrics, Metrics, Share
 
 _START = "<!-- results:start -->"
 _END = "<!-- results:end -->"
-
-_FIELD_LABELS = {
-    FieldName.EMPLOYEE_NAME: "Nombre del empleado",
-    FieldName.EMPLOYEE_RFC: "RFC del empleado",
-    FieldName.EMPLOYEE_CURP: "CURP del empleado",
-    FieldName.EMPLOYER_NAME: "Nombre del empleador",
-    FieldName.PERIOD_START: "Inicio del periodo",
-    FieldName.PERIOD_END: "Fin del periodo",
-    FieldName.PAYROLL_TYPE: "Tipo de nómina",
-    FieldName.TOTAL_EARNINGS: "Total de percepciones",
-    FieldName.TOTAL_DEDUCTIONS: "Total de deducciones",
-    FieldName.NET_PAY: "Neto a pagar",
-    FieldName.EARNING_LINES: "Renglones de percepciones",
-    FieldName.DEDUCTION_LINES: "Renglones de deducciones",
-    FieldName.TOTAL_OTHER_PAYMENTS: "Total de otros pagos",
-    FieldName.OTHER_PAYMENT_LINES: "Renglones de otros pagos",
-}
 
 
 class ResultsNotPublished(Exception):
@@ -100,7 +84,7 @@ def _header_line(labels: RunLabels) -> str:
 def _field_row(name: FieldName, field: FieldMetrics) -> str:
     shares = (field.accuracy, field.in_review, field.wrong_accepted)
     percentages = " | ".join(_percent(share) for share in shares)
-    return f"| {_FIELD_LABELS[name]} | {field.accuracy.total} | {percentages} |"
+    return f"| {FIELD_LABELS[name]} | {field.accuracy.total} | {percentages} |"
 
 
 def _count(share: Share) -> str:

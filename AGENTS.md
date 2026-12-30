@@ -30,11 +30,12 @@ measured beats a large thing half done.
 
 ## Flow
 
-1. **Upload**: payroll receipt as PDF or image, optionally its XML.
-2. **Read**: a document reader extracts the text (local in Milestone 1,
-   Textract from Milestone 3); the LLM maps it to the schema: name, RFC, CURP,
-   employer (dependencia), period, payroll type, earnings, other payments,
-   deductions, net pay, active payroll discounts.
+1. **Upload**: payroll receipt as PDF, optionally its XML. Only when the demo
+   runs locally: the public demo does not accept files.
+2. **Read**: a document reader extracts the text layer of the PDF (Textract is
+   a next step); the LLM maps it to the schema: name, RFC, CURP, employer
+   (dependencia), period, payroll type, earnings, other payments, deductions,
+   net pay, active payroll discounts.
 3. **Evidence**: each field keeps its source fragment.
 4. **Deterministic validation**:
    - RFC and CURP format;
@@ -54,8 +55,8 @@ against.
 
 ## Evaluation (the part that matters most)
 
-- **Corpus**: 30 to 50 synthetic receipts with known values, in several
-  layouts, some rendered as skewed scans.
+- **Corpus**: 30 to 50 synthetic receipts with known values, in one layout and
+  without scans. More layouts and skewed scans are next steps.
 - **Extraction metrics**: accuracy per field, share sent to review, cost and
   latency per document.
 - **RAG metrics**: 20 frozen questions, 6 of them without an answer to show
@@ -76,22 +77,21 @@ Hexagonal. The domain depends on no framework, SDK or cloud.
 | Piece | Choice | Why |
 |---|---|---|
 | API (Milestone 3) | FastAPI on Lambda (container image) | Near-zero idle cost |
-| Files | S3, encrypted | Standard |
-| Document reading, Milestone 1 | Local readers: PDF text layer, then local OCR for scans | No AWS account or cost; same port as Textract |
-| OCR, Milestone 3 | Amazon Textract | Handles scans with no training |
+| Files | Not built: nothing uploaded is stored. S3, encrypted, is a next step | The demo needs no stored file |
+| Document reading | Local reader of the PDF text layer. Local OCR is not built | No AWS account or cost; same port as Textract |
+| OCR | Not built: Amazon Textract is a next step | Handles scans with no training |
 | LLM, Milestone 1 | Anthropic API; a Bedrock adapter behind the same port | AWS denied the Bedrock quota on 2026-12-29 (see Fallback) |
 | LLM, Milestone 2 | Anthropic API, for the policy questions too | Same fallback; the policy questions have no Bedrock adapter |
 | Retrieval, Milestone 2 | Hybrid: BM25 written in the project, with Spanish stemming, and a local embedding model; reciprocal rank fusion of the first 5 of each; vectors committed | BM25 alone found the clause of 10 of 14 questions |
 | Embeddings | Local multilingual model run with `fastembed` (group `embed`), not Bedrock | AWS denied the quota; no account, key or cost. Bedrock embeddings are only a possible `TextEmbedder` adapter, not built |
 | Vector index | Exact cosine in memory, not FAISS | About 20 vectors; no extra dependency and a deterministic order |
-| Audit log | DynamoDB | One record per extraction and decision |
+| Audit log | In memory. DynamoDB is a next step, not built | One record per extraction and decision |
 | Delivery | GitHub Actions with OIDC | Real deploy, no long-lived keys |
 
 Ports (Python `Protocol`): document reader, field extractor, passage
-retriever, answer writer, text embedder, vector index and audit log; file
-storage arrives in Milestone 3. Tests run with fakes and need no AWS account.
-A second adapter (for example Azure) must be addable without touching the
-domain.
+retriever, answer writer, text embedder, vector index and audit log. Tests run
+with fakes and need no AWS account. A second adapter (for example Azure) must
+be addable without touching the domain.
 
 Planned layout:
 
@@ -99,7 +99,7 @@ Planned layout:
 app/
   core/            domain: entities, ports, services, use cases
   infrastructure/  adapters: PDF text, anthropic, bedrock, BM25, embeddings,
-                   recordings; later textract, s3, dynamodb
+                   recordings
   api/             FastAPI routers and schemas
 eval/              corpus generator, runners, results tables
 data/synthetic/    generated receipts, recordings, and the invented credit
@@ -143,8 +143,8 @@ Only commands that exist and have been run are listed here.
 - **No secrets in the repository.** AWS access through OIDC and local
   profiles only.
 - **Least-privilege IAM** for every role the deploy creates.
-- **Cost guard**: set an AWS budget alert before the first Bedrock or
-  Textract call. Tear down what the demo does not need.
+- **Cost guard**: set an AWS budget alert before any other AWS resource is
+  created. Tear down what the demo does not need.
 
 ## Out of scope
 
@@ -161,9 +161,9 @@ They are named as next steps in the README, not built.
 
 Milestone 1 alone is presentable. If time runs out, cut from the end.
 
-Note for Milestone 3: a new question has no committed vector, so the Lambda
-image needs the embedding runtime (group `embed`) and the model files, fetched
-when the image is built.
+Note for Milestone 3: a new question has no committed vector. Only a public
+live mode would need the embedding runtime (group `embed`) and the model files
+in the Lambda image; the public demo only replays recorded answers.
 
 Fallback: if Bedrock model access is not granted in time, the Bedrock adapter
 is swapped for another provider behind the same port and the README says so.
