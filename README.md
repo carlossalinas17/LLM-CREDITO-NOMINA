@@ -18,7 +18,7 @@ Están terminados los dos primeros hitos, que se ejecutan localmente:
 
 Por ahora se usa desde la línea de comandos y solo procesa el corpus sintético y un conjunto fijo de 20 preguntas. No hay una interfaz para cargar recibos ni para hacer preguntas nuevas.
 
-Todavía no están construidos la API, la lectura de escaneos ni el despliegue en AWS.
+El tercer hito está en desarrollo: una API y una página web en español, y su despliegue en AWS. Todavía no están construidos. La lectura de escaneos no forma parte de ese hito (consulte [Siguientes pasos](#siguientes-pasos)).
 
 ## Resultados
 
@@ -177,10 +177,15 @@ Esos identificadores cumplen el patrón que publica el SAT, que limita el mes y 
 
 ## Siguientes pasos
 
-Previstos en este proyecto:
+En desarrollo, para el tercer hito:
 
-- API para cargar recibos y hacer preguntas, lectura de escaneos con Amazon Textract y despliegue en AWS.
+- API y página web en español, y su despliegue en AWS. La versión pública mostrará los recibos de ejemplo y las preguntas publicadas, con las respuestas grabadas del modelo. Un recibo propio, en PDF, solo se podrá cargar al ejecutarla localmente.
+
+Previstos después de ese hito:
+
+- Lectura de escaneos con Amazon Textract, detrás del mismo puerto que usa el lector de PDF.
 - Más diseños de recibo y escaneos en el corpus, con resultados separados por tipo de documento.
+- Archivos cifrados en Amazon S3 y registro de auditoría en DynamoDB. Hoy el registro de auditoría se mantiene en memoria.
 
 Fuera del alcance de la demostración:
 

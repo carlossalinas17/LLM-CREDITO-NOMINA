@@ -2,14 +2,11 @@
 
 from collections.abc import Iterable
 
+from app.composition import receipt_analysis
 from app.core.analyze_receipt import AnalysisFailed, AnalyzeReceipt
 from app.core.ports import FieldExtractor
 from app.core.receipt import ReferenceUnreadable
-from app.core.validation import default_rules
 from app.infrastructure.cfdi_xml_reader import read_cfdi
-from app.infrastructure.in_memory_audit_log import InMemoryAuditLog
-from app.infrastructure.pdf_text_reader import PdfTextReader
-from app.settings import CAPACITY_POLICY
 from eval.corpus.build import DocumentFailed
 from eval.corpus.cases import CorpusReceipt
 from eval.corpus.cfdi_writer import write_cfdi
@@ -21,9 +18,7 @@ def evaluate(
     receipts: Iterable[CorpusReceipt], extractor: FieldExtractor
 ) -> tuple[EvaluatedReceipt, ...]:
     """Analyze every receipt. The first one that fails stops the run: a metric needs them all."""
-    use_case = AnalyzeReceipt(
-        PdfTextReader(), extractor, default_rules(), CAPACITY_POLICY, InMemoryAuditLog()
-    )
+    use_case = receipt_analysis(extractor)
     return tuple(_evaluate(use_case, receipt) for receipt in receipts)
 
 

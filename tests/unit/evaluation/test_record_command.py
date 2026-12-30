@@ -50,15 +50,17 @@ def no_client(monkeypatch: pytest.MonkeyPatch) -> None:
     def refuse() -> None:
         pytest.fail("a client was built")
 
-    monkeypatch.setattr("eval.wiring.anthropic_client", refuse)
+    monkeypatch.setattr("app.composition.anthropic_client", refuse)
     monkeypatch.setattr("eval.wiring.bedrock_client", refuse)
     monkeypatch.setenv("NOMINA_ALLOW_SPEND", "1")
 
 
 def answer_with(
-    client: object, monkeypatch: pytest.MonkeyPatch, builder: str = "anthropic_client"
+    client: object,
+    monkeypatch: pytest.MonkeyPatch,
+    builder: str = "app.composition.anthropic_client",
 ) -> None:
-    monkeypatch.setattr(f"eval.wiring.{builder}", lambda: client)
+    monkeypatch.setattr(builder, lambda: client)
 
 
 def recordings(data: Path) -> list[dict[str, Any]]:
@@ -113,7 +115,7 @@ def test_a_run_without_the_whole_approval_stops_before_any_call(
     [
         pytest.param(
             [*APPROVED, *extra],
-            "anthropic_client",
+            "app.composition.anthropic_client",
             StubMessagesClient(TEXT),
             "claude-haiku-5-5",
             "workspace-default",
@@ -129,7 +131,7 @@ def test_a_run_without_the_whole_approval_stops_before_any_call(
     + [
         pytest.param(
             BEDROCK,
-            "bedrock_client",
+            "eval.wiring.bedrock_client",
             StubConverseClient({"text": RESPONSE}),
             "global.anthropic.claude-haiku-5-5",
             "us-east-1",
@@ -232,7 +234,7 @@ def test_only_an_approved_run_needs_the_package_of_its_provider(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("eval.wiring.anthropic_client", anthropic_client)
+    monkeypatch.setattr("app.composition.anthropic_client", anthropic_client)
     monkeypatch.setattr("eval.wiring.bedrock_client", bedrock_client)
     for package in ("anthropic", "boto3"):
         monkeypatch.setitem(sys.modules, package, None)  # importing it fails, installed or not
@@ -302,7 +304,7 @@ def policy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     def refuse(download: bool = False) -> None:
         pytest.fail("the embedding model was loaded")
 
-    monkeypatch.setattr("eval.wiring.embedding_model", refuse)
+    monkeypatch.setattr("app.composition.embedding_model", refuse)
     shutil.copytree(DATA_DIR / "policy", tmp_path / "policy")
     return tmp_path
 

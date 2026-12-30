@@ -9,11 +9,10 @@ from pathlib import Path
 
 from app.core.ports import ReadFailure
 from app.infrastructure.pdf_text_reader import PdfTextReader
+from app.settings import DATA_DIR as DATA_DIR  # re-exported
 from eval.corpus.cases import SEED, CorpusReceipt, corpus_receipts
 from eval.corpus.cfdi_writer import write_cfdi
 from eval.corpus.pdf_layouts import render_layout_a
-
-DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "synthetic"
 
 
 class DocumentFailed(Exception):

@@ -54,9 +54,9 @@ def no_account(monkeypatch: pytest.MonkeyPatch) -> None:
     def refuse(*args: object, **kwargs: object) -> None:
         pytest.fail("a client was built or a connection was opened")
 
-    monkeypatch.setattr("eval.wiring.anthropic_client", refuse)
+    monkeypatch.setattr("app.composition.anthropic_client", refuse)
     monkeypatch.setattr("eval.wiring.bedrock_client", refuse)
-    monkeypatch.setattr("eval.wiring.embedding_model", refuse)
+    monkeypatch.setattr("app.composition.embedding_model", refuse)
     monkeypatch.setattr(socket.socket, "connect", refuse)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
 

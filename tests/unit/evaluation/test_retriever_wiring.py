@@ -91,7 +91,7 @@ def test_a_new_question_goes_to_the_local_model_without_a_download(
         downloads.append(download)
         return model
 
-    monkeypatch.setattr("eval.wiring.embedding_model", load)
+    monkeypatch.setattr("app.composition.embedding_model", load)
     before = (data / "policy" / "embeddings.jsonl").read_bytes()
     retriever = answering_retriever(data)
 
@@ -110,7 +110,7 @@ def test_a_new_question_without_the_model_is_an_error_and_not_the_result_of_bm25
     def load(download: bool = False) -> EmbeddingModel:
         raise ImportError("No module named 'fastembed'")
 
-    monkeypatch.setattr("eval.wiring.embedding_model", load)
+    monkeypatch.setattr("app.composition.embedding_model", load)
 
     with pytest.raises(EmbeddingModelUnavailable):
         answering_retriever(data).retrieve(NEW)
@@ -122,7 +122,7 @@ def test_the_evaluation_never_asks_the_local_model(
     def load(download: bool = False) -> EmbeddingModel:
         pytest.fail("the local model was loaded")
 
-    monkeypatch.setattr("eval.wiring.embedding_model", load)
+    monkeypatch.setattr("app.composition.embedding_model", load)
 
     with pytest.raises(VectorMissing):
         policy_retriever(data).retrieve(NEW)
