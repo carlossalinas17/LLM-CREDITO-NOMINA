@@ -11,8 +11,7 @@ import pytest
 from fastapi import FastAPI
 
 from app.api.app import create_app
-from app.api.service import DemoService, demo_service
-from app.composition import receipt_analysis
+from app.api.service import demo_service
 from app.core.document import DocumentText
 from app.core.receipt import RawExtraction
 from app.infrastructure.pdf_text_reader import page_count
@@ -138,15 +137,18 @@ def test_a_readable_receipt_without_a_recording_is_not_a_result(
 
 
 def test_another_failure_is_not_a_missing_recording(
-    data_dir: Path, sample: bytes, logs: pytest.LogCaptureFixture
+    data_dir: Path,
+    sample: bytes,
+    monkeypatch: pytest.MonkeyPatch,
+    logs: pytest.LogCaptureFixture,
 ) -> None:
     class FaultyExtractor:
         def extract(self, document: DocumentText) -> RawExtraction:
             raise ValueError(f"unexpected text of {RFC}")
 
-    service = DemoService(data_dir, receipt_analysis(FaultyExtractor()))
+    monkeypatch.setattr("app.api.service.replay_extractor", lambda *_: FaultyExtractor())
 
-    response = upload(create_app(service, Mode.LOCAL_REPLAY), sample)
+    response = upload(create_app(demo_service(data_dir), Mode.LOCAL_REPLAY), sample)
 
     assert (response.status_code, response.json()["code"]) == (500, "internal_error")
     assert RFC not in response.text + logs.text

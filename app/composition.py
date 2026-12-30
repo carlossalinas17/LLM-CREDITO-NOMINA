@@ -54,6 +54,10 @@ class RunNotApproved(Exception):
     """A real run was asked for without everything that approves it."""
 
 
+class CredentialsMissing(Exception):
+    """A real run was approved, but nothing in the environment identifies the account."""
+
+
 class NoAnswerWriter(Exception):
     """A real run of policy questions was asked for from a provider that cannot answer them."""
 
@@ -227,5 +231,10 @@ def anthropic_client() -> MessagesClient:
     # The SDK finds the credentials in the environment. No retry: it could be charged again,
     # and the guard has counted one call.
     client = anthropic.Anthropic(timeout=READ_TIMEOUT_SECONDS, max_retries=0)
+    # The SDK accepts to have none, and then fails in each call, after the guard has counted it.
+    if client.api_key is None and client.auth_token is None and client.credentials is None:
+        raise CredentialsMissing(
+            "no credentials for the Anthropic API were found in the environment"
+        )
     # A cast, because the SDK declares each parameter and the protocol takes any.
     return cast(MessagesClient, client)

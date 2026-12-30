@@ -20,8 +20,7 @@ from starlette.types import ASGIApp
 
 from app.api.app import RequestLog, create_app
 from app.api.errors import install_error_handlers
-from app.api.service import DemoService
-from app.composition import receipt_analysis
+from app.api.service import demo_service
 from app.core.document import DocumentText
 from app.core.receipt import RawExtraction
 from app.settings import Mode
@@ -44,10 +43,10 @@ class FaultyExtractor:
 
 
 @pytest.fixture
-def failing_app(data_dir: Path) -> FastAPI:
+def failing_app(data_dir: Path, monkeypatch: pytest.MonkeyPatch) -> FastAPI:
     """The app of the demo, over an analysis that fails."""
-    service = DemoService(data_dir, receipt_analysis(FaultyExtractor()))
-    return create_app(service, Mode.PUBLIC)
+    monkeypatch.setattr("app.api.service.replay_extractor", lambda *_: FaultyExtractor())
+    return create_app(demo_service(data_dir), Mode.PUBLIC)
 
 
 @pytest.fixture

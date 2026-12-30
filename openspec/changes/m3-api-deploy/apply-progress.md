@@ -12,7 +12,8 @@ Mode: Strict TDD. Delivery: one pull request per slice into `develop`; each slic
 | S2b | 2b.1 to 2b.12 | 2b.13 (user): commit and PR, review, squash-merge | `feat/s2b-sample-routes` (over `22ddf72`, S2a merged as #38), not committed |
 | S2c | 2c.1 to 2c.11 | 2c.12 (user): commit and PR, review, squash-merge | `feat/s2c-local-upload` (over `3629c94`, S2b merged as #39), not committed |
 | S3 part A | 3.1 to 3.6 | (user): commit and PR of its own, review, squash-merge | `feat/s3a-call-cap` (over `0e71a44`, S2c merged as #40), not committed |
-| S3 part B to S5b, release | None | All | Not started |
+| S3 part B | 3.7 to 3.18 | 3.19 (user): commit and PR, review, squash-merge | `feat/s3b-policy-and-live` (over `8a864ec`, part A merged as #41), not committed |
+| S4 to S5b, release | None | All | Not started |
 
 ## S5-0: TDD Cycle Evidence
 
@@ -417,3 +418,70 @@ Recorded, not fixed:
 
   A damaged file was not reproduced.
 - The lock is not re-entrant: a `now` hook that reads `spent` would wait forever. No production code does that.
+
+## S3 part B: TDD Cycle Evidence
+
+Questions and live mode. Baseline: 1530 passed on `8a864ec` (reported at launch, not run again). Safety net run before the first change: 205 passed (API, labels, settings, architecture, composition).
+
+| Task | Test file | Layer | Safety net | RED | GREEN | TRIANGULATE | REFACTOR |
+|---|---|---|---|---|---|---|---|
+| 3.7, 3.8 | `tests/unit/api/test_policy_presenters.py` | Unit, over the real policy, retrieval and checks | 205 passed | `ImportError: cannot import name 'present_answer' from 'app.api.presenters'` | `25 passed in 0.63s`, with the receipt presenters | One and two citations; null answer; a recording built by the test; both origins; nothing retrieved | `_origin` and `_model` shared with the receipts |
+| 3.9, 3.10 | `tests/unit/api/test_question_routes.py`, `test_sample_routes.py`, `test_errors.py` | HTTP in process | 205 passed | `37 failed, 44 passed`: `KeyError: 'questions'`, `assert (404, 'not_found') == (403, 'forbidden_request')`, `404 != 409`, `404 != 422`. After the routes, `2 failed, 195 passed`: half a character was accepted (`409 != 422`), and a test that built the service by hand | `216 passed in 21.47s`, with the labels and architecture tests | 20 questions in 3 modes; 5 ids; 8 invalid bodies; 300 and 301 characters of one and two bytes; no vector, and a vector without a recording; another failure stays `internal_error` | `UseCases` groups the two use cases |
+| 3.11 | None | N/A | N/A | Not applicable: a check | See below | N/A | N/A |
+| 3.12, 3.13 | `tests/unit/api/test_config.py`, `tests/unit/evaluation/test_record_command.py` | Unit, with a replaced package of the provider | 205 passed | `31 failed, 9 passed`: `TypeError: demo_config() got an unexpected keyword argument 'live'`, `SystemExit: 2` | `62 passed in 9.16s` in the commands, after one stub that returned no client was corrected; the configuration tests passed in the run before it | Three kinds of credential and none; no package; an error that repeats the key; a damaged ledger; each confirmation missing | None needed |
+| 3.14 to 3.17 | `tests/unit/api/test_live_routes.py` | HTTP in process, with stubs and a copy of the data | In the run above | `19 failed, 6 passed`: `{'code': 'recorded'} != {'code': 'live'}`, `409 == 429`, `409 == 502`, `409 == 503`, `200 == 502`. The 6 that passed are about calls that must not be made | `268 passed in 25.90s`, with the API, labels and architecture tests | A receipt and a question in each failure; a question that is new and one that is recorded | Who answers is chosen once, when the service is built |
+| 3.13 (log) | `tests/unit/api/test_entry_point.py` | Real command, with a module of the test in place of the package | In the run above | With the log set up after the client, for a moment: `assert None`, no line in our format, because the log of the package was the one in use | `242 passed in 35.95s`, all of `tests/unit/api` | Single: one order is possible | None needed |
+
+98 tests added. 21 temporary changes of the code, all caught and restored. Existing tests changed: the catalog now has `questions`; two tests replace the replay extractor in place of building the service by hand; one stub of the package returns a client. No other assertion changed.
+
+## S3 part B: CHECK of the listed questions (3.11)
+
+**No listed question is withheld.** With the committed recordings, 11 of the 20 are answered (Q01 to Q07, Q09 to Q12) and 9 are "not in the policy" (Q08, Q13 to Q20). The page has no example of a withheld answer: that outcome is only in the tests, with a recording that they build. Q08, Q13 and Q14 do have an answer in the policy, and the recorded reply did not find it: the README already counts them.
+
+## S3 part B: What happens when `settle` raises
+
+The provider was paid and the reply is lost. The use case reduces the error to its type and logs `question <hash> failed: PermissionError`; the service gives `live_call_failed` (502), whose message says that the call may have been charged. It is never an outcome, never the recorded reply, and never an unexpected error. Two causes are tested, for a receipt and for a question:
+
+- the ledger cannot be written (`PermissionError`): the reservation stays, not settled, at its worst case;
+- the ledger is damaged during the call (`ValidationError`): the next request makes no call, because a damaged ledger stops it. It also gets `live_call_failed`, although it was not charged.
+
+## S3 part B: Work Unit Evidence
+
+| Evidence | Value |
+|---|---|
+| Focused tests | `uv run pytest tests/unit/api --no-cov -q`: 242 passed |
+| Runtime harness | `python -m app.api --local --port <free>` in a temporary copy with generated samples and no key: 20 questions listed; Q01 gives 200, `recorded` ("Respuesta grabada"), answered with clause 8, and the quote is in the text of the clause; a new question gives 409 `no_recording`. Its log has hashes, codes and counts only. Server stopped, port closed, no process left. `--live` alone and `--local --live` without `NOMINA_ALLOW_SPEND`: exit 1 with the cause, and no server |
+| Live mode | Only with stubs and temporary ledgers. No paid call and no key |
+| Rollback boundary | The question routes, `present_answer`, `UseCases` and the live pair in `service.py`, `--live`, six error codes with their labels, `CredentialsMissing`, and their tests |
+
+## S3 part B: GATE, 2026-12-30
+
+| Command | Result |
+|---|---|
+| `uv sync --locked` | Exit 0, 38 packages checked |
+| `uv run ruff format --check .` | Exit 0, 177 files already formatted |
+| `uv run ruff check .` | Exit 0, all checks passed |
+| `uv run mypy` | Exit 0, no issues in 177 source files |
+| `uv run pytest` | Exit 0, 1628 passed, 17 deselected, `app/core` coverage 100.00% |
+| `uv run python -m eval run --check` | Exit 0, `README.md` up to date |
+| `git diff --stat -- data`, also with `--cached` | Empty; the ledger has the same SHA-256 (`9974f7687fb9...`) |
+
+## S3 part B: Size
+
+345 changed production lines, under 400: `service.py` 119, `presenters.py` 64, `schemas.py` 44, `__main__.py` 33, `config.py` 22, `labels.py` 22, `app.py` 20, `composition.py` 9, `errors.py` 6, `settings.py` 6. With part A, S3 has 471, against a forecast of 220-260 for the whole slice.
+
+## S3 part B: Decisions and open points
+
+- **The package of the provider accepts to have no key.** Read in the source of version 2.25.0, the locked one: it is built without credentials and fails in each call, after the guard has counted it. `anthropic_client` now refuses, so a missing key stops the start. It is the builder of `eval record` too, which now stops before it counts a call.
+- **The log of the app is set up before the client.** With `ANTHROPIC_LOG=debug`, the package sets up its own log and writes whole requests to it, with the question.
+- The error type is mapped to its code in `service.py`, not in `errors.py` as 3.17 says: `errors.py` has the web framework, and the service must not. The types are compared by their exact name, so `CallCapReached` and `SpendStopped` cannot be confused.
+- The outcome of a question has no label: the message of the core is what the viewer reads, and an answer has none. S4 needs a heading for each outcome.
+- The reason of a withheld answer is not shown: the design gives only the message.
+- `questions.json` is read by the service, with the id and the text only. What is expected of each question is not sent.
+- A question is sent and counted as it was written, with its spaces. In replay it must be the same as the listed one, character for character.
+- Half of a character, which JSON can hold, is `invalid_request`: the embedding model and the provider cannot read it.
+- Any error while the demo starts now ends in one line and exit 1. Only the messages written for it are shown; for any other, the type.
+- The embedding model is loaded with the first new question, so a live demo without it starts, and says so when it is asked. Two first questions at the same time would load it twice.
+- **Known limit, not fixed**: the ledger uses the price of prompts of up to 100,000 tokens. A PDF within 5 MB and 5 pages can hold more text than that, and the call would then cost more than what the ledger says. It is reachable only in live mode, with a document made for it. No limit on the text is in the spec.
+- Not checked: a real client, the real embedding model in live mode, and a browser.
+- For S4: the page needs `questions` of the catalog, and the header `X-Requested-With: nomina-demo` in both local routes.

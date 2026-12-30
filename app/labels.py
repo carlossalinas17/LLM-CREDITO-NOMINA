@@ -5,9 +5,11 @@ from app.core.identifiers import IdentifierProblem
 from app.core.receipt import FieldName
 from app.core.review import ReviewReason
 from app.settings import (
+    EMBEDDING_INPUT_TOKENS,
     MAX_BODY_BYTES,
     MAX_PDF_BYTES,
     MAX_PDF_PAGES,
+    MAX_QUESTION_CHARS,
     MAX_XML_BYTES,
     ErrorCode,
     Mode,
@@ -96,9 +98,29 @@ ERROR_LABELS = {
     ErrorCode.PDF_TOO_LARGE: f"El PDF supera el límite de {MAX_PDF_BYTES // _MB} MB.",
     ErrorCode.XML_TOO_LARGE: f"El XML supera el límite de {MAX_XML_BYTES // _MB} MB.",
     ErrorCode.TOO_MANY_PAGES: f"El PDF supera el límite de {MAX_PDF_PAGES} páginas.",
+    ErrorCode.QUESTION_LENGTH: (
+        f"La pregunta debe tener entre 1 y {MAX_QUESTION_CHARS} caracteres, y no solo espacios."
+    ),
     ErrorCode.NO_RECORDING: (
         "No hay una respuesta grabada para este contenido. "
         "Para obtener una nueva se necesita el modo con llamadas reales."
+    ),
+    ErrorCode.QUESTION_TOO_LONG_FOR_MODEL: (
+        "La pregunta es demasiado larga para el modelo de búsqueda, que lee menos de "
+        f"{EMBEDDING_INPUT_TOKENS} tokens (fragmentos de palabra). Use menos palabras."
+    ),
+    ErrorCode.CALL_CAP_REACHED: (
+        "Se alcanzó el número máximo de llamadas reales de la demo. No se hizo la llamada."
+    ),
+    ErrorCode.BUDGET_REACHED: (
+        "El presupuesto que queda no cubre otra llamada real. No se hizo la llamada."
+    ),
+    ErrorCode.EMBEDDING_MODEL_MISSING: (
+        "El modelo de búsqueda no está instalado en este equipo o no se pudo ejecutar. "
+        "No se hizo la llamada."
+    ),
+    ErrorCode.LIVE_CALL_FAILED: (
+        "La llamada real al modelo falló o no hubo respuesta. Es posible que se haya cobrado."
     ),
     ErrorCode.INTERNAL_ERROR: "Ocurrió un error inesperado. Intente de nuevo.",
 }

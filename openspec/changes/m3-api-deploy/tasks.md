@@ -182,18 +182,18 @@ Part A, the spend guard: first work unit, reviewed on its own because it touches
 
 Part B, questions and live mode.
 
-- [ ] 3.7 RED `tests/unit/api/test_policy_presenters.py`: DA "Policy result" (Checked citation; Not in the policy and withheld are distinct, with a recording built by the test and no rejected text).
-- [ ] 3.8 GREEN `PolicyResult` in `app/api/schemas.py`, `app/api/presenters.py` and `app/labels.py`.
-- [ ] 3.9 RED `tests/unit/api/test_question_routes.py`, public and local replay: the 20 frozen questions are listed and answer as recorded (Every listed item); Unknown id; invalid body with the RFC (Invalid request with personal data); question in the URL (Question in the URL); public free text refused (Nothing configured); a new question gives `no_recording` with and without the embedding model (New question in replay); 301 characters or only spaces state the limit (Question over the limit).
-- [ ] 3.10 GREEN both question routes in `app/api/app.py`, `answer_listed` and `answer_free` in `app/api/service.py` with `policy_retriever` in replay (D16), codes in `app/api/errors.py`.
-- [ ] 3.11 CHECK: whether any listed question is withheld, to show on the page. Note it in `openspec/changes/m3-api-deploy/apply-progress.md`.
-- [ ] 3.12 RED `tests/unit/api/test_config.py`: `--live` without `--local` stops before serving (Live calls in public mode); without `NOMINA_ALLOW_SPEND=1` it stops, names it and makes no call (DA "Approved live calls": One confirmation missing).
-- [ ] 3.13 GREEN `app/api/config.py` (`local_live`, `approve`) and `app/api/__main__.py` (`--live`, client built before the server starts).
-- [ ] 3.14 RED `tests/unit/api/test_live_routes.py` with `StubMessagesClient`, `StubEmbeddingModel` and a temporary ledger: origin `live` for upload and free text, listed items stay `recorded` (Origin in the API; D12); a PNG and 301 characters make no call (Image instead of a PDF, Question over the limit); 128 tokens give `question_too_long_for_model` without a call (Question too long for the embedding model).
-- [ ] 3.15 RED `tests/unit/api/test_live_routes.py`: a timeout gives `live_call_failed`, not an outcome, counted at worst case (Provider does not respond); a missing model gives `embedding_model_missing` without a call (Embedding model missing); cap and budget give distinct codes (Cap reached with money left); two simultaneous requests at 90 make one call (Two requests for the last call); a call added after start counts (Call made by another command).
-- [ ] 3.16 RED `tests/unit/api/test_live_routes.py`: after one live receipt and one live question the ledger has two more calls, every other data file is byte for byte the same and there is no new temporary file (Live calls and the recordings).
-- [ ] 3.17 GREEN the live pair in `app/api/service.py` with `anthropic_extractor`, `anthropic_answer_writer` and `answering_retriever`, never the `Recording*` wrappers; error mapping by type in `app/api/errors.py` (D12, D15).
-- [ ] 3.18 REFACTOR; GATE.
+- [x] 3.7 RED `tests/unit/api/test_policy_presenters.py`: DA "Policy result" (Checked citation; Not in the policy and withheld are distinct, with a recording built by the test and no rejected text).
+- [x] 3.8 GREEN `PolicyResult` in `app/api/schemas.py`, `app/api/presenters.py` and `app/labels.py`.
+- [x] 3.9 RED `tests/unit/api/test_question_routes.py`, public and local replay: the 20 frozen questions are listed and answer as recorded (Every listed item); Unknown id; invalid body with the RFC (Invalid request with personal data); question in the URL (Question in the URL); public free text refused (Nothing configured); a new question gives `no_recording` with and without the embedding model (New question in replay); 301 characters or only spaces state the limit (Question over the limit).
+- [x] 3.10 GREEN both question routes in `app/api/app.py`, `answer_listed` and `answer_free` in `app/api/service.py` with `policy_retriever` in replay (D16), codes in `app/api/errors.py`.
+- [x] 3.11 CHECK: whether any listed question is withheld, to show on the page. Note it in `openspec/changes/m3-api-deploy/apply-progress.md`.
+- [x] 3.12 RED `tests/unit/api/test_config.py`: `--live` without `--local` stops before serving (Live calls in public mode); without `NOMINA_ALLOW_SPEND=1` it stops, names it and makes no call (DA "Approved live calls": One confirmation missing).
+- [x] 3.13 GREEN `app/api/config.py` (`local_live`, `approve`) and `app/api/__main__.py` (`--live`, client built before the server starts).
+- [x] 3.14 RED `tests/unit/api/test_live_routes.py` with `StubMessagesClient`, `StubEmbeddingModel` and a temporary ledger: origin `live` for upload and free text, listed items stay `recorded` (Origin in the API; D12); a PNG and 301 characters make no call (Image instead of a PDF, Question over the limit); 128 tokens give `question_too_long_for_model` without a call (Question too long for the embedding model).
+- [x] 3.15 RED `tests/unit/api/test_live_routes.py`: a timeout gives `live_call_failed`, not an outcome, counted at worst case (Provider does not respond); a missing model gives `embedding_model_missing` without a call (Embedding model missing); cap and budget give distinct codes (Cap reached with money left); two simultaneous requests at 90 make one call (Two requests for the last call); a call added after start counts (Call made by another command).
+- [x] 3.16 RED `tests/unit/api/test_live_routes.py`: after one live receipt and one live question the ledger has two more calls, every other data file is byte for byte the same and there is no new temporary file (Live calls and the recordings).
+- [x] 3.17 GREEN the live pair in `app/api/service.py` with `anthropic_extractor`, `anthropic_answer_writer` and `answering_retriever`, never the `Recording*` wrappers; error mapping by type in `app/api/errors.py` (D12, D15).
+- [x] 3.18 REFACTOR; GATE.
 - [ ] 3.19 (user) Ask for SHIP `feat(api): answer policy questions and allow approved live calls`; review; squash-merge.
 
 ## Phase 6: The page

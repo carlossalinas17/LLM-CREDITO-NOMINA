@@ -57,7 +57,13 @@ class ErrorCode(StrEnum):
     PDF_TOO_LARGE = "pdf_too_large"
     XML_TOO_LARGE = "xml_too_large"
     TOO_MANY_PAGES = "too_many_pages"
+    QUESTION_LENGTH = "question_length"
+    QUESTION_TOO_LONG_FOR_MODEL = "question_too_long_for_model"
     NO_RECORDING = "no_recording"
+    CALL_CAP_REACHED = "call_cap_reached"
+    BUDGET_REACHED = "budget_reached"
+    EMBEDDING_MODEL_MISSING = "embedding_model_missing"
+    LIVE_CALL_FAILED = "live_call_failed"
     INTERNAL_ERROR = "internal_error"
 
 

@@ -11,14 +11,15 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.api.errors import error_response, install_error_handlers
 from app.api.limits import BodyLimit
-from app.api.presenters import present_catalog, present_receipt
-from app.api.schemas import CatalogResult, ReceiptResult
+from app.api.presenters import present_answer, present_catalog, present_receipt
+from app.api.schemas import CatalogResult, PolicyResult, QuestionRequest, ReceiptResult
 from app.api.service import DemoService, RequestRefused
 from app.settings import MAX_BODY_BYTES, MAX_UPLOAD_BODY_BYTES, ErrorCode, Mode
 
 _LOG = logging.getLogger(__name__)
 
 _UPLOAD_PATH = "/api/receipts/analysis"
+_QUESTION_PATH = "/api/questions/answer"
 
 # How a client names this machine in the `Host` header.
 _THIS_MACHINE = re.compile(r"(127\.0\.0\.1|localhost|\[::1\])(:\d+)?", re.IGNORECASE)
@@ -104,16 +105,21 @@ def create_app(service: DemoService, mode: Mode) -> FastAPI:
     # Not `async`: an analysis would stop every other request, so each one runs in a thread.
     @app.get("/api/catalog")
     def catalog() -> CatalogResult:
-        return present_catalog(mode)
+        return present_catalog(mode, service.questions)
 
     @app.post("/api/samples/{sample_id}/analysis")
     def analyze_sample(sample_id: str) -> ReceiptResult:
         return present_receipt(*service.analyze_sample(sample_id))
 
+    @app.post("/api/questions/{question_id}/answer")
+    def answer_listed(question_id: str) -> PolicyResult:
+        return present_answer(*service.answer_listed(question_id))
+
     if mode is Mode.PUBLIC:
-        # It declares no file, so the framework answers without reading the body.
+        # It declares no body, so the framework answers without reading what was sent.
         @app.post(_UPLOAD_PATH)
-        def refuse_upload() -> ReceiptResult:
+        @app.post(_QUESTION_PATH)
+        def refuse_input() -> None:
             raise RequestRefused(ErrorCode.PUBLIC_DEMO)
     else:
 
@@ -121,5 +127,9 @@ def create_app(service: DemoService, mode: Mode) -> FastAPI:
         def analyze_upload(pdf: UploadFile, xml: UploadFile | None = None) -> ReceiptResult:
             reference = None if xml is None else xml.file.read()
             return present_receipt(*service.analyze_upload(pdf.file.read(), reference))
+
+        @app.post(_QUESTION_PATH, dependencies=[Depends(_from_the_page)])
+        def answer_free(asked: QuestionRequest) -> PolicyResult:
+            return present_answer(*service.answer_free(asked.question))
 
     return app
