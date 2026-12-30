@@ -3,9 +3,9 @@
 The client is given, so this module does not import the SDK. Every call spends money, so the
 extractor cannot be built without a SpendGuard.
 
-The shapes of the request and of the response follow the documentation. No real call has
-confirmed them yet. What such a call may correct is in `messages_request`, in `_text_of` and in
-the names of the usage fields that `extract` reads.
+The shapes of the request and of the response follow the documentation, and the recorded run
+of 2026-12-30 confirmed them: every call was accepted. They live in `messages_request`, in
+`_text_of` and in the names of the usage fields that `extract` reads.
 """
 
 import json

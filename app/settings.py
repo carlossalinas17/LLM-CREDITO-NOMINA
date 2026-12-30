@@ -35,7 +35,7 @@ EXTRACTION_MODEL_IDS = {
 BEDROCK_REGION = "us-east-1"
 ANTHROPIC_REGION = "workspace-default"  # the request names no region, so the workspace decides
 
-# Provisional: no real call has been made yet, and the first one settles them (task 7d.10).
+# Kept after the recorded run of 2026-12-30: at most 1,535 output and 2,694 input tokens seen.
 MAX_OUTPUT_TOKENS = 16_000  # what the model thinks counts too
 INPUT_MARGIN_TOKENS = 2_000  # added to the size of the request, for what the service adds
 READ_TIMEOUT_SECONDS = 300  # a call that is cut off may still be charged
