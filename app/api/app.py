@@ -2,11 +2,17 @@
 
 import logging
 import re
+from html import escape
 from http import HTTPMethod
+from pathlib import Path
+from string import Template
 from time import perf_counter
 
 from fastapi import Depends, FastAPI, Request, UploadFile
+from fastapi.responses import HTMLResponse, Response
 from fastapi.telemetry import TelemetryConfig
+from starlette.datastructures import MutableHeaders
+from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.api.errors import error_response, install_error_handlers
@@ -14,12 +20,21 @@ from app.api.limits import BodyLimit
 from app.api.presenters import present_answer, present_catalog, present_receipt
 from app.api.schemas import CatalogResult, PolicyResult, QuestionRequest, ReceiptResult
 from app.api.service import DemoService, RequestRefused
+from app.labels import ERROR_LABELS
 from app.settings import MAX_BODY_BYTES, MAX_UPLOAD_BODY_BYTES, ErrorCode, Mode
 
 _LOG = logging.getLogger(__name__)
 
 _UPLOAD_PATH = "/api/receipts/analysis"
 _QUESTION_PATH = "/api/questions/answer"
+
+_STATIC = Path(__file__).parent / "static"
+# The only files that are served, with their type: the system can give a wrong one to a `.js`.
+_ASSETS = {"app.css": "text/css", "app.js": "text/javascript"}
+_LOCAL_CONTROLS = "<!-- local controls -->"
+
+# Nothing of another site and nothing inline, so markup that got into the page would run nothing.
+_CONTENT_POLICY = "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
 
 # How a client names this machine in the `Host` header.
 _THIS_MACHINE = re.compile(r"(127\.0\.0\.1|localhost|\[::1\])(:\d+)?", re.IGNORECASE)
@@ -35,7 +50,8 @@ _NO_TELEMETRY: TelemetryConfig = {
 
 
 class RequestLog:
-    """Log one line per request, and answer any error that nothing else handled.
+    """Log one line per request, and answer any error that nothing else handled. Every response
+    goes through here, so each one gets the content policy.
 
     It has to be the outermost middleware. An error that gets past it reaches the server, which
     logs its message and its traceback, and those can hold data of a receipt.
@@ -54,6 +70,7 @@ class RequestLog:
             nonlocal status
             if message["type"] == "http.response.start":
                 status = message["status"]
+                MutableHeaders(scope=message)["Content-Security-Policy"] = _CONTENT_POLICY
             await send(message)
 
         started = perf_counter()
@@ -89,6 +106,17 @@ def _from_the_page(request: Request) -> None:
         raise RequestRefused(ErrorCode.FORBIDDEN_REQUEST)
 
 
+def _page(mode: Mode) -> str:
+    """The page. The controls of a local mode are not hidden in public: they are not in it."""
+    page = (_STATIC / "index.html").read_text(encoding="utf-8")
+    controls = ""
+    if mode is not Mode.PUBLIC:
+        template = Template((_STATIC / "local-controls.html").read_text(encoding="utf-8"))
+        codes = (ErrorCode.PDF_TOO_LARGE, ErrorCode.XML_TOO_LARGE)
+        controls = template.substitute({code: escape(ERROR_LABELS[code]) for code in codes})
+    return page.replace(_LOCAL_CONTROLS, controls)
+
+
 def create_app(service: DemoService, mode: Mode) -> FastAPI:
     """Build the app. No route declares a query parameter, so a question in a URL is not read."""
     app = FastAPI(
@@ -101,6 +129,20 @@ def create_app(service: DemoService, mode: Mode) -> FastAPI:
         BodyLimit, default=MAX_BODY_BYTES, by_path={_UPLOAD_PATH: MAX_UPLOAD_BODY_BYTES}
     )
     app.add_middleware(RequestLog)  # the last one is the outermost
+
+    page = _page(mode)
+    assets = {name: (_STATIC / name).read_bytes() for name in _ASSETS}
+
+    @app.get("/")
+    def show_page() -> HTMLResponse:
+        return HTMLResponse(page)
+
+    @app.get("/static/{name}")
+    def show_asset(name: str) -> Response:
+        """Always the whole file: `FileResponse` has its own errors, in English, for a `Range`."""
+        if name not in assets:
+            raise HTTPException(404)
+        return Response(assets[name], media_type=_ASSETS[name])
 
     # Not `async`: an analysis would stop every other request, so each one runs in a thread.
     @app.get("/api/catalog")

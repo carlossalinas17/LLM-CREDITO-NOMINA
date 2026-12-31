@@ -1,0 +1,18 @@
+<section class="panel local">
+    <h2>Recibo sintético o pregunta libre</h2>
+    <p>Use solo recibos sintéticos. No envíe documentos ni datos de personas reales.</p>
+    <div class="panels">
+      <div>
+        <label for="pdf">Recibo en PDF</label>
+        <input type="file" id="pdf" accept=".pdf" required data-too-large="$pdf_too_large">
+        <label for="xml">XML del recibo (opcional)</label>
+        <input type="file" id="xml" accept=".xml" data-too-large="$xml_too_large">
+        <button type="button" id="ask-upload" disabled>Analizar el archivo</button>
+      </div>
+      <div>
+        <label for="free-text">Pregunta libre</label>
+        <textarea id="free-text" rows="5"></textarea>
+        <button type="button" id="ask-free-text" disabled>Consultar</button>
+      </div>
+    </div>
+  </section>

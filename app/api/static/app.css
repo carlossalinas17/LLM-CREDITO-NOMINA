@@ -1,0 +1,207 @@
+:root {
+  --ink: #1c2733;
+  --soft: #51606f;
+  --line: #ccd4dc;
+  --accent: #14507d;
+  --good: #1b6336;
+  --bad: #9c2a1c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden],
+p:empty,
+ul:empty {
+  display: none !important;
+}
+
+body {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 1rem;
+  color: var(--ink);
+  background: #f5f7f9;
+  font: 1rem/1.5 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 0.5rem;
+  line-height: 1.25;
+}
+
+ul {
+  margin: 0.25rem 0;
+  padding-left: 1.25rem;
+}
+
+#mode,
+#origin {
+  display: inline-block;
+  margin: 0;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--accent);
+  border-radius: 1rem;
+  color: var(--accent);
+  background: #fff;
+  font-weight: 600;
+}
+
+.notices {
+  margin-bottom: 1rem;
+}
+
+.panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: 1rem;
+}
+
+.panel,
+#result {
+  margin: 0 0 1rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+}
+
+select,
+input,
+textarea,
+button {
+  width: 100%;
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.6rem;
+  border: 1px solid var(--soft);
+  border-radius: 0.25rem;
+  color: inherit;
+  background: #fff;
+  font: inherit;
+}
+
+button {
+  border-color: var(--accent);
+  color: #fff;
+  background: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid #b36b00;
+  outline-offset: 2px;
+}
+
+#error {
+  padding: 1rem;
+  border-left: 4px solid var(--bad);
+  color: var(--bad);
+  background: #fff;
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: baseline;
+}
+
+#capacity {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--accent);
+  background: #f5f7f9;
+}
+
+#capacity-amount {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  width: 38%;
+  padding: 0.6rem 0.5rem;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+th:first-child {
+  width: 24%;
+}
+
+td p {
+  margin: 0;
+}
+
+/* A clause keeps its line breaks. */
+td li {
+  white-space: pre-line;
+}
+
+.evidence,
+.nothing {
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+.decision {
+  font-weight: 600;
+}
+
+.accepted,
+.answered {
+  color: var(--good);
+}
+
+.in_review,
+.withheld {
+  color: var(--bad);
+}
+
+/* On a phone the name goes above, and what was read stays beside what was decided. */
+@media (max-width: 40rem) {
+  tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-top: 1px solid var(--line);
+  }
+
+  th,
+  td,
+  th:first-child {
+    width: auto;
+    border: 0;
+  }
+
+  tr > :first-child {
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+  }
+
+  thead tr > :first-child {
+    display: none;
+  }
+}

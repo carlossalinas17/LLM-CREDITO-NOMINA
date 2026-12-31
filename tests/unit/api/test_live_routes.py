@@ -8,7 +8,7 @@ import hashlib
 import json
 import shutil
 import tempfile
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from threading import Barrier
 from types import SimpleNamespace
@@ -20,26 +20,21 @@ from fastapi import FastAPI
 
 from app.api.app import create_app
 from app.api.service import demo_service
-from app.composition import approve, load_policy, spend_guard
-from app.infrastructure.answer_schema import SYSTEM_PROMPT as ANSWER_PROMPT
+from app.composition import spend_guard
 from app.infrastructure.local_embedder import EmbeddingModel
-from app.settings import DATA_DIR, EMBEDDING_DIMENSIONS, Mode, Provider
+from app.settings import DATA_DIR, Mode
 from eval.corpus.pdf_layouts import render_layout_a
-from tests.corpus import PRINTED, extraction_of, pdf_with_pages
-from tests.fakes import StubEmbeddingModel, StubMessagesClient, text_block
+from tests.corpus import PRINTED, pdf_with_pages
 from tests.ledger import write_ledger
-from tests.receipts import response_of
+from tests.live import ANSWER, APPROVAL, QUOTE, StubLocalModel, StubProvider
 from tests.web import client_of, send
 
 RFC = "ZUQX850230AB4"  # synthetic
 SITE = "http://127.0.0.1:8000"
 FROM_THE_PAGE = {"X-Requested-With": "nomina-demo"}
-APPROVAL = approve(Provider.ANTHROPIC, True, "", {"NOMINA_ALLOW_SPEND": "1"})
 RECORDED = "¿Cuál es el tope de descuento?"  # its reply and its vector are committed
 NEW = f"¿Qué tope de descuento se aplica a {RFC}?"
 RECEIPT = render_layout_a(PRINTED)  # 12,000.00 before a loan of 2,000.00; it was never recorded
-QUOTE = " ".join(load_policy(DATA_DIR)[7].text.split()[:6])
-ANSWER = "Hay un tope de descuento."
 MESSAGES = {
     "question_too_long_for_model": (
         "La pregunta es demasiado larga para el modelo de búsqueda, que lee menos de 128 tokens "
@@ -65,29 +60,6 @@ MESSAGES = {
 }
 
 
-class StubProvider(StubMessagesClient):
-    """Answers a receipt and a question, each with its own reply."""
-
-    def create(self, **request: Any) -> SimpleNamespace:
-        response = super().create(**request)
-        reply = response_of(extraction_of(PRINTED))
-        if request["system"] == ANSWER_PROMPT:
-            reply = {"answer": ANSWER, "citations": [{"passage_id": "8", "quote": QUOTE}]}
-        return SimpleNamespace(
-            content=[text_block(json.dumps(reply))],
-            stop_reason=response.stop_reason,
-            usage=response.usage,
-        )
-
-
-class StubLocalModel(StubEmbeddingModel):
-    """Its vectors have the length of the committed ones."""
-
-    def embed(self, documents: Sequence[str]) -> Iterator[Sequence[float]]:
-        for vector in super().embed(documents):
-            yield [*vector, *[0.0] * (EMBEDDING_DIMENSIONS - len(vector))]
-
-
 @pytest.fixture
 def data(data_dir: Path, tmp_path: Path) -> Path:
     return shutil.copytree(data_dir, tmp_path / "data")
@@ -95,7 +67,7 @@ def data(data_dir: Path, tmp_path: Path) -> Path:
 
 @pytest.fixture
 def provider() -> StubProvider:
-    return StubProvider()
+    return StubProvider(PRINTED)
 
 
 @pytest.fixture

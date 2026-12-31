@@ -13,7 +13,8 @@ Mode: Strict TDD. Delivery: one pull request per slice into `develop`; each slic
 | S2c | 2c.1 to 2c.11 | 2c.12 (user): commit and PR, review, squash-merge | `feat/s2c-local-upload` (over `3629c94`, S2b merged as #39), not committed |
 | S3 part A | 3.1 to 3.6 | (user): commit and PR of its own, review, squash-merge | `feat/s3a-call-cap` (over `0e71a44`, S2c merged as #40), not committed |
 | S3 part B | 3.7 to 3.18 | 3.19 (user): commit and PR, review, squash-merge | `feat/s3b-policy-and-live` (over `8a864ec`, part A merged as #41), pushed as `17f7682`; the correction below is staged, not committed |
-| S4 to S5b, release | None | All | Not started |
+| S4 | 4.1 to 4.8 | 4.9 (user): commit and PR with `size:exception`, review, squash-merge. 4.10 to 4.15 (user): manual checks and video | `feat/s4-demo-page` (over `d08451d`, S3 part B merged as #42), staged with its correction, not committed |
+| S5a, S5b, release | None | All | Not started |
 
 ## S5-0: TDD Cycle Evidence
 
@@ -531,3 +532,122 @@ Recorded, not fixed:
 - With the ledger locked by another process at `reserve`, the response is `live_call_failed`, whose message says that the call may have been charged, although no call was made (finding 3).
 - A shown quote can differ from its clause in whitespace, because the check of the core ignores it. The page of S4 must not highlight a quote by exact match (finding 4).
 - If the ledger is deleted while the app runs, the cap and the budget start again from zero, because `read_ledger` takes a missing file as empty (finding 5).
+
+## S4: TDD Cycle Evidence
+
+The page. One pull request with an accepted `size:exception`. Baseline: 1651 passed on `d08451d` (reported at launch, not run again). Safety net run before the first change: 310 passed (API, labels, tools, architecture).
+
+| Task | Test file | Layer | Safety net | RED | GREEN | TRIANGULATE | REFACTOR |
+|---|---|---|---|---|---|---|---|
+| 4.1 to 4.3 | `tests/unit/api/test_page.py` | HTTP in process | 310 passed | `31 failed, 6 passed`: `assert 404 == 200`, no content policy in any response. The 6 are about files that must not be served | `29 passed`, and 8 that waited for the script, the stylesheet and a correction of the test itself (it refused any HTML comment, not only the marker); `37 passed` with them | Three modes; nine responses and the unexpected error for the policy; six other names under `/static/`; every code that comes without a label | None needed |
+| 4.4 | `tests/unit/api/test_page_script.py` | The real script in Node, against a real server on loopback | `test_unexpected_error.py` green after its server helper moved to `tests/web.py` | With an empty script, `39 failed, 10 passed` (the 10 are that other file): `assert '' == 'Demo pública...'`, `ask-sample is disabled` | `39 passed in 25.92s` | Clean, altered and extraordinary receipts; answered and not in the policy; upload with and without XML, and an image; the 19 error codes; three answers that are not of the API; limits changed on the server; 8 amounts, from 0 to 123,456,789 cents | `goToOutcome` shared, after the check in a browser |
+| 4.5 | `tests/unit/api/test_page.py` | HTTP in process | In the row above | `app.css` answered 500: the file did not exist | `76 passed in 28.06s`, with the script tests | N/A: a stylesheet. Looked at in a browser | Margin of the notices |
+| 4.6 | `tests/unit/api/test_manual_live_app.py` | HTTP, with stubs and a copy of the data | In the 310; `test_live_routes.py` green after its stubs moved to `tests/live.py` | `ModuleNotFoundError: No module named 'tests.manual_live_app'` | `343 passed in 77.17s`, all of `tests/unit/api` | An amount, a name and a question with markup; the committed data unchanged; address, port and no file left | The copy of the data shared with `conftest.py` |
+| 4.7 | `tests/unit/tools/test_ci_without_aws.py` | Unit | N/A (new) | With a checker that finds nothing, `12 failed, 2 passed` | `14 passed in 0.07s` | 12 forbidden lines and one accepted workflow | None needed |
+
+23 temporary changes of the page, in a copy outside the repository: 22 caught at once. The other one (amounts under one peso) was not, so the test of the 8 amounts was added, and it is caught.
+
+Existing tests changed: only where shared helpers live (`served` to `tests/web.py`, the two stubs to `tests/live.py`, the copy of the data to `tests/corpus.py`). No assertion changed.
+
+## S4: How the script is tested
+
+`tests/browser.mjs` runs the real `app.js` in Node over a small page that has only what the script uses, with real requests to a real server. It is test-only, has no dependency, and was not in the tasks. Without Node those tests are skipped, with the reason shown (since the correction below, they fail in CI). This machine has Node 24. The runner image of CI is expected to have Node, but that was not checked: look for skipped tests in the first run. It is not a browser: layout, focus and the content policy are only in the check below.
+
+## S4: Load of the page (4.8), 2026-12-30
+
+- `python -m app.api --port 0`, in a temporary copy with generated samples (this worktree has no corpus) and no key in the environment. `GET /`: 200, `text/html`, with the three notices and the sentence about the rules, and no input or text area. `/static/app.js` 200 `text/javascript`, `/static/app.css` 200 `text/css`, `/static/local-controls.html` 404. `/api/catalog`: public, 6 samples, 20 questions. `nomina-025`: "Respuesta grabada", capacity withheld. Every response with the content policy.
+- The process was stopped, and a connection to its port was refused.
+- Also with Edge 159, headless, on this machine, 1280 and 360 pixels wide, over the public demo and the launcher: no horizontal scroll; the result scrolls to its start; `$2,800.00` and "Respuesta en vivo"; the markup printed as its characters, with no image and no dialog; a PDF of 5 MB and one byte refused with no request sent; an inline script blocked by the policy; no exception. Both servers stopped, ports refused.
+- This does not replace 4.10 to 4.13, which are of the user, on a real phone.
+
+## S4: Work Unit Evidence
+
+| Evidence | Value |
+|---|---|
+| Focused tests | `uv run pytest tests/unit/api/test_page.py tests/unit/api/test_page_script.py tests/unit/api/test_manual_live_app.py tests/unit/tools/test_ci_without_aws.py --no-cov -q`: 103 passed |
+| Runtime harness | The load of the page, above |
+| Rollback boundary | `app/api/static/`, the two page routes, `_page` and the header in `app/api/app.py`, and the new tests. No other route, schema or label changed |
+
+## S4: GATE, 2026-12-30
+
+| Command | Result |
+|---|---|
+| `uv sync --locked` | Exit 0, 38 packages checked |
+| `uv run ruff format --check .` | Exit 0, 184 files already formatted |
+| `uv run ruff check .` | Exit 0, all checks passed |
+| `uv run mypy` | Exit 0, no issues in 184 source files |
+| `uv run pytest` | Exit 0, 1754 passed, 17 deselected, none skipped, `app/core` coverage 100.00% |
+| `uv run python -m eval run --check` | Exit 0, `README.md` up to date |
+| `git diff --stat -- data`, also with `--cached` | Empty; the ledger has the same SHA-256 (`9974f7687fb9...`) |
+
+## S4: Size
+
+553 changed production lines, over the forecast of 370-420 and under the stop at 600: `app.css` 207, `app.js` 199, `index.html` 87, `app.py` 42, `local-controls.html` 18. The stylesheet is what passes the forecast (80-100 for it in the design): it has one declaration per line. It is also what A7 would cut.
+
+## S4: Decisions and open points
+
+- The page has one result area under both panels. A new result replaces the one before.
+- D18 says that `app.js` holds no copy. The texts for a code that the API sends without a label (status, decision, outcome, capacity) are `data-` attributes of `index.html`, and a test compares them with the schemas.
+- The limits of the files are those of the catalog. The catalog has no messages, so the server writes its own two (`pdf_too_large`, `xml_too_large`) in `local-controls.html` when it builds the page. No endpoint and no field was added.
+- Only the size of the files is checked before sending. The pages, the length of a question and an empty question are answered by the server.
+- `/static/` serves two names, not a directory: the other two HTML files are not public.
+- No control has a `name` and there is no form, so a browser without the script cannot put a question in the URL.
+- An answer without a `code` (a proxy, an HTML page) or no connection has one text of the page. The `Too Many Requests` of the HTTP API of S5b would be shown that way.
+- A quote is shown beside the whole clause and is not highlighted, because it can differ from it in whitespace.
+- The launcher answers only its own two receipts: any other PDF gives `live_call_failed`. It gives the same answer to every question, so one that does not retrieve clause 8 is shown as withheld. The banner says "llamadas reales" because the mode is the live one; no real call is made.
+- The browser asks for `/favicon.ico` and gets a 404. There is no icon.
+- The antivirus of this machine adds its own script to pages over HTTP and edits the policy header on the way to the browser. It is not in what the server sends, but it can be seen in the developer tools.
+- For 4.10: on a phone, `python -m app.api --host 0.0.0.0` needs `python -m eval corpus` first, and the firewall of Windows may ask.
+- For REL.3: `python -m app.api` and `python -m tests.manual_live_app` are not in the commands of `AGENTS.md` yet.
+
+## S4: Correction after the independent verification, 2026-12-30
+
+Verdict of the verification: pass with notes, nothing critical, high or medium. It tried 41 mutants: 29 killed, 12 survived. This is the one bounded correction of S4, with seven items. Safety net: 124 passed (page, script, launcher, `tests/unit/tools`).
+
+| Item | Test file | Layer | Safety net | RED | GREEN | TRIANGULATE | REFACTOR |
+|---|---|---|---|---|---|---|---|
+| K1. The two files of the page ignore `Range` | `test_page.py` | HTTP in process | 124 passed | 8 failed: 400 "Only support bytes range", 400 "Malformed range header.", 416 with no body, 206 | `165 passed in 59.39s`, the focused run of all the items but K6 in its last form | Four headers, one of them valid, for each file; the whole content and its type | None needed |
+| K2. An unexpected body has a message | `test_page_script.py` | The real script in Node | 124 passed | 10 failed: an empty error for a code without a message; `TypeError` in `showReceipt`, `showAnswer`, the origin and the catalog; `ask-question is disabled` after a failed catalog | In the run above | A receipt and an answer, `{}`, `null` and a result with no origin, each after a good result; a catalog that is empty, half, HTML, or an error of the API | A first version passed with 72 changed lines; it was replaced by this one, with 38, and RED was seen again |
+| K3. The focus outline has enough contrast | `test_page.py` | Unit, over the stylesheet | 124 passed | `['#fff', '#f5f7f9'] == []` | In the run above | Both backgrounds, and the test fails if the stylesheet gets a third one | None needed |
+| K4. The heading of the local controls | `test_page.py` | HTTP in process | 124 passed | 2 failed: the new text was not in the page | In the run above | Both local modes. No test read the old text | N/A |
+| K5. The origin changes with each result. No production code changed | `test_page_script.py` | The real script in Node | 124 passed | It passed at once: the code was correct. With an origin that is written only once, it fails | In the run above | Recorded, not asked, recorded again | N/A |
+| K6. In CI a missing Node is a failure | `test_node_lookup.py` (new) | Unit | N/A (new) | `ImportError: cannot import name 'find_node'` | `4 passed in 1.01s` | `CI` set, empty and not set; Node found | The lookup reads `CI` itself: with the environment as an argument, a failure printed the start of it |
+| K7. More spellings in the checker of CI | `test_ci_without_aws.py` | Unit | 124 passed | 14 failed: `not enough values to unpack (expected 1, got 0)` | In the run above | 10 spellings, 4 calls to another workflow, and 2 more accepted lines | None needed |
+
+7 temporary changes of the code, all caught and restored: the origin written once; the error of the catalog not shown; a code accepted without its message; no way to try again; the page always loaded again; the buttons left disabled; a missing Node always skipped.
+
+- **K1**: `create_app` reads the two files once, and the answer is always the whole file, with 200. There is no `ETag` or `Last-Modified` now, so a browser may load both files (10 KB) on each visit. Also checked over a real socket, with the three headers of the finding: 200, the whole file and the content policy.
+- **K2**: `call` shows the answer inside its own `try`, so anything that cannot be shown ends in `copy.no_response`, with no result in view. After a failed catalog there is nothing to ask for, so any button loads the page again; if not, the buttons would be enabled and do nothing. A catalog with empty lists is accepted as it comes: no message.
+- **K3**: `#b36b00` in place of `#d98200`. Contrast: 4.18:1 on white and 3.90:1 on the background of the page (`#f5f7f9`). Before: 2.94:1 and 2.74:1.
+- **K4**: "Recibo sintético o pregunta libre".
+- **K6**: `needs_node` is gone: `visit` looks for Node, so no test can use the page without that check. With Node out of the PATH: 64 failed with `CI=true`, 64 skipped without it, and the reason says that what the page shows is not checked.
+- **K7**: any `secrets`, any `id-token` that is not `none` in the same line, any `write-all`, and `aws` as a command after any other one. A call to another workflow is listed as `not checkable: ...`. `ci.yml` passes and was not edited. The checker reads lines, not YAML: a local composite action (`uses: ./...`), a script that calls AWS, and text after ` #` inside quotes are not seen.
+- `tests/browser.mjs` counts how many times the script asks to load the page again, keeps every listener of a click, and writes nothing for an undefined text, as a browser does.
+
+| Evidence | Value |
+|---|---|
+| Focused tests | `uv run pytest tests/unit/api/test_page.py tests/unit/api/test_page_script.py tests/unit/api/test_manual_live_app.py tests/unit/tools --no-cov -q`: 164 passed |
+| Runtime harness | The script in Node against a real server on loopback, and the ranges over HTTP. The correction was not looked at in a real browser: the new colour, the heading and the reload are for 4.10 to 4.13. No paid call and no key |
+| Rollback boundary | `assets` and `show_asset` in `app.py`; `call`, `ask`, `setUp` and `start` in `app.js`; one line of `app.css` and one of `local-controls.html`; `find_node`; the two expressions of `test_ci_without_aws.py`; and their tests |
+
+| Command | Result |
+|---|---|
+| `uv run ruff format --check .` | Exit 0, 185 files already formatted |
+| `uv run ruff check .` | Exit 0, all checks passed |
+| `uv run mypy` | Exit 0, no issues in 185 source files |
+| `uv run pytest -q -rs` | Exit 0, 1794 passed, 17 deselected, none skipped, `app/core` coverage 100.00% |
+| `uv run python -m eval run --check` | Exit 0, `README.md` up to date |
+| `git diff --stat -- data`, also with `--cached` | Empty |
+
+Size of the correction: 31 production lines added and 21 removed: `app.js` 23 and 15, `app.py` 6 and 4, `app.css` 1 and 1, `local-controls.html` 1 and 1. The slice is now 563 changed production lines (it was 553): `app.css` 207, `app.js` 207, `index.html` 87, `app.py` 44, `local-controls.html` 18. Under the stop at 600.
+
+## Known limits after the S4 verification
+
+Recorded, not fixed:
+
+- An amount above 2^53 cents (over 90 trillion pesos) loses precision in the page.
+- A field with evidence but no value hides its evidence. No committed recording has that case.
+- No listed answer cites two different clauses, so no recorded answer exercises the pairing of each quote with its clause.
+- The launcher deletes its temporary folder on Ctrl+C but not on Ctrl+Break.
+- No test looks at the page while a request is in flight (the old result hidden, the buttons disabled): those two mutants survive.
+- The 400 of uvicorn for a malformed HTTP request never reaches the app, and has no content policy.
