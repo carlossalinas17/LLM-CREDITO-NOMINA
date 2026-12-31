@@ -19,3 +19,6 @@ data/synthetic/corpus/
 # Local configuration and secrets
 .env
 .env.*
+
+# Written in the image only: the commit that it was built from
+/COMMIT

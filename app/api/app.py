@@ -15,10 +15,17 @@ from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.api.config import NO_COMMIT
 from app.api.errors import error_response, install_error_handlers
 from app.api.limits import BodyLimit
 from app.api.presenters import present_answer, present_catalog, present_receipt
-from app.api.schemas import CatalogResult, PolicyResult, QuestionRequest, ReceiptResult
+from app.api.schemas import (
+    CatalogResult,
+    HealthResult,
+    PolicyResult,
+    QuestionRequest,
+    ReceiptResult,
+)
 from app.api.service import DemoService, RequestRefused
 from app.labels import ERROR_LABELS
 from app.settings import MAX_BODY_BYTES, MAX_UPLOAD_BODY_BYTES, ErrorCode, Mode
@@ -117,8 +124,12 @@ def _page(mode: Mode) -> str:
     return page.replace(_LOCAL_CONTROLS, controls)
 
 
-def create_app(service: DemoService, mode: Mode) -> FastAPI:
-    """Build the app. No route declares a query parameter, so a question in a URL is not read."""
+def create_app(service: DemoService | None, mode: Mode, commit: str = NO_COMMIT) -> FastAPI:
+    """Build the app. No route declares a query parameter, so a question in a URL is not read.
+
+    Without a service, because its data is not valid, the page still loads and every route of the
+    API says that the demo is not ready.
+    """
     app = FastAPI(
         openapi_url=None,  # nor the pages of documentation, which load scripts of another site
         redirect_slashes=False,  # a redirect repeats the URL
@@ -143,6 +154,19 @@ def create_app(service: DemoService, mode: Mode) -> FastAPI:
         if name not in assets:
             raise HTTPException(404)
         return Response(assets[name], media_type=_ASSETS[name])
+
+    if service is None:
+
+        @app.api_route("/api/{path:path}", methods=list(HTTPMethod))
+        def not_ready() -> None:
+            raise RequestRefused(ErrorCode.NOT_READY)
+
+        return app
+
+    @app.get("/api/health")
+    def health() -> HealthResult:
+        """Whoever builds the service checks its data first, so here there is nothing to check."""
+        return HealthResult(mode=mode, commit=commit)
 
     # Not `async`: an analysis would stop every other request, so each one runs in a thread.
     @app.get("/api/catalog")

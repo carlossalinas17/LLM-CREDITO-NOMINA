@@ -127,6 +127,7 @@ ERROR_LABELS = {
     ErrorCode.LIVE_CALL_FAILED: (
         "La llamada real al modelo falló o no hubo respuesta. Es posible que se haya cobrado."
     ),
+    ErrorCode.NOT_READY: "La demo no está disponible: no se pudieron cargar sus datos.",
     ErrorCode.INTERNAL_ERROR: "Ocurrió un error inesperado. Intente de nuevo.",
 }
 

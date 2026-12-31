@@ -1,5 +1,5 @@
 """Send one request to an app in this process, with no server and no socket, or serve it on this
-machine.
+machine, in this process or in its own.
 
 `httpx` is used directly: the test client of Starlette asks for another package, `httpx2`, and
 warns that `httpx` is deprecated there.
@@ -7,9 +7,13 @@ warns that `httpx` is deprecated there.
 
 import asyncio
 import logging
+import re
+import subprocess
 from collections.abc import Iterator
 from contextlib import contextmanager
-from threading import Thread
+from dataclasses import dataclass
+from pathlib import Path
+from threading import Thread, Timer
 from time import monotonic, sleep
 from typing import Any
 
@@ -53,3 +57,47 @@ def served(app: ASGIApp, access_log: bool) -> Iterator[str]:
         for name, attributes in before.items():
             vars(logging.getLogger(name)).update(attributes)
     assert not thread.is_alive()
+
+
+@dataclass
+class Demo:
+    address: str
+    output: str = ""  # everything it printed, known when it has stopped
+
+
+@contextmanager
+def serving(
+    command: list[str], cwd: Path, start_within: float = 30, stop_within: float = 10
+) -> Iterator[Demo]:
+    """Start a server, wait until it listens, and always stop it."""
+    process = subprocess.Popen(
+        command,
+        cwd=cwd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+    )
+    assert process.stdout is not None
+    printed, listening = [], None
+    # Reading a line waits without a limit. Without its process, the output ends.
+    too_late = Timer(start_within, process.kill)
+    too_late.start()
+    try:
+        for line in process.stdout:  # it ends if the process does
+            printed.append(line)
+            if listening := re.search(r"running on (http://127\.0\.0\.1:\d+)", line):
+                break
+        too_late.cancel()
+        assert listening, "".join(printed)
+        demo = Demo(listening[1])
+        yield demo
+    finally:
+        too_late.cancel()
+        try:
+            process.terminate()
+            rest, _ = process.communicate(timeout=stop_within)
+        finally:
+            process.kill()  # nothing happens if it has already stopped
+            process.wait()
+    demo.output = "".join(printed) + rest

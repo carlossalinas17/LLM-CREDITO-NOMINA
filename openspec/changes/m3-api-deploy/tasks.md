@@ -223,17 +223,17 @@ Manual checks and video: run the checks on the S4 branch while its PR is in revi
 
 ### S5a (200-240) | needs S4 | feat/s5a-container-image
 
-- [ ] 5a.1 RED `tests/unit/tools/test_secret_scan.py`: AWS and Anthropic key formats built at run time are found and clean text passes (DD "Contents of the public package": No credential).
-- [ ] 5a.2 GREEN `tools/secret_scan.py`; run it over `git ls-files` in the job `quality` of `.github/workflows/ci.yml`.
-- [ ] 5a.3 RED `tests/unit/api/test_health.py`: health gives public mode and the commit and nothing of the environment (DD "Health check": Valid data); unparsable recordings or missing samples give 503 on health and every API route (Damaged data, Image that cannot answer).
-- [ ] 5a.4 GREEN `self_check` in `app/api/service.py`; health and the not-ready app in `app/api/app.py`; commit read from the file `COMMIT` (D19).
-- [ ] 5a.5 RED then GREEN `tests/unit/api/test_public_entry.py`, `app/api/public.py`: always public, reads no variable, refuses an upload with a key set (Mode cannot be widened by a key; D6).
-- [ ] 5a.6 RED `tests/unit/tools/test_container_smoke.py`: the script fails on a failed health check, another commit, an empty list, a result not recorded, an accepted upload, an excluded path or package, or a key (Excluded contents; DD "Verified deployment": Another version answers).
-- [ ] 5a.7 GREEN `tools/container_smoke.py`, standard library only (D22).
-- [ ] 5a.8 GREEN `Dockerfile` (two stages, no default groups, corpus generated in the first, `COMMIT`, adapter line, `uvicorn` on port 8080), allowlist `.dockerignore`, `.gitignore` (D20, D21).
-- [ ] 5a.9 GREEN job `image` in `.github/workflows/ci.yml`: build, report the size, run without network and with a read-only file system except the temporary directory, pipe the smoke script into `docker exec` (DD "Package proven without AWS": Container in CI).
-- [ ] 5a.10 CHECK, unverified: base image pinned by digest, the adapter reaching the app on loopback, the image size. Note them in `openspec/changes/m3-api-deploy/apply-progress.md`.
-- [ ] 5a.11 REFACTOR; GATE; the job `image` is green on the pull request.
+- [x] 5a.1 RED `tests/unit/tools/test_secret_scan.py`: AWS and Anthropic key formats built at run time are found and clean text passes (DD "Contents of the public package": No credential).
+- [x] 5a.2 GREEN `tools/secret_scan.py`; run it over `git ls-files` in the job `quality` of `.github/workflows/ci.yml`.
+- [x] 5a.3 RED `tests/unit/api/test_health.py`: health gives public mode and the commit and nothing of the environment (DD "Health check": Valid data); unparsable recordings or missing samples give 503 on health and every API route (Damaged data, Image that cannot answer).
+- [x] 5a.4 GREEN `self_check` in `app/api/service.py`; health and the not-ready app in `app/api/app.py`; commit read from the file `COMMIT` (D19).
+- [x] 5a.5 RED then GREEN `tests/unit/api/test_public_entry.py`, `app/api/public.py`: always public, reads no variable, refuses an upload with a key set (Mode cannot be widened by a key; D6).
+- [x] 5a.6 RED `tests/unit/tools/test_container_smoke.py`: the script fails on a failed health check, another commit, an empty list, a result not recorded, an accepted upload, an excluded path or package, or a key (Excluded contents; DD "Verified deployment": Another version answers).
+- [x] 5a.7 GREEN `tools/container_smoke.py`, standard library only (D22).
+- [x] 5a.8 GREEN `Dockerfile` (two stages, no default groups, corpus generated in the first, `COMMIT`, adapter line, `uvicorn` on port 8080), allowlist `.dockerignore`, `.gitignore` (D20, D21).
+- [x] 5a.9 GREEN job `image` in `.github/workflows/ci.yml`: build, report the size, run without network and with a read-only file system except the temporary directory, pipe the smoke script into `docker exec` (DD "Package proven without AWS": Container in CI).
+- [x] 5a.10 CHECK, unverified: base image pinned by digest, the adapter reaching the app on loopback, the image size. Note them in `openspec/changes/m3-api-deploy/apply-progress.md`.
+- [x] 5a.11 REFACTOR; GATE; the job `image` is green on the pull request.
 - [ ] 5a.12 (user) Ask for SHIP `feat(deploy): build and test the container image`; review; squash-merge.
 
 ## Phase 8: Templates and deploy workflow
