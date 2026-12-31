@@ -6,12 +6,16 @@ without errors would return for a printed receipt.
 
 import io
 import random
+import shutil
 from collections.abc import Iterator
 from datetime import date
+from pathlib import Path
 
 from reportlab.pdfgen.canvas import Canvas
 
 from app.core.receipt import FieldName, LineKind, RawExtraction, RawField, RawLine
+from app.settings import DATA_DIR
+from eval.corpus.build import build_corpus
 from eval.corpus.identities import synthetic_employee, synthetic_employer
 from eval.corpus.records import (
     TRAVEL_EXPENSES,
@@ -38,6 +42,13 @@ def receipt_from_seed(seed: int) -> SyntheticReceipt:
         ),
         other_payments=(PayrollEntry(TRAVEL_EXPENSES, "VIÁTICOS", 40_000),),
     )
+
+
+def copy_of_data(target: Path) -> Path:
+    """The committed data, with the samples generated now: git ignores their files."""
+    shutil.copytree(DATA_DIR, target, ignore=shutil.ignore_patterns("corpus"))
+    build_corpus(target)
+    return target
 
 
 RECEIPT = receipt_from_seed(1)

@@ -1,22 +1,16 @@
 """An unexpected error leaves its type in the log, and nothing of what was being processed."""
 
-import logging
 import re
-from collections.abc import AsyncIterator, Iterator
-from contextlib import contextmanager
+from collections.abc import AsyncIterator
 from pathlib import Path
-from threading import Thread
-from time import monotonic, sleep
 from typing import Any
 
 import httpx
 import pytest
-import uvicorn
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse, StreamingResponse
 from opentelemetry.trace import NoOpTracer, Tracer, TracerProvider
 from starlette.requests import Request
-from starlette.types import ASGIApp
 
 from app.api.app import RequestLog, create_app
 from app.api.errors import install_error_handlers
@@ -24,7 +18,7 @@ from app.api.service import demo_service
 from app.core.document import DocumentText
 from app.core.receipt import RawExtraction
 from app.settings import Mode
-from tests.web import send
+from tests.web import send, served
 
 RFC = "ZUQX850230AB4"  # synthetic
 LEAK = f"unexpected text of {RFC}"
@@ -155,29 +149,6 @@ def test_the_telemetry_of_the_framework_is_off(
 
 
 # The same request to a real server, whose own log is read from its stderr.
-
-
-@contextmanager
-def served(app: ASGIApp, access_log: bool) -> Iterator[str]:
-    """Run uvicorn on a free port of the loopback address, in a thread that ends with the test."""
-    names = ("uvicorn", "uvicorn.error", "uvicorn.access", "uvicorn.asgi")
-    before = {name: vars(logging.getLogger(name)).copy() for name in names}
-    server = uvicorn.Server(uvicorn.Config(app, "127.0.0.1", 0, access_log=access_log))
-    thread = Thread(target=server.run, daemon=True)
-    thread.start()
-    try:
-        deadline = monotonic() + 10
-        while not server.started:
-            assert thread.is_alive() and monotonic() < deadline, "the server did not start"
-            sleep(0.01)
-        yield f"http://127.0.0.1:{server.servers[0].sockets[0].getsockname()[1]}"
-    finally:
-        server.should_exit = True
-        thread.join(10)
-        # uvicorn configures its loggers for the whole process, with the stderr of this test.
-        for name, attributes in before.items():
-            vars(logging.getLogger(name)).update(attributes)
-    assert not thread.is_alive()
 
 
 def test_a_server_shows_nothing_of_an_unexpected_error_nor_of_the_url(

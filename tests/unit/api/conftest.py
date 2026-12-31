@@ -2,24 +2,19 @@
 
 import logging
 import os
-import shutil
 import socket
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from app.settings import DATA_DIR
-from eval.corpus.build import build_corpus
+from tests.corpus import copy_of_data
 
 
 @pytest.fixture(scope="session")
 def data_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """The committed data beside samples rendered now: git ignores the files of the corpus."""
-    copy = tmp_path_factory.mktemp("demo") / "synthetic"
-    shutil.copytree(DATA_DIR, copy, ignore=shutil.ignore_patterns("corpus"))
-    build_corpus(copy)
-    return copy
+    return copy_of_data(tmp_path_factory.mktemp("demo") / "synthetic")
 
 
 @pytest.fixture(autouse=True)

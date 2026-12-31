@@ -200,14 +200,14 @@ Part B, questions and live mode.
 
 ### S4 (370-420, size:exception) | needs S3 | feat/s4-demo-page
 
-- [ ] 4.1 RED `tests/unit/api/test_page.py`, public: the served HTML has the three notices, the sentence that the rules run on each request, both panels, no file input and no text area; the catalog has the lists (DA "One page in Spanish": Public page; "Visible origin").
-- [ ] 4.2 RED `tests/unit/api/test_page.py`: local modes add upload and free text with the synthetic-receipts notice; every response has the Content-Security-Policy of the design; the script has no `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` or `eval(` and sends the D8 header (Markup in a value; D18).
-- [ ] 4.3 GREEN page and static routes and the CSP header in `app/api/app.py`; `app/api/static/index.html`, `app/api/static/local-controls.html`.
-- [ ] 4.4 GREEN `app/api/static/app.js`: `createElement` and `textContent` only; columns "Lo que leyó el modelo" and "Lo que decidieron las reglas" with the origin beside the heading; cents formatted by splitting digits, no arithmetic.
-- [ ] 4.5 GREEN `app/api/static/app.css`.
-- [ ] 4.6 Add the test-only launcher `tests/manual_live_app.py`: local live mode on loopback with a stub provider and temporary data and ledger, which writes the synthetic PDFs to upload; the stub returns fields from which the rules compute a capacity of 280,000 cents for one, and the name `<img src=x onerror=alert(1)>` for another; no key, no paid call.
-- [ ] 4.7 RED then GREEN `tests/unit/tools/test_ci_without_aws.py`: a checker rejects a workflow with an AWS action, secret or `id-token: write`, and `.github/workflows/ci.yml` (read-only) passes (DD "Paths and gates": AWS not available).
-- [ ] 4.8 REFACTOR; GATE; load the page from `python -m app.api`.
+- [x] 4.1 RED `tests/unit/api/test_page.py`, public: the served HTML has the three notices, the sentence that the rules run on each request, both panels, no file input and no text area; the catalog has the lists (DA "One page in Spanish": Public page; "Visible origin").
+- [x] 4.2 RED `tests/unit/api/test_page.py`: local modes add upload and free text with the synthetic-receipts notice; every response has the Content-Security-Policy of the design; the script has no `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` or `eval(` and sends the D8 header (Markup in a value; D18).
+- [x] 4.3 GREEN page and static routes and the CSP header in `app/api/app.py`; `app/api/static/index.html`, `app/api/static/local-controls.html`.
+- [x] 4.4 GREEN `app/api/static/app.js`: `createElement` and `textContent` only; columns "Lo que leyó el modelo" and "Lo que decidieron las reglas" with the origin beside the heading; cents formatted by splitting digits, no arithmetic.
+- [x] 4.5 GREEN `app/api/static/app.css`.
+- [x] 4.6 Add the test-only launcher `tests/manual_live_app.py`: local live mode on loopback with a stub provider and temporary data and ledger, which writes the synthetic PDFs to upload; the stub returns fields from which the rules compute a capacity of 280,000 cents for one, and the name `<img src=x onerror=alert(1)>` for another; no key, no paid call.
+- [x] 4.7 RED then GREEN `tests/unit/tools/test_ci_without_aws.py`: a checker rejects a workflow with an AWS action, secret or `id-token: write`, and `.github/workflows/ci.yml` (read-only) passes (DD "Paths and gates": AWS not available).
+- [x] 4.8 REFACTOR; GATE; load the page from `python -m app.api`.
 - [ ] 4.9 (user) Ask for SHIP `feat(ui): add the demo page` as one PR marked `size:exception`; review; squash-merge.
 
 Manual checks and video: run the checks on the S4 branch while its PR is in review, so a fix joins that PR; all of it before any S5b task.

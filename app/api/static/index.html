@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Preanálisis de un crédito de nómina</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Preanálisis de un crédito de nómina</h1>
+  <p>El modelo lee y las reglas deciden. Las reglas se ejecutan en cada solicitud, aunque la respuesta del modelo esté grabada.</p>
+  <p id="mode"></p>
+  <ul class="notices">
+    <li>Todos los datos son sintéticos: ningún recibo, persona o empresa es real.</li>
+    <li>La política de crédito es ficticia y no pertenece a ninguna institución.</li>
+    <li>La capacidad de descuento es un cálculo: no aprueba un crédito.</li>
+  </ul>
+</header>
+
+<!-- The texts that the script shows for a code. Every other one comes from the API. -->
+<main id="page"
+  data-status_accepted="Todos los campos leídos pasaron las reglas."
+  data-status_needs_review="El recibo requiere revisión."
+  data-decision_accepted="Aceptado"
+  data-decision_in_review="En revisión"
+  data-decision_absent="No impreso en el recibo"
+  data-outcome_answered="Respuesta respaldada por la política"
+  data-outcome_not_in_policy="No está en la política"
+  data-outcome_withheld="Respuesta no mostrada"
+  data-capacity_calculated="Capacidad de descuento por periodo de pago"
+  data-capacity_withheld="Capacidad no calculada"
+  data-loans="Descuentos por préstamos vigentes"
+  data-cap="Tope de descuento"
+  data-evidence="Fragmento del recibo"
+  data-nothing="Sin texto para mostrar"
+  data-answer="Respuesta"
+  data-clause="Cláusula"
+  data-quote_checked="La cita está en la cláusula"
+  data-no_response="No se obtuvo respuesta de la demo. Intente de nuevo en unos segundos.">
+
+  <div class="panels">
+    <section class="panel">
+      <h2>Recibo de nómina</h2>
+      <label for="sample">Recibo de ejemplo</label>
+      <select id="sample"></select>
+      <button type="button" id="ask-sample" disabled>Analizar</button>
+    </section>
+    <section class="panel">
+      <h2>Pregunta sobre la política</h2>
+      <label for="question">Pregunta de la lista</label>
+      <select id="question"></select>
+      <button type="button" id="ask-question" disabled>Consultar</button>
+    </section>
+  </div>
+  <!-- local controls -->
+
+  <section id="outcome" tabindex="-1" aria-label="Resultado">
+    <p id="busy" role="status" hidden>Procesando la solicitud…</p>
+    <p id="error" role="alert"></p>
+    <div id="result" hidden>
+      <div class="title">
+        <h2 id="result-title"></h2>
+        <strong id="origin"></strong>
+      </div>
+      <ul id="summary"></ul>
+      <div id="capacity">
+        <h3 id="capacity-title"></h3>
+        <p id="capacity-amount"></p>
+        <ul id="capacity-details"></ul>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Concepto</th>
+            <th scope="col">Lo que leyó el modelo</th>
+            <th scope="col">Lo que decidieron las reglas</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+</body>
+</html>
