@@ -233,7 +233,7 @@ Manual checks and video: run the checks on the S4 branch while its PR is in revi
 - [x] 5a.8 GREEN `Dockerfile` (two stages, no default groups, corpus generated in the first, `COMMIT`, adapter line, `uvicorn` on port 8080), allowlist `.dockerignore`, `.gitignore` (D20, D21).
 - [x] 5a.9 GREEN job `image` in `.github/workflows/ci.yml`: build, report the size, run without network and with a read-only file system except the temporary directory, pipe the smoke script into `docker exec` (DD "Package proven without AWS": Container in CI).
 - [x] 5a.10 CHECK, unverified: base image pinned by digest, the adapter reaching the app on loopback, the image size. Note them in `openspec/changes/m3-api-deploy/apply-progress.md`.
-- [ ] 5a.11 REFACTOR; GATE; the job `image` is green on the pull request.
+- [x] 5a.11 REFACTOR; GATE; the job `image` is green on the pull request.
 - [ ] 5a.12 (user) Ask for SHIP `feat(deploy): build and test the container image`; review; squash-merge.
 
 ## Phase 8: Templates and deploy workflow
