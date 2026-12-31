@@ -8,6 +8,8 @@ from app.infrastructure.spend_guard import TokenPrice
 
 # The corpus, the policy and the recordings, all synthetic.
 DATA_DIR = Path(__file__).resolve().parents[1] / "data" / "synthetic"
+# Written when the image is built. A checkout has none.
+COMMIT_FILE = Path(__file__).resolve().parents[1] / "COMMIT"
 
 # An invented policy, for illustration only: it belongs to no real lender.
 # The codes are keys of the SAT catalog c_TipoDeduccion. ABONO, AHORRO, CUOTA and
@@ -65,6 +67,7 @@ class ErrorCode(StrEnum):
     BUDGET_REACHED = "budget_reached"
     EMBEDDING_MODEL_MISSING = "embedding_model_missing"
     LIVE_CALL_FAILED = "live_call_failed"
+    NOT_READY = "not_ready"
     INTERNAL_ERROR = "internal_error"
 
 

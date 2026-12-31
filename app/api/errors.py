@@ -33,6 +33,7 @@ ERROR_STATUS = {
     ErrorCode.BUDGET_REACHED: 429,
     ErrorCode.EMBEDDING_MODEL_MISSING: 503,
     ErrorCode.LIVE_CALL_FAILED: 502,
+    ErrorCode.NOT_READY: 503,
     ErrorCode.INTERNAL_ERROR: 500,
 }
 

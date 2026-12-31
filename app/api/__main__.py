@@ -6,7 +6,6 @@ recording. With `--live` too, it answers them with real, billable calls, when th
 """
 
 import argparse
-import logging
 import os
 import sys
 from collections.abc import Sequence
@@ -14,22 +13,23 @@ from collections.abc import Sequence
 import uvicorn
 
 from app.api.app import create_app
-from app.api.config import LOOPBACK_HOSTS, ConfigRefused, demo_config
-from app.api.service import SamplesMissing, demo_service
+from app.api.config import LOOPBACK_HOSTS, ConfigRefused, demo_config, show_the_log_of_the_app
+from app.api.service import NotReady, SamplesMissing, demo_service
 from app.composition import CredentialsMissing
 from app.settings import DATA_DIR
 
 # Errors whose message may be shown. Any other could repeat a part of a key or of a data file.
-_SHOWN = (ConfigRefused, CredentialsMissing, ModuleNotFoundError, SamplesMissing)
+_SHOWN = (ConfigRefused, CredentialsMissing, ModuleNotFoundError, NotReady, SamplesMissing)
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
     """Serve until it is stopped, and return the exit code."""
     options = _parser().parse_args(arguments)
-    _show_the_log_of_the_app()  # before the package of the provider can set up its own
+    show_the_log_of_the_app()  # before the package of the provider can set up its own
     try:
         config = demo_config(options.local, options.live, options.host, os.environ)
         service = demo_service(DATA_DIR, config.approval)
+        service.self_check()
     except Exception as error:
         shown = str(error) if isinstance(error, _SHOWN) else type(error).__name__
         print(f"error: {shown}", file=sys.stderr)
@@ -39,14 +39,6 @@ def main(arguments: Sequence[str] | None = None) -> int:
     # the server reads WEB_CONCURRENCY, and more than one process does not work with this app.
     uvicorn.run(app, host=config.host, port=options.port, access_log=False, workers=1)
     return 0
-
-
-def _show_the_log_of_the_app() -> None:
-    """Leave out the libraries: the one that reads a form logs characters of what was sent, and
-    the one of the provider can log a whole request."""
-    handler = logging.StreamHandler()
-    handler.addFilter(logging.Filter("app"))
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s", handlers=[handler])
 
 
 def _parser() -> argparse.ArgumentParser:

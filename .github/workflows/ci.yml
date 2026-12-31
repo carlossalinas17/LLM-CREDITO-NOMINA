@@ -33,6 +33,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: No key in the tracked files
+        run: git ls-files -z | python3 tools/secret_scan.py
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.14.0"
@@ -51,3 +53,32 @@ jobs:
       # Replays the committed recordings: no credentials and no real call.
       - name: Results table is current
         run: uv run --no-sync python -m eval run --check
+
+  image:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: docker build --platform linux/amd64 --build-arg COMMIT="$GITHUB_SHA" --tag nomina-demo .
+      - name: Report its size
+        run: >
+          docker image inspect --format 'Image size in bytes: {{.Size}}' nomina-demo
+          >> "$GITHUB_STEP_SUMMARY"
+      # As on Lambda: it can write in /tmp only. Without a network, nothing outside can answer for it.
+      # What is set here asks for real calls, and must change nothing.
+      - name: Start it
+        run: >
+          docker run --detach --name demo --network none --read-only --tmpfs /tmp
+          --env ANTHROPIC_API_KEY=not-a-key --env NOMINA_ALLOW_SPEND=1 --env NOMINA_MODE=local_live
+          nomina-demo
+      # As root, to be able to read every file of the image.
+      - name: Check its files and its answers
+        run: >
+          docker exec --interactive --user 0 demo
+          python - --root / --url http://127.0.0.1:8080 --commit "$GITHUB_SHA"
+          < tools/container_smoke.py
+      - name: Show its log
+        if: always()
+        run: docker logs demo

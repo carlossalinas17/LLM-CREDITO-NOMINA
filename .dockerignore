@@ -1,0 +1,14 @@
+# Nothing enters the build, except what is named here. The final stage copies less than this.
+*
+!pyproject.toml
+!uv.lock
+!app/**/*.py
+!app/api/static/*.html
+!app/api/static/*.css
+!app/api/static/*.js
+!eval/**/*.py
+!data/synthetic/policy/politica-credito.md
+!data/synthetic/policy/questions.json
+!data/synthetic/policy/embeddings.jsonl
+!data/synthetic/recordings/extraction.jsonl
+!data/synthetic/recordings/policy-answers.jsonl

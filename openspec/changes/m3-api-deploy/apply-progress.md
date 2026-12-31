@@ -14,7 +14,8 @@ Mode: Strict TDD. Delivery: one pull request per slice into `develop`; each slic
 | S3 part A | 3.1 to 3.6 | (user): commit and PR of its own, review, squash-merge | `feat/s3a-call-cap` (over `0e71a44`, S2c merged as #40), not committed |
 | S3 part B | 3.7 to 3.18 | 3.19 (user): commit and PR, review, squash-merge | `feat/s3b-policy-and-live` (over `8a864ec`, part A merged as #41), pushed as `17f7682`; the correction below is staged, not committed |
 | S4 | 4.1 to 4.8 | 4.9 (user): commit and PR with `size:exception`, review, squash-merge. 4.10 to 4.15 (user): manual checks and video | `feat/s4-demo-page` (over `d08451d`, S3 part B merged as #42), staged with its correction, not committed |
-| S5a, S5b, release | None | All | Not started |
+| S5a | 5a.1 to 5a.10 | 5a.11: the job `image` on the pull request. 5a.12 (user): commit and PR with `size:exception`, review, squash-merge | `feat/s5a-container-image` (over `cca0ca7`, S4 merged as #43), staged with its correction, not committed |
+| S5b, release | None | All | Not started |
 
 ## S5-0: TDD Cycle Evidence
 
@@ -651,3 +652,166 @@ Recorded, not fixed:
 - The launcher deletes its temporary folder on Ctrl+C but not on Ctrl+Break.
 - No test looks at the page while a request is in flight (the old result hidden, the buttons disabled): those two mutants survive.
 - The 400 of uvicorn for a malformed HTTP request never reaches the app, and has no content policy.
+
+## S5a: TDD Cycle Evidence
+
+The container image. Baseline: 1794 passed on `cca0ca7` (reported at launch, not run again). Safety net run before the first change: 453 passed (API, tools, labels, architecture).
+
+| Task | Test file | Layer | Safety net | RED | GREEN | TRIANGULATE | REFACTOR |
+|---|---|---|---|---|---|---|---|
+| 5a.1, 5a.2 | `tests/unit/tools/test_secret_scan.py` | Unit, and the command in its own process | N/A (new) | `ModuleNotFoundError: No module named 'tools.secret_scan'` | `27 passed in 4.01s` | Four kinds of key in three places; a UTF-16 file; seven texts that look like a key; an empty list; the tracked files of this checkout | None needed |
+| 5a.3, 5a.4 | `tests/unit/api/test_health.py` | HTTP in process | 453 passed | `ImportError`: `package_commit` and `NotReady` did not exist | `39 passed in 5.30s` | Three modes; seven routes without data, and every route that the app has; 16 ways to damage the data; the last question; a withheld answer, which is a result; five files that are not a commit | The log set-up moved from `__main__.py` to `config.py`, where both entry points use it |
+| 5a.5 | `tests/unit/api/test_public_entry.py` | HTTP in process, and the `uvicorn` command in its own process | 453 passed | `ModuleNotFoundError: No module named 'app.api.public'` | In a run of `91 passed, 1 failed`; the failure was a wrong assumption of a test of 5a.3, corrected in the test | Three data directories missing; recordings that cannot be parsed; five variables set | `serving` and `Demo` moved to `tests/web.py`; its own tests pass, `8 passed` |
+| 5a.6, 5a.7 | `tests/unit/tools/test_container_smoke.py` | The script against a real server on loopback, and in its own process with `python -I -S` | N/A (new) | `ModuleNotFoundError: No module named 'tools.container_smoke'` | `61 passed in 16.74s` | Another commit, mode or health body; an empty list; four results that are not recorded, for the last sample and the last question; an accepted upload and question; 19 excluded files; four excluded packages; three places for a key | The type of an answer has a name |
+| 5a.8 | `tests/unit/tools/test_image_files.py`, and the container | Text of the files, and the container | N/A (new) | The files were written before their text test: that test guards them and did not drive them. The smoke script was written first and is what the image had to pass | Smoke script exit 0 on the first image | Images without samples, with damaged recordings, with an `.env` and a ledger: exit 1 (below) | A check of BuildKit that gives false warnings is off |
+| 5a.9 | `tests/unit/tools/test_image_files.py`, `test_ci_without_aws.py` | Text of the workflow | 146 passed in `tests/unit/tools` | `1 failed, 4 passed`: no `docker run` in the workflow | `146 passed`, with `tests/unit/tools` | The commands of the job, read from the YAML, were run on this machine | A `: ` inside a command was not valid YAML; found by parsing the file, corrected |
+
+The start command got one test more in `test_entry_point.py` (a listed item that cannot be answered). It was written after its line in `__main__.py`; without that line it fails. Existing assertions changed: only the list of codes of `test_errors.py`, which has `not_ready` now.
+
+23 temporary changes of the code, all caught and restored: 14 in `app/api`, 7 in `container_smoke.py`, 2 in `secret_scan.py`.
+
+## S5a: CHECK of the image (5a.10), 2026-12-30
+
+Observed on this machine: Docker 29.2.1, Windows, Linux containers, `linux/amd64`. No login to a registry was made for this work.
+
+| Point | Observed |
+|---|---|
+| Base image | `python:3.12.16-slim-trixie@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76`. The digest is the one that `docker buildx imagetools inspect` gives, for all architectures; that day `3.12-slim-trixie` had the same one |
+| uv | `ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f`, in the build stage only. The version is the one of `ci.yml`, and a test compares them |
+| Adapter | `public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0@sha256:17cfd08eff1dfea3f6a9a1e9c65fdac80aa4919b6085e746615530f43f57d2f1`. Version and line from the research (Engram #1242); digest from the registry |
+| The adapter reaches the app on loopback | Yes, in the Lambda runtime emulator of `public.ecr.aws/lambda/python:3.12`, in a throwaway image with no network and a read-only file system: the extension registered, asked for `GET /`, and events of the HTTP API (payload 2.0) got health 200 with the commit, the page, a sample, a question, and 403 for an upload, all with the content policy. Not run on real Lambda |
+| Start | 1.8 s of initialization in the emulator, with the processor of this machine. The self-check takes about 0.04 s of it. Not a cold start of Lambda: FD.12 measures that |
+| Size | `docker image inspect`: 56,239,861 bytes; `docker images`: 228 MB on disk. This Docker uses the containerd store, where the first number is the compressed content. The runner of CI may use the other store and report the uncompressed size, so the two numbers may differ a lot |
+| Memory | 79 MB in use after every item was requested, with a limit of 512 MB |
+
+## S5a: The image on this machine
+
+Commands of the job `image`, read from `ci.yml` and run in Git Bash (with `MSYS_NO_PATHCONV=1`, because it rewrites `/tmp` and `/`), in the final state of the files: exit 0.
+
+```
+docker build --platform linux/amd64 --build-arg COMMIT="$(git rev-parse HEAD)" --tag nomina-demo .
+docker run --detach --name demo --network none --read-only --tmpfs /tmp --env ANTHROPIC_API_KEY=not-a-key --env NOMINA_ALLOW_SPEND=1 --env NOMINA_MODE=local_live nomina-demo
+docker exec --interactive --user 0 demo python - --root / --url http://127.0.0.1:8080 --commit "$(git rev-parse HEAD)" < tools/container_smoke.py
+docker rm --force demo
+```
+
+| Scenario | Result |
+|---|---|
+| Build | Exit 0, 18 s with the base image already there; `30 receipts written` in the build stage |
+| Smoke script | `nothing is wrong`, exit 0: 6 samples, 20 questions, page, script, stylesheet, both inputs refused, every file of the image |
+| Same container, another commit | Exit 1, `health: 200 {...}` |
+| No samples (an empty directory over them) | Exit 1, `health: 503 not_ready`; the page still loads; the log says `the demo is not ready: SamplesMissing` |
+| `extraction.jsonl` that cannot be parsed | Exit 1, 503; the log says `ValidationError` |
+| An `.env` and a ledger mounted in the image | Exit 1, both named |
+| Inside | User `nobody`, only the interface `lo`, `/app` cannot be written, `/tmp` can. 18 packages, none of the excluded ones |
+
+Every container started here was removed, and `docker ps -a` shows none of them. The images left: `nomina-demo:latest`. The one with the emulator and the tag `s5a` were deleted.
+
+## S5a: Work Unit Evidence
+
+| Evidence | Value |
+|---|---|
+| Focused tests | `uv run pytest tests/unit/tools tests/unit/api/test_health.py tests/unit/api/test_public_entry.py --no-cov -q`: 192 passed |
+| Runtime harness | The container, above. The job `image` has not run in GitHub |
+| Rollback boundary | Delete `Dockerfile`, `.dockerignore`, `app/api/public.py`, the two tools and their tests, the job `image`, the step of the key scan and `/COMMIT` in `.gitignore`; revert health, `not_ready`, `self_check` and `package_commit`. The local demo does not depend on them, except for `self_check`, which it calls when it starts |
+
+## S5a: GATE, 2026-12-30
+
+| Command | Result |
+|---|---|
+| `uv sync --locked` | Exit 0, 38 packages checked; `uv.lock` did not change |
+| `uv run ruff format --check .` | Exit 0, 193 files already formatted |
+| `uv run ruff check .` | Exit 0, all checks passed |
+| `uv run mypy` | Exit 0, no issues in 193 source files |
+| `uv run pytest -q -rs` | Exit 0, 1936 passed, 17 deselected, none skipped, `app/core` coverage 100.00% |
+| `uv run python -m eval run --check` | Exit 0, `README.md` up to date |
+| `git ls-files -z \| uv run python tools/secret_scan.py` | Exit 0, 248 files, no key |
+| The commands of the job `image` | Exit 0 |
+| `git diff --cached --stat -- data app/core` | Empty |
+
+## S5a: Size
+
+451 changed production lines (434 added, 17 removed), over the forecast of 200-240 and over the budget of 400: `container_smoke.py` 182, `secret_scan.py` 40, `public.py` 34, `Dockerfile` 33, `ci.yml` 31, `app.py` 30, `service.py` 29, `config.py` 24, `__main__.py` 18, `.dockerignore` 14, `schemas.py` 8, `.gitignore` 3, `settings.py` 3, `errors.py` 1, `labels.py` 1. The smoke script is what passes the forecast. It was counted when everything was done, not on the way.
+
+`delivery_strategy` is `ask-on-risk`, so the slice stops here. The split point of the tasks is "the two tools first", but the tests of the smoke script run it against the public entry and its health check, so that script cannot go first. Proposed instead, with no line changed:
+
+| PR | Tasks | Files | Lines |
+|---|---|---|---:|
+| S5a-1, health and public entry | 5a.1 to 5a.5 | `secret_scan.py`, its step in `ci.yml` (2 lines), everything in `app/`, `test_secret_scan.py`, `test_health.py`, `test_public_entry.py`, `test_entry_point.py`, `test_errors.py`, `tests/web.py` | 190 |
+| S5a-2, image | 5a.6 to 5a.11 | `container_smoke.py`, `Dockerfile`, `.dockerignore`, `.gitignore`, the job `image`, `test_container_smoke.py`, `test_image_files.py` | 261 |
+
+S5a-1 was checked alone, in a copy without the files of S5a-2: its focused tests, 191 passed and 1 failed (the scan of the tracked files, because the copy was not a Git repository), and `mypy` clean. The alternative is a `size:exception` for one pull request.
+
+## S5a: Decisions and open points
+
+- `create_app` takes the commit as an optional argument, `unknown` by default. The design has it as required; this way the tests and the local demo of S1 to S4 did not change.
+- `COMMIT` is shown only when it is 40 hexadecimal characters. An image built without the argument says `unknown`, and the smoke script fails.
+- `not_ready` is a new code of the catalogue, from the table "Errors" of the design. Without valid data, any address under `/api/` and any method answer it, the refused inputs included.
+- `python -m app.api` runs the self-check too, so its health check is true. With damaged data it does not start; before, it started and failed on that item.
+- The self-check does not judge an answer that the rules withhold: it is a result.
+- The key formats are in both tools, because the smoke script goes alone into the container. A test compares them.
+- The smoke script compares the directory of the app with a list of what may be there, so a new kind of file in `app/` or `data/` fails until it is added there and in `.dockerignore`.
+- `--first-only` of the smoke script is for S5b: the API of the design accepts 2 requests per second.
+- It needs `--user 0` to read every file: the image runs as `nobody`.
+- `uvicorn` starts with `--workers 1`, or `WEB_CONCURRENCY` would choose. It also reads variables of its own (`UVICORN_*`), for options that the command does not give. None changes the mode.
+- The key scan finds the formats of AWS and Anthropic only. An AWS secret key is found by the name beside it. It does not read compressed content or the history of Git.
+- PyYAML was used twice to parse `ci.yml`, outside the project environment. The first time `uv` was allowed to use the network, so it may have asked the public package index; the second was offline. `uv.lock` did not change.
+- For REL.3: the commands of the image are not in `AGENTS.md` yet.
+
+Unproven until CI runs: the job `image` and the key scan on the runner, the pulls from Docker Hub, GitHub and the public registry of AWS from there, and the size that its Docker reports.
+
+## S5a: Correction after the independent verification, 2026-12-30
+
+Verdict of the verification: pass with notes. No defect in the image, the public mode, the health check or the app without data; the weak spots were in the two checkers. It tried 55 mutants: 39 killed, 16 survived the unit tests. This is the one bounded correction of S5a, with five items, and all of them were done. The user accepted the size exception of the slice, as one pull request, on 2026-12-31 (date as given at launch). Safety net: 146 passed in `tests/unit/tools`.
+
+| Item | Test file | Layer | Safety net | RED | GREEN | TRIANGULATE | REFACTOR |
+|---|---|---|---|---|---|---|---|
+| V1. The files of the image | `test_container_smoke.py` | Unit, over fake trees | 146 passed | `ImportError: cannot import name 'PACKAGES'` | `229 passed`, `tests/unit/tools` | 17 more excluded files; 9 packages in 3 directories; metadata outside those directories; a `.bin` of the limit and of one byte more; the lock | One expression for every file of the image, in place of one for the directory of the app |
+| V2. The forms of a key | `test_secret_scan.py`, `test_container_smoke.py` | Unit, and the command in its own process | 146 passed | 28 failed. The two false positives below: 2 failed | In the run above; with the false positives, `67 passed` | 13 spellings of a secret key; the zero byte at each side; texts that are too short, too far, or only words | One search over both texts |
+| V3. What the `Dockerfile` must say | `test_image_files.py` | Text of the files | 5 passed | No production code changed: the file was correct, so the five tests passed at once. Each one fails with its mutant (8 below) | `264 passed`, `tests/unit/tools` | User removed and changed; both places of the port, and a variable that changes it | N/A |
+| V4. Steps that cannot fail | `test_image_files.py` | Text of the workflow | 5 passed | 1 failed: the size step, with its pipe. A pipe at the end of a line: 1 failed | In the run above | 10 steps that cannot fail, and two that can | None needed |
+| V5. The answers | `test_container_smoke.py` | The script against a real server on loopback | 106 passed | 18 failed | In the run above | Redirects to a right answer; one more and one less; three catalogs; a field missing and an error code; the policy in four addresses | The content policy is checked in one place |
+
+44 temporary changes, all caught and restored: 8 in the `Dockerfile`, 3 in `ci.yml`, 12 in `secret_scan.py`, 21 in `container_smoke.py`. The test for a key in the first of several files passed at once, because the code was correct: the mutant proves it.
+
+Of the 16 mutants that survived, the 8 that were named at launch are now killed: only the last file is scanned; a missing file is skipped; no `USER nobody`; the adapter outside `/opt/extensions`; the default groups; no `COMMIT`; port 8000; `|| true` in the smoke step. The other 8 were not listed at launch, so nothing is said about them here.
+
+- **V1**: the script has the expected files of the whole image. Outside `/etc`, `/root`, `/run`, `/usr` and `/var`, only the app, `/opt/venv` and the adapter may exist. In every place, a list of names is excluded: `eval`, `tests`, `openspec`, `CLAUDE*.md`, `AGENTS.md`, notes, `.env`, the ledger, `*.onnx`, `*.safetensors`; also a `*.bin` over 1 MB (the image has no `.bin`, and a model has many MB). In `site-packages` and `dist-packages`, everything must be in the `RECORD` of an expected distribution. `PACKAGES` is that list, the 18 distributions and `pip`; a test compares it with `uv.lock`, and its comment says how to refresh it.
+- **V2**: the script goes alone into the container, so the copy stays; the test compares the formats and `keys_in`. The prefixes `ABSK` and `bedrock-api-key-` were written from memory and are **unverified** against the documentation of AWS. A secret key is 40 characters that start within 40 characters of its name.
+- **False positives of V2**: none in the tracked files. Two in programs of the base image, `libc.so.6` and `sqv`, where names follow each other with no space. Solved in the pattern, with no list of exclusions: the name must end there, and 40 letters in a row are words. A random key of 40 letters only, about 1 in 4,000, is not found.
+- **V4**: the size goes only to the summary of the job now, not to its log.
+- **V5**: 6 samples, 20 questions and the fields of a result are constants beside the other expected data of the script, not arguments. The tests with the real data fail if they change. An error is an answer like any other, and no redirect is followed.
+- **Not in the request**: `test_every_listed_item_is_asked_for` failed once here with code that this correction had not changed yet. The server refuses an input before it reads it, and closes; on Windows the client can lose that answer (`ConnectionAbortedError`, 2 of 150 runs of the script). The script asks a second time when nothing answers. It was not seen in the container.
+- The smoke script takes about 20 s in the container on this machine: it searches every file for six formats, twice.
+
+| Evidence | Value |
+|---|---|
+| Focused tests | `uv run pytest tests/unit/tools --no-cov -q`: 264 passed |
+| Runtime harness | The image rebuilt and run as the job `image` does: `nothing is wrong`, exit 0. An image with `eval` in `/srv`, a note, and `anthropic` in `/srv` and in `site-packages`: exit 1, everything named. Both containers and that image were removed |
+| Rollback boundary | `tools/container_smoke.py`, `tools/secret_scan.py`, one line of `ci.yml`, and the tests of `tests/unit/tools`. Nothing in `app/`, `Dockerfile` or `.dockerignore` changed |
+
+| Command | Result |
+|---|---|
+| `uv run ruff format --check .` | Exit 0, 193 files already formatted |
+| `uv run ruff check .` | Exit 0, all checks passed |
+| `uv run mypy` | Exit 0, no issues in 193 source files |
+| `uv run pytest -q -rs` | Exit 0, 2054 passed, 17 deselected, none skipped, `app/core` coverage 100.00% |
+| `uv run python -m eval run --check` | Exit 0, `README.md` up to date |
+| `git ls-files -z \| uv run python tools/secret_scan.py` | Exit 0, 248 files, no key |
+| `git diff --cached --stat -- data app/core uv.lock` | Empty |
+
+Size of the correction: 131 production lines added and 64 removed, 67 more in total: `container_smoke.py` 112 and 56, `secret_scan.py` 18 and 7, `ci.yml` 1 and 1. The slice goes from 451 to 518 changed production lines, under the stop at about 520: `container_smoke.py` 238, `secret_scan.py` 51, and the rest as in "S5a: Size".
+
+## Known limits after the S5a verification
+
+Recorded, not fixed:
+
+- `self_check` does not notice a list cut short or one sample replaced by another: health still answers 200. The smoke script does count the two lists.
+- `UVICORN_FACTORY=1` stops the server, and `UVICORN_LIMIT_CONCURRENCY=1` gives plain 503 answers without the content policy. Only an operator can set either.
+- The code of the live adapters is in the image, without its SDK.
+- `pip` and `perl` come with the base image.
+- The key scan does not cover base64, keys split across lines, keys in the names of files, or the history of Git.
+- A folder of a package without metadata, inside `/usr`, `/etc`, `/root`, `/run` or `/var` but outside `site-packages`, is not found. Nor is an extra folder in a namespace of an expected package, such as `opentelemetry`.
+- The check of the steps reads the text of `ci.yml`, not YAML, and only the job `image`.
+- Real Lambda (cold start, file system, user, event translation) and the runner of GitHub remain unproven until S5b and the first run of CI.
+- The numbers of the verification: 55 mutants, 39 killed, 16 survived the unit tests.

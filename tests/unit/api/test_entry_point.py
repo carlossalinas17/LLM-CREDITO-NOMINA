@@ -5,11 +5,8 @@ import re
 import shutil
 import subprocess
 import sys
-from collections.abc import Iterator
-from contextlib import AbstractContextManager, contextmanager
-from dataclasses import dataclass
+from contextlib import AbstractContextManager
 from pathlib import Path
-from threading import Timer
 from time import perf_counter
 from typing import Any
 
@@ -17,6 +14,7 @@ import httpx
 import pytest
 
 from app.settings import DATA_DIR
+from tests.web import Demo, serving
 
 RFC = "ZUQX850230AB4"  # synthetic
 REPOSITORY = DATA_DIR.parents[1]
@@ -53,50 +51,6 @@ def checkout(data_dir: Path, tmp_path: Path) -> Path:
     shutil.copytree(REPOSITORY / "app", copy / "app", ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(data_dir, copy / "data" / "synthetic")
     return copy
-
-
-@dataclass
-class Demo:
-    address: str
-    output: str = ""  # everything it printed, known when it has stopped
-
-
-@contextmanager
-def serving(
-    command: list[str], cwd: Path, start_within: float = 30, stop_within: float = 10
-) -> Iterator[Demo]:
-    """Start a server, wait until it listens, and always stop it."""
-    process = subprocess.Popen(
-        command,
-        cwd=cwd,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        encoding="utf-8",
-    )
-    assert process.stdout is not None
-    printed, listening = [], None
-    # Reading a line waits without a limit. Without its process, the output ends.
-    too_late = Timer(start_within, process.kill)
-    too_late.start()
-    try:
-        for line in process.stdout:  # it ends if the process does
-            printed.append(line)
-            if listening := re.search(r"running on (http://127\.0\.0\.1:\d+)", line):
-                break
-        too_late.cancel()
-        assert listening, "".join(printed)
-        demo = Demo(listening[1])
-        yield demo
-    finally:
-        too_late.cancel()
-        try:
-            process.terminate()
-            rest, _ = process.communicate(timeout=stop_within)
-        finally:
-            process.kill()  # nothing happens if it has already stopped
-            process.wait()
-    demo.output = "".join(printed) + rest
 
 
 def running(checkout: Path, *options: str) -> AbstractContextManager[Demo]:
@@ -168,6 +122,15 @@ def test_the_command_stops_when_the_corpus_was_not_generated(
     assert stopped.returncode == 1
     assert "To generate them, run: uv run python -m eval corpus" in stopped.stderr
     assert "running on" not in stopped.stderr  # the server never started
+
+
+def test_the_command_stops_when_a_listed_item_cannot_be_answered(checkout: Path) -> None:
+    (checkout / "data" / "synthetic" / "corpus" / "nomina-030.pdf").write_bytes(b"not a PDF")
+
+    stopped = subprocess.run(COMMAND, cwd=checkout, capture_output=True, text=True, timeout=30)
+
+    assert stopped.returncode == 1
+    assert "error: the sample nomina-030 cannot be answered" in stopped.stderr
 
 
 def test_the_command_logs_one_line_per_request_without_its_url(checkout: Path) -> None:

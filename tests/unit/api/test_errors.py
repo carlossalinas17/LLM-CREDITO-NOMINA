@@ -68,6 +68,7 @@ def test_every_code_has_its_status() -> None:
         "budget_reached": 429,
         "embedding_model_missing": 503,
         "live_call_failed": 502,
+        "not_ready": 503,
         "internal_error": 500,
     }
     assert set(ERROR_STATUS) == set(ErrorCode)

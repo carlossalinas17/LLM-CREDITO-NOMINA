@@ -22,6 +22,8 @@ from app.composition import (
 )
 from app.core.analyze_receipt import AnalysisFailed, AnalyzeReceipt, ReceiptAnalysis
 from app.core.answer_question import AnswerFailed, AnswerPolicyQuestion, PolicyAnswer
+from app.core.policy_answer import AnswerWithheld, WithheldAnswerReason
+from app.core.review import ReviewReason
 from app.infrastructure.cfdi_xml_reader import read_cfdi
 from app.infrastructure.embedding_vectors import VectorMissing
 from app.infrastructure.local_embedder import EmbeddingModelUnavailable, TextTooLong
@@ -56,6 +58,15 @@ _NOT_CALLED = {
     InputTooLong.__name__: ErrorCode.INPUT_TOO_LONG,
 }
 
+# A sample with one of these reasons gives no values, because its file or its recording is damaged.
+_DAMAGED = {
+    ReviewReason.UNREADABLE_DOCUMENT,
+    ReviewReason.NO_READABLE_TEXT,
+    ReviewReason.EXTRACTION_REJECTED,
+    ReviewReason.REFERENCE_UNREADABLE,
+}
+_INVALID_ANSWER = AnswerWithheld(WithheldAnswerReason.INVALID_RESPONSE)
+
 # Letters and symbols that are drawn as nothing: the Hangul fillers and the blank Braille pattern.
 _BLANK = frozenset("\u115f\u1160\u3164\uffa0\u2800")
 
@@ -70,6 +81,10 @@ class RequestRefused(Exception):
 
 class SamplesMissing(Exception):
     """A listed sample has no file. The message is written to be shown to who started the demo."""
+
+
+class NotReady(Exception):
+    """A listed item cannot be answered from the data of the demo. It names the item only."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,6 +145,20 @@ class DemoService:
             if code is None:
                 raise
         raise RequestRefused(code)
+
+    def self_check(self) -> None:
+        """Answer everything that is listed once, from the recordings. Any error means that the
+        data is not complete or not valid."""
+        if not self.questions:
+            raise NotReady("no question is listed")
+        for sample_id in DEMO_SAMPLES:
+            analysis, _ = self.analyze_sample(sample_id)
+            if _DAMAGED.intersection(finding.reason for finding in analysis.outcome.findings):
+                raise NotReady(f"the sample {sample_id} cannot be answered")
+        for question_id in self.questions:
+            answer, _ = self.answer_listed(question_id)
+            if answer.meta is None or answer.outcome == _INVALID_ANSWER:
+                raise NotReady(f"the question {question_id} cannot be answered")
 
     def _code_of(self, error_type: str) -> ErrorCode | None:
         """Why there is no result, or None when the error was not expected."""

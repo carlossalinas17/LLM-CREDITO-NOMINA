@@ -151,6 +151,14 @@ class CatalogResult(_Result):
     questions: tuple[QuestionItem, ...]
 
 
+class HealthResult(_Result):
+    """The demo can answer everything it lists. It says nothing about where it runs."""
+
+    status: Literal["ok"] = "ok"
+    mode: Mode
+    commit: str
+
+
 class QuestionRequest(BaseModel):
     """What is sent to ask a question. Its length is checked later, to say what the limit is."""
 
