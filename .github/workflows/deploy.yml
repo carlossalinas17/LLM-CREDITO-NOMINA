@@ -1,0 +1,81 @@
+name: Deploy
+
+# A run by hand needs this file in main. Until the first release, a push to its branch deploys.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["release/**"]
+
+permissions:
+  contents: read
+  id-token: write # the token that AWS exchanges for the deploy role
+
+concurrency: demo
+
+# With this shell, a pipe fails when any of its commands fails.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    # It asks for an approval, and the role trusts no other environment.
+    environment: demo
+    env:
+      NAME: nomina-demo # the function and its repository: FunctionName in infra/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # If AWS refuses the role, compare this with the parameter GitHubSubject of its stack.
+      - name: Show the subject of its token
+        run: |
+          curl --silent --show-error --fail \
+            --header "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" |
+            python3 -c '
+          import base64, json, sys
+          claims = json.load(sys.stdin)["value"].split(".")[1]
+          print(json.loads(base64.urlsafe_b64decode(claims + "=="))["sub"])
+          '
+      - name: Assume the deploy role
+        id: role
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true # the logs of a public repository are public
+      - name: Publish the image
+        env:
+          REGISTRY: ${{ steps.role.outputs.aws-account-id }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com
+        run: |
+          aws ecr get-login-password |
+            docker login --username AWS --password-stdin "$REGISTRY"
+          # Lambda takes one architecture, without attestations.
+          docker buildx build --platform linux/amd64 --provenance=false --sbom=false \
+            --build-arg COMMIT="$GITHUB_SHA" --tag "$REGISTRY/$NAME:$GITHUB_SHA" --push .
+          published=$(aws ecr describe-images --repository-name "$NAME" \
+            --image-ids imageTag="$GITHUB_SHA" \
+            --query 'imageDetails[0].[imageDigest, imageSizeInBytes]' --output text)
+          read -r digest bytes <<< "$published"
+          echo "IMAGE=$REGISTRY/$NAME@$digest" >> "$GITHUB_ENV"
+          {
+            echo "- Image, with the account number hidden: \`$REGISTRY/$NAME@$digest\`"
+            echo "- Its compressed size, in bytes: $bytes"
+          } >> "$GITHUB_STEP_SUMMARY"
+      # The first run stops here, as failed: infra/app.yaml creates the function from that image.
+      - name: Update the function
+        run: |
+          aws lambda update-function-code --function-name "$NAME" --image-uri "$IMAGE" \
+            --query LastUpdateStatus
+          aws lambda wait function-updated --function-name "$NAME"
+      - name: Check the public address
+        env:
+          DEMO_URL: ${{ vars.DEMO_URL }}
+        run: |
+          # An error fails the run, and the summary shows its status beside the time.
+          curl --silent --show-error --fail --output /dev/null \
+            --write-out '- First request after the update: HTTP %{http_code}, %{time_total} s\n' \
+            "$DEMO_URL/api/health" >> "$GITHUB_STEP_SUMMARY"
+          python3 tools/container_smoke.py --url "$DEMO_URL" --commit "$GITHUB_SHA" --first-only
