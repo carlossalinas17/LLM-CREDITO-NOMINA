@@ -63,11 +63,13 @@ Today is 2026-12-30 and the due date is 2027-01-02. Times are the author's local
 |---|---|---|---|
 | 2026-12-30, evening | Phase 0, S1, start S2a | none | planning, S1 |
 | 2026-12-31 | S2a, S2b, S2c, S3, open S4; FD.1 and FD.2 can be done | Gate 1 by the end of the day (0.7, 0.8) | S2a, S2b, S2c, S3 |
-| 2027-01-01, morning | S4, tasks 4.10 to 4.15 (video before any S5b task), S5a, S5b, FD.1 to FD.4, REL.1 | S5a and S5b merged and release branch cut by about 12:00; FD.1 to FD.4 by 13:00 | S4, S5a, S5b |
-| 2027-01-01, afternoon | FD.5 to FD.9, FD.12 | Gate 2 at 17:00; gate 3 at the end of the day | none |
-| 2027-01-02 | FD.10, FD.11, FD.13, FD.14, Phase 10 | Due date | release, back-merge |
+| 2027-01-01 | S5b written (5b.1 to 5b.8), not merged | Gates 2 and 3 not decided; moved to 2027-01-02 by amendment 12 | none of this plan |
+| 2027-01-02, first | 5b.9, 5b.10, FD.1 to FD.4, REL.1, FD.5 to FD.9, FD.12 | S5b merged and release branch cut early; gate 2 at 14:00; gate 3 at 18:00 | S5b |
+| 2027-01-02, then | FD.10, FD.11, FD.13, FD.14, Phase 10 | Due date | release, back-merge |
 
 If a day ends behind this plan, cut in this order: S5 (S5b first, then S5a: amendments A4 and A5), then the live mode (A6), then the styling (A7). Without S4, v0.2.0 stays the presentable release. While a review waits, stack the next slice on it.
+
+Amendment 12 ("Spec issues" of `design.md`), accepted by the user on 2027-01-01: S5b is attempted instead of cut, with the new dates of gates 2 and 3.
 
 ## Conventions
 
@@ -100,8 +102,8 @@ planning --> S1 --> S2a --> S2b --> S2c --> S3 --> S4 --> S5a --> S5b --> releas
 
 Gate 1, by the end of 2026-12-31:
 
-- [ ] 0.7 (user) BLOCKED ON USER APPROVAL: sign in to AWS, check the payment method, create the stack `nomina-demo-budget` from `infra/budget.yaml` (read-only) with your own address as `AlertEmail`, never committed. Evidence: stack status and date (DD Alert first).
-- [ ] 0.8 (user) Decide gate 1 and record date, time, result, reason and next path (GitHub Pages if not met) in `openspec/changes/m3-api-deploy/gates.md`; commit it with the next slice (DD Gate not met).
+- [x] 0.7 (user) BLOCKED ON USER APPROVAL: sign in to AWS, check the payment method, create the stack `nomina-demo-budget` from `infra/budget.yaml` (read-only) with your own address as `AlertEmail`, never committed. Evidence: stack status and date (DD Alert first).
+- [x] 0.8 (user) Decide gate 1 and record date, time, result, reason and next path (GitHub Pages if not met) in `openspec/changes/m3-api-deploy/gates.md`; commit it with the next slice (DD Gate not met).
 
 ## Phase 1: Composition root
 
@@ -240,15 +242,15 @@ Manual checks and video: run the checks on the S4 branch while its PR is in revi
 
 ### S5b (250-290) | needs S5a and gate 1 | feat/s5b-lambda-deploy
 
-- [ ] 5b.1 Add `pyyaml` and `types-pyyaml` to dev in `pyproject.toml`; `uv lock` (`uv.lock`) (D4).
-- [ ] 5b.2 RED `tests/unit/infra/test_deploy_templates.py` (PyYAML with constructors for the CloudFormation tags): rate 2, burst 10, log retention 14 days; no function URL, credential, 12-digit number, S3 bucket, DynamoDB table, Textract permission or API key setting (DD "Limited public endpoint": Deployment definition).
-- [ ] 5b.3 RED `tests/unit/infra/test_deploy_templates.py`: exactly the statements and trust conditions of the table; `*` only on `ecr:GetAuthorizationToken` with its comment; no wildcard action, IAM change, create or delete (DD "Least-privilege roles": Role permissions).
-- [ ] 5b.4 GREEN `infra/bootstrap.yaml` (image repository with its policy and a lifecycle keeping 3, OIDC provider, deploy role) (D23).
-- [ ] 5b.5 GREEN `infra/app.yaml` (log group, execution role, image function of 512 MB and 15 s without reserved concurrency, HTTP API with a throttled stage, invoke permission, output `ApiUrl`) (D25).
-- [ ] 5b.6 RED `tests/unit/tools/test_deploy_workflow.py`: starts only by hand and on a push to a release branch; one job in environment `demo`; actions pinned; `id-token: write`; deploy by digest; smoke test of `DEMO_URL` with the commit, one sample and one question (DD "Verified deployment"; D24).
-- [ ] 5b.7 GREEN `.github/workflows/deploy.yml` (design "Workflow steps"; without a function the run writes the image URI and fails).
-- [ ] 5b.8 CHECK, unverified: the action that assumes the role and its pin, the AWS CLI on the runner, the ECR read actions that `UpdateFunctionCode` may need. Note them in `openspec/changes/m3-api-deploy/apply-progress.md`.
-- [ ] 5b.9 REFACTOR; GATE.
+- [x] 5b.1 Add `pyyaml` and `types-pyyaml` to dev in `pyproject.toml`; `uv lock` (`uv.lock`) (D4).
+- [x] 5b.2 RED `tests/unit/infra/test_deploy_templates.py` (PyYAML with constructors for the CloudFormation tags): rate 2, burst 10, log retention 14 days; no function URL, credential, 12-digit number, S3 bucket, DynamoDB table, Textract permission or API key setting (DD "Limited public endpoint": Deployment definition).
+- [x] 5b.3 RED `tests/unit/infra/test_deploy_templates.py`: exactly the statements and trust conditions of the table; `*` only on `ecr:GetAuthorizationToken` with its comment; no wildcard action, IAM change, create or delete (DD "Least-privilege roles": Role permissions).
+- [x] 5b.4 GREEN `infra/bootstrap.yaml` (image repository with its policy and a lifecycle keeping 3, OIDC provider, deploy role) (D23).
+- [x] 5b.5 GREEN `infra/app.yaml` (log group, execution role, image function of 512 MB and 15 s without reserved concurrency, HTTP API with a throttled stage, invoke permission, output `ApiUrl`) (D25).
+- [x] 5b.6 RED `tests/unit/tools/test_deploy_workflow.py`: starts only by hand and on a push to a release branch; one job in environment `demo`; actions pinned; `id-token: write`; deploy by digest; smoke test of `DEMO_URL` with the commit, one sample and one question (DD "Verified deployment"; D24).
+- [x] 5b.7 GREEN `.github/workflows/deploy.yml` (design "Workflow steps"; without a function the run writes the image URI and fails).
+- [x] 5b.8 CHECK, unverified: the action that assumes the role and its pin, the AWS CLI on the runner, the ECR read actions that `UpdateFunctionCode` may need. Note them in `openspec/changes/m3-api-deploy/apply-progress.md`.
+- [x] 5b.9 REFACTOR; GATE.
 - [ ] 5b.10 (user) Ask for SHIP `feat(deploy): deploy the image to Lambda behind an HTTP API`; review; squash-merge.
 
 ## Phase 9: Release branch and first deploy
@@ -263,8 +265,8 @@ The FD (first deploy) tasks need S5b (amendment A4 removes them otherwise), exce
 - [ ] FD.5 (user) BLOCKED ON USER APPROVAL: approve run 1: it runs the workflow file of the pushed branch (the unverified assumption; if not, take section F), prints its subject, publishes the image and fails by design. Evidence: date and result.
 - [ ] FD.6 (user) BLOCKED ON USER APPROVAL: create `nomina-demo-app` from `infra/app.yaml` (read-only) with the `ImageUri` of run 1; copy `ApiUrl`.
 - [ ] FD.7 (user) BLOCKED ON USER APPROVAL: set the variable `DEMO_URL` and re-run: green means the URL answers with the deployed commit, one sample and one question (gate 2).
-- [ ] FD.8 (user) At 17:00 on 2027-01-01 decide gate 2 and record it in `openspec/changes/m3-api-deploy/gates.md`: zip only if the cause is established as the image or registry, else GitHub Pages (DD Gate not met).
-- [ ] FD.9 (user) At the end of 2027-01-01 decide gate 3 and record it with the published path in `openspec/changes/m3-api-deploy/gates.md` (DD Gate not met).
+- [ ] FD.8 (user) At 14:00 on 2027-01-02 decide gate 2 and record it in `openspec/changes/m3-api-deploy/gates.md`: zip only if the cause is established as the image or registry, else GitHub Pages (DD Gate not met).
+- [ ] FD.9 (user) At 18:00 on 2027-01-02 decide gate 3 and record it with the published path in `openspec/changes/m3-api-deploy/gates.md` (DD Gate not met).
 - [ ] FD.10 (user) DD Workflow outside the protected environment: a throwaway branch with a temporary push job without an environment and a temporary repository secret asks for the deploy role and AWS denies it; delete both.
 - [ ] FD.11 (user) DD No stored key: list repository and environment secrets and variables; none is an AWS or Anthropic key.
 - [ ] FD.12 (user) DD Measurements: with the function idle, time the first request and read the image size; record both with the date in `README.md` on the release branch.

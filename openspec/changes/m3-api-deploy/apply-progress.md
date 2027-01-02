@@ -15,7 +15,8 @@ Mode: Strict TDD. Delivery: one pull request per slice into `develop`; each slic
 | S3 part B | 3.7 to 3.18 | 3.19 (user): commit and PR, review, squash-merge | `feat/s3b-policy-and-live` (over `8a864ec`, part A merged as #41), pushed as `17f7682`; the correction below is staged, not committed |
 | S4 | 4.1 to 4.8 | 4.9 (user): commit and PR with `size:exception`, review, squash-merge. 4.10 to 4.15 (user): manual checks and video | `feat/s4-demo-page` (over `d08451d`, S3 part B merged as #42), staged with its correction, not committed |
 | S5a | 5a.1 to 5a.10 | 5a.11: the job `image` on the pull request. 5a.12 (user): commit and PR with `size:exception`, review, squash-merge | `feat/s5a-container-image` (over `cca0ca7`, S4 merged as #43), staged with its correction, not committed |
-| S5b, release | None | All | Not started |
+| S5b | 5b.1 to 5b.9, and its one bounded correction | 5b.10 (user): commit and PR, review, squash-merge | `feat/s5b-lambda-deploy` (over `8967a75`), not committed |
+| Release | None | All | Not started |
 
 ## S5-0: TDD Cycle Evidence
 
@@ -815,3 +816,125 @@ Recorded, not fixed:
 - The check of the steps reads the text of `ci.yml`, not YAML, and only the job `image`.
 - Real Lambda (cold start, file system, user, event translation) and the runner of GitHub remain unproven until S5b and the first run of CI.
 - The numbers of the verification: 55 mutants, 39 killed, 16 survived the unit tests.
+
+## S5b: TDD Cycle Evidence
+
+The templates and the deploy workflow. Safety net before the first change: `tests/unit/infra` and `tests/unit/tools`, 270 passed. Nothing was asked of AWS, and nothing was deployed.
+
+| Task | Test file | Layer | Safety net | RED | GREEN | TRIANGULATE | REFACTOR |
+|---|---|---|---|---|---|---|---|
+| 5b.1 | None | N/A | 270 passed | Not applicable: two development dependencies, with no behavior | `uv lock --check` and `uv sync --locked`, exit 0. `uv.lock` adds `types-pyyaml` only: `pyyaml` was already there | N/A | N/A |
+| 5b.2, 5b.3 | `tests/unit/infra/test_deploy_templates.py` | Unit, over the parsed templates | N/A (new) | `5 failed, 19 passed, 25 errors`: `FileNotFoundError` on `infra/bootstrap.yaml` and `infra/app.yaml`. The 19 that passed test the loader, the two checkers and `budget.yaml` | See 5b.4, 5b.5 | 11 forbidden texts; 6 actions that no role may have; 7 subjects; 4 image addresses | None needed |
+| 5b.4, 5b.5 | The same | Unit | N/A (new) | As above | `55 passed in 0.42s`, `tests/unit/infra` | 32 temporary changes of the templates | None needed |
+| 5b.6 | `tests/unit/tools/test_deploy_workflow.py` | Unit, over the parsed workflow; and its commands in a real Bash, with fake `aws`, `docker`, `curl` and `python3` | N/A (new) | `1 failed, 22 errors`: `FileNotFoundError` on `.github/workflows/deploy.yml` | See 5b.7 | 8 places where a run can fail: each one stops it, and nothing after it runs | None needed |
+| 5b.7 | The same | The same | N/A (new) | As above | `23 passed in 10.29s` | 23 temporary changes of the workflow | The variable of the registry was named `REPOSITORY`; tests pass after the change |
+
+72 tests added. 55 temporary changes, made on a copy outside the repository: 54 caught. The other one, `set +e` before the last command of the last step, changes nothing, because that command gives the result of the step. One of the 54 was caught because it was not valid YAML any more, so it was repeated in a valid form, and was caught too.
+
+## S5b: CHECK (5b.8), unverified until the first run
+
+| Point | What is known | What is not |
+|---|---|---|
+| The action that assumes the role | `aws-actions/configure-aws-credentials` v6.3.3, pinned to `789683517d297d8e6dae7a179e3ab5483a61a739`, which is what the tag points to. Its source was read: with OIDC it sends no session tags, so the trust needs only `sts:AssumeRoleWithWebIdentity`, and it gives the account number as an output although it hides it | It has not run in this repository |
+| The AWS CLI on the runner | The list of software of `ubuntu-24.04` (image 20261129.29.1) has AWS CLI 2.42.5, Buildx 0.39.1, Docker 28.0.4, Python 3.12.3 | The workflow does not install or check it, and no command of it has run |
+| The ECR read actions for `UpdateFunctionCode` | The deploy role has `ecr:BatchGetImage` and `ecr:GetDownloadUrlForLayer`. The Lambda guide asks for those two, and for `ecr:GetRepositoryPolicy` and `ecr:SetRepositoryPolicy`, of whoever creates a function | Whether an update needs the last two. The role does not have them: the spec does not allow a change of the policy, and the template has the permission that Lambda would add |
+| The repository policy | It allows only the one function, with `aws:SourceArn` | The guide shows that condition only between accounts, and as `function:*`. If the stack of the function fails on access to the image, look here first. Lambda may also add a statement of its own when a person with permission creates the function: check the policy after FD.6 |
+| The subject | The template accepts both formats, for the environment `demo` only. The first step prints the real one | The format of this repository (FD.2) |
+| The trigger | As the design says | That a push runs the file of the pushed branch |
+| The push of the image | With the flags of the workflow, this machine pushed one `linux/amd64` manifest (Docker v2, no index, no attestations) to a local registry | The same with the image store of the runner, and in ECR |
+
+## S5b: Work Unit Evidence
+
+| Evidence | Value |
+|---|---|
+| Focused tests | `uv run pytest tests/unit/infra tests/unit/tools/test_deploy_workflow.py --no-cov`: 78 passed. The same in a `python:3.12-slim` container, for Linux: 78 passed, none skipped |
+| Runtime harness | The commands of every step ran in Bash against the fakes. Apart from them, the image was built with the flags of the workflow, pushed to a registry on loopback and started: `container_smoke.py --first-only` exit 0, and with another commit exit 1. `cfn-lint` 1.64.0 (`us-east-1`): no error or warning in the three templates, and two informative notes that the log group has no deletion policy, which is intended. `actionlint` 1.7.12: exit 0. Real AWS and GitHub: not run |
+| Rollback boundary | Delete `infra/bootstrap.yaml`, `infra/app.yaml`, `.github/workflows/deploy.yml` and their two test files; remove the two lines of `pyproject.toml` and lock again. Nothing else depends on them |
+
+The two linters ran outside the project environment and are not dependencies. The containers, the local registry and the image of this check were removed; the image `rhysd/actionlint:latest` stays on the machine.
+
+## S5b: GATE, 2027-01-01
+
+| Command | Result |
+|---|---|
+| `uv sync --locked` | Exit 0, 40 packages checked |
+| `uv run ruff format --check .` | Exit 0, 195 files already formatted |
+| `uv run ruff check .` | Exit 0, all checks passed |
+| `uv run mypy` | Exit 0, no issues in 195 source files |
+| `uv run pytest` | **Exit 1**: 1 failed, 2162 passed, 17 deselected, `app/core` coverage 100.00% |
+| `uv run python -m eval run --check` | Exit 0, `README.md` up to date |
+| `uv run pytest tests/unit/infra tests/unit/tools/test_deploy_workflow.py --no-cov` | Exit 0, 78 passed |
+| `tools/secret_scan.py` over the new and changed files | Exit 0, 7 files, no key |
+
+The failure is `tests/unit/api/test_page.py::test_a_narrow_table_shows_the_state_under_its_field`. It is in the base, not in this slice: this checkout has `app.css` with CRLF (`core.autocrlf=true`), and the expression of the test wants LF. In two clean exports of `8967a75`, it fails with CRLF and passes with LF. The whole suite passes, 2163, in the LF export with the changes of this slice. Nothing was changed for it here, because `app/` and that test are not of S5b. Task 5b.9 stayed open until the correction below: the user chose to correct the test.
+
+## S5b: Size
+
+298 changed production lines: `bootstrap.yaml` 116, `app.yaml` 100, `deploy.yml` 80, `pyproject.toml` 2. Forecast 250 to 290, budget 400. With `infra/budget.yaml` (4), which the user had changed before, 302; with `gates.md` too (10), 312. Counted with `wc -l` for the new files and `git diff --numstat` for the others; tests and `uv.lock` excluded.
+
+## S5b: Decisions and open points
+
+- **The account number is hidden** in the logs and in the summary (`mask-aws-account-id`), because the repository and its logs are public. So the `ImageUri` of run 1 shows `***` in its place. For FD.6, put the number back, or copy the address from the console of ECR. `app.yaml` refuses an address with `***`, or without a digest.
+- The workflow does not look for the function first. It always writes the image in the summary, and then the update fails if there is no function.
+- `app.yaml` and the workflow use one name, `nomina-demo`, for the function and the repository. A test compares them.
+- The tag of an image can be written again, because FD.7 repeats the run for the same commit. What is deployed is the digest.
+- Three runs in a row that publish and do not deploy would let the lifecycle rule delete the image in use. Look at it before a third one.
+- `CreateOidcProvider` must be `false` if the account already has the provider of GitHub.
+- The time in the summary is the first request after an update. FD.12 still has to measure the function when idle.
+- The check sends about 10 requests, and the burst is 10. A 429 there means that someone else was using the demo.
+- `infra/budget.yaml` has no change of this slice. The docstring of its test says that the project has no YAML library, which is not true any more.
+
+Spec and design:
+
+- The spec says that no role may create resources. The function role of the design has `logs:CreateLogStream`, which it needs to "write its own logs". It is taken as part of that permission. Solved by amendment 13, in the correction below.
+- The design has a permission for the API to call the function (`AWS::Lambda::Permission`), which is not in the table of the spec. It is not a role nor the policy of the repository. It is limited to that API, its stage and its route, as the guide of API Gateway writes it.
+- The design has the image address in the summary and says nothing about the account number in it. See the first point.
+- The spec trusts one repository. The template can only check the form of the subject, so the right repository depends on what the user types.
+
+## S5b: Correction after the independent verification, 2027-01-02
+
+The one bounded correction of S5b, with the four items that the user accepted. Safety net: `1 failed, 150 passed` in `tests/unit/infra`, `test_deploy_workflow.py` and `test_page.py`; the failure is item C3. The templates did not change. Nothing was asked of AWS.
+
+| Item | Test file | Layer | Safety net | RED | GREEN | TRIANGULATE | REFACTOR |
+|---|---|---|---|---|---|---|---|
+| C1 (F3). Tests that passed on a wrong file | `test_deploy_workflow.py`, `test_deploy_templates.py` | Unit, over the parsed files | 78 passed | The files were correct, so the proof is by mutation: with the old tests, the seven mutations survived (78 passed each) | `81 passed` without a mutation; each of the seven makes one test fail (table below) | 3 more mutations of the workflow: a variable, a time limit of the job, a setting of a step | The deny lists are now exact sets |
+| C2 (F4). The time of the first request | `test_deploy_workflow.py`, its commands in a real Bash with a fake `curl` | The same | 78 passed | `3 failed, 78 passed`: the summary had `3.25`, with no status, and an error did not stop the step | `81 passed` | 200, 429 and 503; without `--fail`, without the status, and with `\|\| true`: all caught | None needed |
+| C3. Line endings in the page test | `tests/unit/api/test_page.py` | Unit | 1 failed, 72 passed | `ValueError: not enough values to unpack`: the test of this checkout, with CRLF | 73 passed with CRLF; 73 passed in a copy with LF | Both endings | None needed |
+| C4. Amendment 13 | `test_deploy_templates.py` | Unit | 55 passed | `test_the_function_only_writes_its_own_log` already had the exact statement, so no test was added. Proof by mutation: `*`, another log group, and also `logs:CreateLogGroup` make it fail; the same action in the deploy role fails in the test of that role | `81 passed` | 4 mutations | The docstring of `too_wide` says what the amendment says |
+
+| Mutation of F3 | Test that fails now |
+|---|---|
+| `continue-on-error: true` in the job | `test_its_job_runs_in_the_protected_environment_and_has_no_other_setting` |
+| `if: false` in the job | The same |
+| `runs-on: self-hosted` | The same |
+| `defaults` with `shell: sh` in the job | The same |
+| `DisableExecuteApiEndpoint: true` | `test_every_request_goes_through_the_api_to_the_function` |
+| `ImageTagMutability: IMMUTABLE` | `test_the_repository_has_a_name_two_policies_and_no_other_setting` |
+| An invented property of the stage | `test_the_only_stage_has_a_rate_and_a_burst_limit` |
+
+All 17 mutations were made on a copy outside the repository, and all are caught.
+
+- **C2**: the design does not say that this measurement may fail without failing the deploy, and the workflow must succeed only when the public address answers. So an error in the first request now fails the run, where before the smoke script could still pass a moment later. The line is in the summary in both cases: `First request after the update: HTTP 503, 0.0015 s`. If that first answer is a passing 429 or 503, run the job again.
+- **C2, the fake**: its first version failed on a format that starts with `-`, which is how `printf` works and `curl` does not. The fake was corrected, not the workflow.
+- **C3**: no other test of that file needs the line endings, and none failed. `.gitattributes`, the Git configuration and `app/` did not change.
+- **C4**: amendment 13 is in the spec and in "Spec issues" of `design.md`.
+
+| Evidence | Value |
+|---|---|
+| Focused tests | `uv run pytest tests/unit/infra tests/unit/tools/test_deploy_workflow.py tests/unit/api/test_page.py --no-cov`: 154 passed |
+| Runtime harness | The `curl` command of the step, with the real `curl` 8.18.0 against a server on loopback: 200, exit 0; 503, exit 22 with `HTTP 503` in the summary; no server, exit 7 with `HTTP 000`. `actionlint`, from the image already on this machine and with no network: exit 0. Real AWS and GitHub: not run |
+| Rollback boundary | The `curl` lines of `deploy.yml` with their tests; the other tests; one line of `test_page.py`; amendment 13 in the spec and the design. Each one can be reverted alone |
+
+| Command | Result |
+|---|---|
+| `uv sync --locked` | Exit 0, 40 packages checked |
+| `uv run ruff format --check .` | Exit 0, 195 files already formatted |
+| `uv run ruff check .` | Exit 0, all checks passed |
+| `uv run mypy` | Exit 0, no issues in 195 source files |
+| `uv run pytest` | Exit 0, 2166 passed, 17 deselected, `app/core` coverage 100.00% |
+| `uv run python -m eval run --check` | Exit 0, `README.md` up to date |
+| `tools/secret_scan.py` over the slice, its tests and this folder | Exit 0, 39 files, no key |
+
+Size: 299 changed production lines, one more than before: `bootstrap.yaml` 116, `app.yaml` 100, `deploy.yml` 81, `pyproject.toml` 2. Budget 400.
+
+Seen and not changed: the tests read the `Properties` of each resource, so an attribute beside them (a `Condition` or a `DeletionPolicy`) is not seen, except in the provider of GitHub.

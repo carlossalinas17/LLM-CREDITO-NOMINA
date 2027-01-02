@@ -403,7 +403,7 @@ def test_the_script_only_writes_text(public: FastAPI) -> None:
 
 
 def test_a_narrow_table_shows_the_state_under_its_field(public: FastAPI) -> None:
-    styles = send(public, "GET", "/static/app.css").text
+    styles = send(public, "GET", "/static/app.css").text.replace("\r\n", "\n")  # Git on Windows
     page = send(public, "GET", "/").text
     script = send(public, "GET", "/static/app.js").text
 

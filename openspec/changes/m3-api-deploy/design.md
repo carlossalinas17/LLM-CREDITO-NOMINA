@@ -43,7 +43,7 @@ Replay stays real: in every mode the PDF is read, the rules run and the citation
 | D22 | Image test in CI | Job `image` in `ci.yml`: build, report size, run with `--network none --read-only --tmpfs /tmp`, then pipe `tools/container_smoke.py` into `docker exec` | Publishing a port | `--network none` leaves only loopback, so requests are made inside the container. The script is not in the image |
 | D23 | Infrastructure | CloudFormation, three templates applied by the user in the console: `budget.yaml`, `bootstrap.yaml`, `app.yaml` | One template with a condition, applied twice (the research has it only as an inference); SAM, CDK, Terraform | The image must exist before the function (V), so two steps are needed anyway. No tool to install |
 | D24 | Deploy workflow | `deploy.yml`, triggers `workflow_dispatch` and `push` to `release/**`; one job in environment `demo`; deploys by digest; green only after the public URL is verified | A trigger on `develop` or `main` pushes | See "First deploy and Gitflow" |
-| D25 | Numbers | Throttle: 2 requests per second, burst 10. Function: 512 MB, 15 s. Logs: 14 days. Budget: USD 1 a month | Reserved concurrency (cannot be set on a quota of 100 or less, V) | A page load is 4 requests. Throttling is best effort (V). The exploration estimated about USD 20 a month for a nonstop flood at 2 per second (arithmetic, not measured) |
+| D25 | Numbers | Throttle: 2 requests per second, burst 10. Function: 512 MB, 15 s. Logs: 14 days. Budget: USD 3 a month (Spec issue 11) | Reserved concurrency (cannot be set on a quota of 100 or less, V) | A page load is 4 requests. Throttling is best effort (V). The exploration estimated about USD 20 a month for a nonstop flood at 2 per second (arithmetic, not measured) |
 | D26 | S2 and S4 | Split in the design: S2a mapping, S2b HTTP, S2c upload and local; S4a markup and behaviour, S4b stylesheet | One PR each | Their forecasts are 400 or more before any overrun |
 
 ## Composition root (S1)
@@ -160,7 +160,7 @@ Not in the image: `eval/`, `tests/`, `tools/`, `openspec/`, `.git`, `.env*`, loc
 
 | Template | Resources | Parameters |
 |---|---|---|
-| `infra/budget.yaml` | `AWS::Budgets::Budget`: monthly cost, USD 1, `ACTUAL` notifications by e-mail (V). A delayed notice, not a cap: the data is updated up to three times a day (V) | `AlertEmail` |
+| `infra/budget.yaml` | `AWS::Budgets::Budget`: monthly cost, USD 3, `ACTUAL` notifications by e-mail (V). A delayed notice, not a cap: the data is updated up to three times a day (V) | `AlertEmail` |
 | `infra/bootstrap.yaml` | ECR repository with a lifecycle rule that keeps the last 3 images and a repository policy that lets `lambda.amazonaws.com` pull for this function (V + inference); the GitHub OIDC provider (conditional); the deploy role | `GitHubSubject`, `CreateOidcProvider`, `FunctionName` |
 | `infra/app.yaml` | Log group (14 days); execution role; function (`PackageType: Image`, `x86_64`, no reserved concurrency); HTTP API, proxy integration, `$default` route and stage with `ThrottlingRateLimit: 2` and `ThrottlingBurstLimit: 10` (V); invoke permission for that API. Output `ApiUrl` | `ImageUri`, `FunctionName` |
 
@@ -198,17 +198,17 @@ Print the subject; assume the role; log in to ECR; `docker buildx build --platfo
 
 A `workflow_dispatch` workflow must be on `main` before it can be run by hand (V), and `main` changes only through `release/*` and `hotfix/*`.
 
-**Design**: the workflow also runs on a push to `release/**`. The first deploy comes from `release/0.3.0`, cut from `develop` on 2027-01-01 once S5b is merged. `main` is not touched before the release. After the tag, one manual run from `main` deploys the tagged commit. Measurements and the final README claims are committed on the release branch and reach `develop` with the back-merge.
+**Design**: the workflow also runs on a push to `release/**`. The first deploy comes from `release/0.3.0`, cut from `develop` on 2027-01-02 once S5b is merged. `main` is not touched before the release. After the tag, one manual run from `main` deploys the tagged commit. Measurements and the final README claims are committed on the release branch and reach `develop` with the back-merge.
 
 **Assumption (U)**: a push-triggered workflow runs from the file of the pushed branch, as `ci.yml` does on `develop`. Run 1 proves it.
 
-**Effect on the 17:00 gate**: S5a and S5b must be merged and the release branch cut by about 12:00 on 2027-01-01, with steps 1 to 4 done by 13:00, to leave four hours for OIDC, ECR and API problems. The release branch exists a day earlier than a normal release.
+**Effect on the 14:00 gate**: S5b must be merged and the release branch cut early on 2027-01-02, with steps 1 to 4 done before the push, because gate 2 is at 14:00 that day (amendment 12). The original plan left four hours for OIDC, ECR and API problems; that margin is no longer there. The release branch is cut on the day of the release, not a day earlier.
 
 If the assumption fails, no option keeps both rules as intended; see Open Questions.
 
 ### Zip fallback: real cost
 
-A function cannot change between Image and Zip in place, and a named function cannot be replaced by CloudFormation (V). The zip path is therefore: delete the stack `nomina-demo-app`; create it again from a zip variant (`PackageType: Zip`, an inline placeholder, so no bucket); a new function and a **new URL**; a Mangum handler (payload v2 only P); a zip build in the workflow; an update of `nomina-demo-bootstrap` that removes the ECR statements, after the images and the repository are deleted. Forecast: 110 to 160 lines, one PR and three console operations, in the seven hours between the two gates. The confirmed order is kept, but the path fits only when the cause is known to be the image or the registry at 17:00. S5a tests the image in CI beforehand, so that cause is the least likely one.
+A function cannot change between Image and Zip in place, and a named function cannot be replaced by CloudFormation (V). The zip path is therefore: delete the stack `nomina-demo-app`; create it again from a zip variant (`PackageType: Zip`, an inline placeholder, so no bucket); a new function and a **new URL**; a Mangum handler (payload v2 only P); a zip build in the workflow; an update of `nomina-demo-bootstrap` that removes the ECR statements, after the images and the repository are deleted. Forecast: 110 to 160 lines, one PR and three console operations, in the four hours between the two gates. The confirmed order is kept, but the path fits only when the cause is known to be the image or the registry at 14:00. S5a tests the image in CI beforehand, so that cause is the least likely one.
 
 ## Static fallback (S5')
 
@@ -334,14 +334,32 @@ The ten amendments were accepted by the user on 2026-12-30 and are applied in th
 | 9 | `demo-deploy`, Least-privilege roles | Lambda pulls the image through a repository policy for the Lambda service, which is not a role of the table | Add that grant to the table |
 | 10 | `demo-app`, Requests leave no data behind | The framework may write an upload over 1 MB to a temporary file during the request and remove it at the end (U). The spec says "after the response", which holds | State that the requirement holds after the response |
 
+Amendment 11 was accepted by the user on 2026-12-30, at gate 1, and is applied in the spec.
+
+| # | Spec | Issue | Amendment |
+|---|---|---|---|
+| 11 | `demo-deploy`, Cost guard: "USD 1 a month" | The budget covers the whole account, which already spent USD 1.19 in December 2026 on resources that are not of this project. The alert at USD 1 had fired before the demo created anything | "USD 3 a month": that spend plus a margin for the demo. A budget filtered by a cost allocation tag was not taken: the tag can take a day to become usable |
+
+Amendment 12 was accepted by the user on 2027-01-01, at about 23:00 (UTC-6), and is applied in the spec.
+
+| # | Spec | Issue | Amendment |
+|---|---|---|---|
+| 12 | `demo-deploy`, Paths and gates, gates 2 and 3; Verified deployment, date of the release branch | The dates of gate 2 (2027-01-01, 17:00) and gate 3 (end of 2027-01-01) could not be met: S5b was not merged and both gates were undecided. The cut order of `tasks.md` would have cut S5b; the user chose to attempt it | Gate 2 by 2027-01-02, 14:00; gate 3 by 2027-01-02, 18:00; `release/0.3.0` cut on 2027-01-02. The conditions and the next paths do not change: if gate 2 is not met at 14:00, zip only when the cause is established by then as the image or its registry, otherwise GitHub Pages, and the AWS resources that are not used are deleted |
+
+Amendment 13 was accepted by the user on 2027-01-02 (UTC-6), and is applied in the spec.
+
+| # | Spec | Issue | Amendment |
+|---|---|---|---|
+| 13 | `demo-deploy`, Least-privilege roles: "No role may [...] create or delete resources" | The table of the same requirement lets the function write its own logs, which needs `logs:CreateLogStream`, so the two contradicted each other. Found by the independent verification of S5b | One exception: the function role may create log streams inside its own log group, and nothing else. Every other creation stays forbidden. `infra/app.yaml` does not change: it already had that limit |
+
 ## Open Questions
 
 **Confirmed by the user on 2026-12-30**
 
-- [x] **First deploy** (D24): the push trigger on `release/**`, with `release/0.3.0` cut on 2027-01-01. It rests on the assumption of "First deploy and Gitflow", which run 1 proves. Alternatives if the assumption fails, which still need the user's choice: (a) a `hotfix/*` pull request that adds only the workflow to `main`, which `tools/branch_policy.py` allows but which is not a fix of a release, plus two merges; (b) release v0.3.0 on 2027-01-01 without deployment claims, deploy from `main`, then v0.3.1 for the claims; (c) deploy after the release on 2027-01-02, which moves both AWS gates by a day.
-- [x] **Zip rule** (Spec issue 3): the zip is taken only when the cause is established at 17:00 on 2027-01-01 as the image or the registry; otherwise GitHub Pages.
+- [x] **First deploy** (D24): the push trigger on `release/**`, with `release/0.3.0` cut on 2027-01-02 (2027-01-01 until amendment 12). It rests on the assumption of "First deploy and Gitflow", which run 1 proves. Alternatives if the assumption fails, which still need the user's choice: (a) a `hotfix/*` pull request that adds only the workflow to `main`, which `tools/branch_policy.py` allows but which is not a fix of a release, plus two merges; (b) release v0.3.0 on 2027-01-02 without deployment claims, deploy from `main`, then v0.3.1 for the claims; (c) deploy after the release on 2027-01-02, which moves both AWS gates by a day.
+- [x] **Zip rule** (Spec issue 3): the zip is taken only when the cause is established at 14:00 on 2027-01-02 (17:00 on 2027-01-01 until amendment 12) as the image or the registry; otherwise GitHub Pages.
 - [x] **Number of PRs**: S2 is split in three (S2a, S2b, S2c); S4 is one PR with a size exception; 11 merges. This replaces the S4 split of D26 and, in "File Changes", the separate PRs of S4a and S4b and the count of 12 merges.
-- [x] **Budget**: USD 1 a month, with the user's own address as recipient, applied from `infra/budget.yaml` on 2026-12-31 (it also proves that the account can create a stack). The address is a parameter and is never committed.
+- [x] **Budget**: USD 3 a month (USD 1 until Spec issue 11), with the user's own address as recipient, applied from `infra/budget.yaml` on 2026-12-31 (it also proves that the account can create a stack). The address is a parameter and is never committed.
 
 **Technical, settled in their slice**
 
