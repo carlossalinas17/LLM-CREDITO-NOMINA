@@ -1,6 +1,6 @@
 [project]
 name = "llm-credito-nomina"
-version = "0.2.0"
+version = "0.3.0"
 description = "Pre-analysis of a payroll-loan application: the LLM reads, the rules decide."
 requires-python = ">=3.12,<3.13"
 dependencies = [
