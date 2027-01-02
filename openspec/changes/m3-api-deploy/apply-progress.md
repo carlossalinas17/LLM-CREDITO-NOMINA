@@ -938,3 +938,15 @@ All 17 mutations were made on a copy outside the repository, and all are caught.
 Size: 299 changed production lines, one more than before: `bootstrap.yaml` 116, `app.yaml` 100, `deploy.yml` 81, `pyproject.toml` 2. Budget 400.
 
 Seen and not changed: the tests read the `Properties` of each resource, so an attribute beside them (a `Condition` or a `DeletionPolicy`) is not seen, except in the provider of GitHub.
+
+## First deploy: tasks of the user (2027-01-02, UTC-6)
+
+Evidence of the manual tasks FD.1 to FD.4. The outputs of AWS CloudShell are as the user reported them; the GitHub settings were read through the API.
+
+| Task | What was seen |
+|---|---|
+| 5b.10 | Pull request #46 squash-merged into `develop` as `5a69b3a`, with the three checks green |
+| FD.1 | Environment `demo`: one required reviewer (the owner, self-review allowed), deployment branches `main` and `release/*`. Administrators may bypass the rules (the default of GitHub) |
+| FD.2 | The repository uses the immutable subject, with the ids of the owner and the repository. The suffix `:environment:demo` was added by the form that `infra/bootstrap.yaml` documents; run 1 prints the real subject |
+| FD.3 | `nomina-demo-budget` was `UPDATE_COMPLETE`. The account had no GitHub OIDC provider, so `CreateOidcProvider` stayed `true`. `nomina-demo-bootstrap` was created in us-east-1 from `infra/bootstrap.yaml` at `5a69b3a` and reached `CREATE_COMPLETE` |
+| FD.4 | The environment holds the secret `AWS_DEPLOY_ROLE_ARN` and the variable `AWS_REGION` (`us-east-1`); the repository holds no secret and no variable. Lambda concurrency of the account: 10, all unreserved, shared with the other functions of the account |

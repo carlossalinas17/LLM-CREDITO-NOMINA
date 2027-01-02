@@ -251,16 +251,16 @@ Manual checks and video: run the checks on the S4 branch while its PR is in revi
 - [x] 5b.7 GREEN `.github/workflows/deploy.yml` (design "Workflow steps"; without a function the run writes the image URI and fails).
 - [x] 5b.8 CHECK, unverified: the action that assumes the role and its pin, the AWS CLI on the runner, the ECR read actions that `UpdateFunctionCode` may need. Note them in `openspec/changes/m3-api-deploy/apply-progress.md`.
 - [x] 5b.9 REFACTOR; GATE.
-- [ ] 5b.10 (user) Ask for SHIP `feat(deploy): deploy the image to Lambda behind an HTTP API`; review; squash-merge.
+- [x] 5b.10 (user) Ask for SHIP `feat(deploy): deploy the image to Lambda behind an HTTP API`; review; squash-merge.
 
 ## Phase 9: Release branch and first deploy
 
 The FD (first deploy) tasks need S5b (amendment A4 removes them otherwise), except the gate records FD.8 and FD.9, which always apply, and FD.14 while an AWS resource exists. REL.1 is always done. Record gates and results in `gates.md`, committed on the release branch. A deployment fix found on the way is a `fix(deploy):` commit on the release branch, when the user asks; it reaches develop with the back-merge.
 
-- [ ] FD.1 (user) Create the GitHub environment `demo`: deployment branches main and release/*, yourself as required reviewer. Evidence: the rule.
-- [ ] FD.2 (user) Read the OIDC subject prefix with gh api repos/{owner}/{repo}/actions/oidc/customization/sub and keep it for the stack parameter, outside the repository.
-- [ ] FD.3 (user) BLOCKED ON USER APPROVAL: check that the budget alert exists and record its date in `openspec/changes/m3-api-deploy/gates.md` (DD Alert first), then create `nomina-demo-bootstrap` from `infra/bootstrap.yaml` (read-only) with the subject of FD.2, in us-east-1 (assumed region), accepting the IAM acknowledgement.
-- [ ] FD.4 (user) Set the environment secret `AWS_DEPLOY_ROLE_ARN` (output `DeployRoleArn`) and the variable `AWS_REGION`; check the account concurrency quota (console or `aws lambda get-account-settings`).
+- [x] FD.1 (user) Create the GitHub environment `demo`: deployment branches main and release/*, yourself as required reviewer. Evidence: the rule.
+- [x] FD.2 (user) Read the OIDC subject prefix with gh api repos/{owner}/{repo}/actions/oidc/customization/sub and keep it for the stack parameter, outside the repository.
+- [x] FD.3 (user) BLOCKED ON USER APPROVAL: check that the budget alert exists and record its date in `openspec/changes/m3-api-deploy/gates.md` (DD Alert first), then create `nomina-demo-bootstrap` from `infra/bootstrap.yaml` (read-only) with the subject of FD.2, in us-east-1 (assumed region), accepting the IAM acknowledgement.
+- [x] FD.4 (user) Set the environment secret `AWS_DEPLOY_ROLE_ARN` (output `DeployRoleArn`) and the variable `AWS_REGION`; check the account concurrency quota (console or `aws lambda get-account-settings`).
 - [ ] REL.1 On the user's request: cut release/0.3.0 from develop, set version 0.3.0 in `pyproject.toml`, `uv lock` (`uv.lock`), GATE, push.
 - [ ] FD.5 (user) BLOCKED ON USER APPROVAL: approve run 1: it runs the workflow file of the pushed branch (the unverified assumption; if not, take section F), prints its subject, publishes the image and fails by design. Evidence: date and result.
 - [ ] FD.6 (user) BLOCKED ON USER APPROVAL: create `nomina-demo-app` from `infra/app.yaml` (read-only) with the `ImageUri` of run 1; copy `ApiUrl`.
