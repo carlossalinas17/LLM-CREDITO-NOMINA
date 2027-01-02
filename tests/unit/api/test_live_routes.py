@@ -38,7 +38,7 @@ RECEIPT = render_layout_a(PRINTED)  # 12,000.00 before a loan of 2,000.00; it wa
 MESSAGES = {
     "question_too_long_for_model": (
         "La pregunta es demasiado larga para el modelo de búsqueda, que lee menos de 128 tokens "
-        "(fragmentos de palabra). Use menos palabras."
+        "(fragmentos de palabra). Usa menos palabras."
     ),
     "input_too_long": (
         "El texto es demasiado largo para una llamada real: se estima que supera el límite de "

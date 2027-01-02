@@ -3,85 +3,138 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Preanálisis de un crédito de nómina</title>
+  <title>Preanálisis de crédito de nómina</title>
   <link rel="stylesheet" href="/static/app.css">
   <script src="/static/app.js" defer></script>
 </head>
-<body>
-<header>
-  <h1>Preanálisis de un crédito de nómina</h1>
-  <p>El modelo lee y las reglas deciden. Las reglas se ejecutan en cada solicitud, aunque la respuesta del modelo esté grabada.</p>
-  <p id="mode"></p>
-  <ul class="notices">
-    <li>Todos los datos son sintéticos: ningún recibo, persona o empresa es real.</li>
-    <li>La política de crédito es ficticia y no pertenece a ninguna institución.</li>
-    <li>La capacidad de descuento es un cálculo: no aprueba un crédito.</li>
-  </ul>
+<body data-etapa="elegir">
+<header class="barra">
+  <div class="barra__dentro">
+    <h1 class="barra__titulo">Preanálisis de crédito de nómina</h1>
+    <span class="barra__audiencia">Uso interno · Analista de crédito</span>
+    <span class="barra__modo" id="mode"></span>
+  </div>
 </header>
 
 <!-- The texts that the script shows for a code. Every other one comes from the API. -->
-<main id="page"
-  data-status_accepted="Todos los campos leídos pasaron las reglas."
-  data-status_needs_review="El recibo requiere revisión."
+<div class="pagina" id="page"
+  data-status_accepted="Todas las reglas pasaron"
+  data-status_needs_review="El recibo requiere revisión"
+  data-next_accepted="Puedes continuar con la solicitud. Este cálculo no es una aprobación."
+  data-next_needs_review="Revisa los puntos marcados antes de continuar. Este cálculo no es una aprobación."
   data-decision_accepted="Aceptado"
-  data-decision_in_review="En revisión"
-  data-decision_absent="No impreso en el recibo"
+  data-decision_in_review="A revisión"
+  data-decision_absent="No impreso"
   data-outcome_answered="Respuesta respaldada por la política"
   data-outcome_not_in_policy="No está en la política"
   data-outcome_withheld="Respuesta no mostrada"
   data-capacity_calculated="Capacidad de descuento por periodo de pago"
   data-capacity_withheld="Capacidad no calculada"
+  data-review="Requiere tu revisión"
   data-loans="Descuentos por préstamos vigentes"
   data-cap="Tope de descuento"
-  data-evidence="Fragmento del recibo"
-  data-nothing="Sin texto para mostrar"
-  data-answer="Respuesta"
+  data-in_review="Campos en revisión"
+  data-all_accepted="Todos los campos leídos pasaron las reglas."
+  data-whole="Todo el recibo"
+  data-result="Resultado de"
+  data-uploaded="Archivo elegido"
+  data-nothing="Sin valor ni fragmento de origen"
+  data-no_value="Sin valor"
+  data-no_evidence="Sin fragmento de origen"
   data-clause="Cláusula"
-  data-quote_checked="La cita está en la cláusula"
-  data-no_response="No se obtuvo respuesta de la demo. Intente de nuevo en unos segundos.">
+  data-no_response="No se obtuvo respuesta de la demo. Intenta de nuevo en unos segundos.">
 
-  <div class="panels">
-    <section class="panel">
-      <h2>Recibo de nómina</h2>
-      <label for="sample">Recibo de ejemplo</label>
-      <select id="sample"></select>
-      <button type="button" id="ask-sample" disabled>Analizar</button>
-    </section>
-    <section class="panel">
-      <h2>Pregunta sobre la política</h2>
-      <label for="question">Pregunta de la lista</label>
-      <select id="question"></select>
-      <button type="button" id="ask-question" disabled>Consultar</button>
-    </section>
-  </div>
-  <!-- local controls -->
+  <ol class="pasos" aria-label="Pasos">
+    <li class="paso" data-estado="actual" aria-current="step"><span class="paso__num">1</span>Elegir recibo</li>
+    <li class="paso" data-estado="pendiente"><span class="paso__num">2</span>Análisis</li>
+    <li class="paso" data-estado="pendiente"><span class="paso__num">3</span>Resultado</li>
+  </ol>
 
-  <section id="outcome" tabindex="-1" aria-label="Resultado">
-    <p id="busy" role="status" hidden>Procesando la solicitud…</p>
-    <p id="error" role="alert"></p>
-    <div id="result" hidden>
-      <div class="title">
-        <h2 id="result-title"></h2>
-        <strong id="origin"></strong>
+  <section class="etapa etapa--elegir">
+    <div class="intro">
+      <h2 class="intro__titulo" id="intro" tabindex="-1">El modelo lee y las reglas deciden.</h2>
+      <p class="intro__texto">Las reglas se ejecutan en cada solicitud, aunque la respuesta del modelo esté grabada.</p>
+    </div>
+    <p class="aviso" id="error" role="alert" tabindex="-1"></p>
+    <button type="button" class="boton-secundario" id="retry" hidden>Volver a intentar</button>
+    <section class="tarjeta">
+      <h2 class="tarjeta__titulo">Elige un recibo de nómina</h2>
+      <div class="recibos" id="samples"></div>
+      <p class="nota">Subir un PDF propio solo está disponible en modo local (hasta 5 MB y 5 páginas).</p>
+    </section>
+    <!-- local controls -->
+  </section>
+
+  <section class="etapa etapa--progreso">
+    <section class="tarjeta progreso">
+      <p class="nota"><span class="dato" id="progress-name"></span> · <span id="progress-label"></span></p>
+      <h2 class="progreso__mensaje" aria-live="polite" tabindex="-1"></h2>
+      <p class="progreso__detalle"></p>
+      <div class="progreso__pista" role="progressbar" aria-label="Progreso del análisis" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="progreso__relleno"></div>
       </div>
-      <ul id="summary"></ul>
-      <div id="capacity">
-        <h3 id="capacity-title"></h3>
-        <p id="capacity-amount"></p>
-        <ul id="capacity-details"></ul>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Concepto</th>
-            <th scope="col">Lo que leyó el modelo</th>
-            <th scope="col">Lo que decidieron las reglas</th>
-          </tr>
-        </thead>
-        <tbody id="rows"></tbody>
-      </table>
+      <ol class="tareas">
+        <li class="tarea">Cargar el recibo <span class="chip" data-estado="neutro">Pendiente</span></li>
+        <li class="tarea">Leer el texto <span class="chip" data-estado="neutro">Pendiente</span></li>
+        <li class="tarea">Copiar los datos <span class="chip" data-estado="neutro">Pendiente</span></li>
+        <li class="tarea">Aplicar las reglas <span class="chip" data-estado="neutro">Pendiente</span></li>
+        <li class="tarea">Tomar una decisión <span class="chip" data-estado="neutro">Pendiente</span></li>
+      </ol>
+    </section>
+  </section>
+
+  <section class="etapa etapa--resultado">
+    <div class="resultado__cuerpo">
+      <main class="tarjeta" id="result">
+        <div class="resultado__encabezado">
+          <h2 class="tarjeta__titulo" id="result-title" tabindex="-1"></h2>
+          <span class="chip" data-estado="neutro" id="result-origin"></span>
+          <button type="button" class="boton-secundario" id="another">Analizar otro recibo</button>
+        </div>
+        <div class="veredicto" id="verdict"></div>
+        <div class="columnas">
+          <div>
+            <h3>Lo que leyó el modelo</h3>
+            <p class="nota">Debajo de cada valor está el fragmento del recibo de donde salió.</p>
+            <div class="desborde">
+              <table class="campos" role="table">
+                <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Campo</th><th scope="col" role="columnheader">Valor impreso</th><th scope="col" role="columnheader">Estado</th></tr></thead>
+                <tbody id="fields" role="rowgroup"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <h3>Lo que decidieron las reglas</h3>
+            <ul class="reglas" id="rules"></ul>
+          </div>
+        </div>
+      </main>
+
+      <aside class="tarjeta politica">
+        <h2 class="tarjeta__titulo" id="policy-title">Consulta la política de crédito</h2>
+        <p class="nota">Independiente del recibo elegido. Una respuesta respaldada siempre cita su cláusula.</p>
+        <div class="preguntas" id="questions" role="group" aria-labelledby="policy-title"></div>
+        <!-- local question -->
+        <p class="nota" id="busy" role="status" hidden>Consultando la política…</p>
+        <p class="aviso" id="question-error" role="alert" tabindex="-1"></p>
+        <div class="respuesta" id="answer" tabindex="-1" hidden>
+          <div class="respuesta__encabezado">
+            <span class="respuesta__rotulo" id="answer-outcome"></span>
+            <span class="chip" data-estado="neutro" id="answer-origin"></span>
+          </div>
+          <p class="nota" id="answer-question"></p>
+          <p class="respuesta__texto" id="answer-text"></p>
+          <div class="citas" id="answer-quotes"></div>
+        </div>
+      </aside>
     </div>
   </section>
-</main>
+
+  <ul class="avisos nota">
+    <li>Todos los datos son sintéticos: ningún recibo, persona o empresa es real.</li>
+    <li>La política de crédito es ficticia y no pertenece a ninguna institución.</li>
+    <li>La capacidad de descuento es un cálculo: no aprueba un crédito.</li>
+  </ul>
+</div>
 </body>
 </html>

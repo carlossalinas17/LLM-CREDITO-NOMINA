@@ -86,7 +86,7 @@ ERROR_LABELS = {
     ErrorCode.METHOD_NOT_ALLOWED: "Esta dirección no acepta ese tipo de solicitud.",
     ErrorCode.UNKNOWN_ITEM: "El elemento solicitado no está en la lista de la demo.",
     ErrorCode.PUBLIC_DEMO: (
-        "La demo pública no recibe archivos ni preguntas libres. Elija un elemento de sus listas."
+        "La demo pública no recibe archivos ni preguntas libres. Elige un elemento de sus listas."
     ),
     ErrorCode.FORBIDDEN_REQUEST: (
         "Esta solicitud solo se acepta desde la página de la demo en este equipo."
@@ -108,7 +108,7 @@ ERROR_LABELS = {
     ),
     ErrorCode.QUESTION_TOO_LONG_FOR_MODEL: (
         "La pregunta es demasiado larga para el modelo de búsqueda, que lee menos de "
-        f"{EMBEDDING_INPUT_TOKENS} tokens (fragmentos de palabra). Use menos palabras."
+        f"{EMBEDDING_INPUT_TOKENS} tokens (fragmentos de palabra). Usa menos palabras."
     ),
     ErrorCode.INPUT_TOO_LONG: (
         "El texto es demasiado largo para una llamada real: se estima que supera el límite de "
@@ -128,7 +128,7 @@ ERROR_LABELS = {
         "La llamada real al modelo falló o no hubo respuesta. Es posible que se haya cobrado."
     ),
     ErrorCode.NOT_READY: "La demo no está disponible: no se pudieron cargar sus datos.",
-    ErrorCode.INTERNAL_ERROR: "Ocurrió un error inesperado. Intente de nuevo.",
+    ErrorCode.INTERNAL_ERROR: "Ocurrió un error inesperado. Intenta de nuevo.",
 }
 
 # Each label says what the rules must find in that sample.

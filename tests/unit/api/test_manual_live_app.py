@@ -43,7 +43,10 @@ def test_the_amount_of_a_live_receipt_is_printed(app: FastAPI, tmp_path: Path) -
 
     assert shown["mode"] == "Modo local con llamadas reales al modelo"
     assert shown["result"]["origin"] == "Respuesta en vivo"
-    assert shown["result"]["capacity"]["amount"] == "$2,800.00"
+    assert "$2,800.00" in shown["result"]["verdict"]["lines"]
+    # The reply of a real call can take long, so the bar stays in the step of the model.
+    waiting = [step["value"] for step in shown["progress"] if not step["answered"]]
+    assert all(int(value.removesuffix("%")) < 55 for value in waiting)
 
 
 def test_markup_in_a_value_is_shown_as_its_characters(app: FastAPI, tmp_path: Path) -> None:
@@ -52,16 +55,18 @@ def test_markup_in_a_value_is_shown_as_its_characters(app: FastAPI, tmp_path: Pa
     shown = visit(app, step)["seen"][-1]
 
     (name,) = [row for row in shown["result"]["rows"] if row["name"] == "Nombre del empleado"]
-    assert name["read"] == [MARKUP, f"Fragmento del recibo: {MARKUP}"]
+    assert name["read"] == [MARKUP, MARKUP]
     assert "img" not in shown["tags"]
 
 
 def test_a_question_and_its_answer_are_text_too(app: FastAPI) -> None:
     question = f"¿Cuál es el tope de descuento? {MARKUP}"
 
-    shown = visit(app, {"set": {"free-text": question}, "click": "ask-free-text"})["seen"][-1]
+    asked = {"set": {"free-text": question}, "click": "ask-free-text"}
+    shown = visit(app, {"click": "nomina-004"}, asked)["seen"][-1]
 
-    assert (shown["result"]["title"], shown["result"]["origin"]) == (question, "Respuesta en vivo")
+    answer = shown["answer"]
+    assert (answer["question"], answer["origin"]) == (question, "Respuesta en vivo")
     assert "img" not in shown["tags"]
 
 

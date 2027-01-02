@@ -38,7 +38,11 @@ _QUESTION_PATH = "/api/questions/answer"
 _STATIC = Path(__file__).parent / "static"
 # The only files that are served, with their type: the system can give a wrong one to a `.js`.
 _ASSETS = {"app.css": "text/css", "app.js": "text/javascript"}
-_LOCAL_CONTROLS = "<!-- local controls -->"
+# The mark in the page where each one goes in a local mode.
+_LOCAL_CONTROLS = {
+    "<!-- local controls -->": "local-controls.html",
+    "<!-- local question -->": "local-question.html",
+}
 
 # Nothing of another site and nothing inline, so markup that got into the page would run nothing.
 _CONTENT_POLICY = "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
@@ -116,12 +120,15 @@ def _from_the_page(request: Request) -> None:
 def _page(mode: Mode) -> str:
     """The page. The controls of a local mode are not hidden in public: they are not in it."""
     page = (_STATIC / "index.html").read_text(encoding="utf-8")
-    controls = ""
-    if mode is not Mode.PUBLIC:
-        template = Template((_STATIC / "local-controls.html").read_text(encoding="utf-8"))
-        codes = (ErrorCode.PDF_TOO_LARGE, ErrorCode.XML_TOO_LARGE)
-        controls = template.substitute({code: escape(ERROR_LABELS[code]) for code in codes})
-    return page.replace(_LOCAL_CONTROLS, controls)
+    codes = (ErrorCode.PDF_TOO_LARGE, ErrorCode.XML_TOO_LARGE)
+    messages = {code.value: escape(ERROR_LABELS[code]) for code in codes}
+    for mark, name in _LOCAL_CONTROLS.items():
+        controls = ""
+        if mode is not Mode.PUBLIC:
+            template = Template((_STATIC / name).read_text(encoding="utf-8"))
+            controls = template.substitute(messages)
+        page = page.replace(mark, controls)
+    return page
 
 
 def create_app(service: DemoService | None, mode: Mode, commit: str = NO_COMMIT) -> FastAPI:

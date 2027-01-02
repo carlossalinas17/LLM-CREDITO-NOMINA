@@ -290,7 +290,7 @@ def test_the_public_demo_refuses_an_upload_without_receiving_it(
         "code": "public_demo",
         "message": (
             "La demo pública no recibe archivos ni preguntas libres. "
-            "Elija un elemento de sus listas."
+            "Elige un elemento de sus listas."
         ),
     }
     assert received == []
