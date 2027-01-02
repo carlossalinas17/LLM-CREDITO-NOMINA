@@ -36,12 +36,12 @@ def block(template: str, key: str) -> str:
     return found.group(2)
 
 
-def test_the_budget_is_one_dollar_of_cost_a_month(template: str) -> None:
+def test_the_budget_is_three_dollars_of_cost_a_month(template: str) -> None:
     limit = block(template, "BudgetLimit")
 
     assert values(template, "BudgetType") == ["COST"]
     assert values(template, "TimeUnit") == ["MONTHLY"]
-    assert values(limit, "Amount") == ["1"]
+    assert values(limit, "Amount") == ["3"]
     assert values(limit, "Unit") == ["USD"]
 
 
