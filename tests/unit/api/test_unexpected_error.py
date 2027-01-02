@@ -24,7 +24,7 @@ RFC = "ZUQX850230AB4"  # synthetic
 LEAK = f"unexpected text of {RFC}"
 INTERNAL_ERROR = {
     "code": "internal_error",
-    "message": "Ocurrió un error inesperado. Intente de nuevo.",
+    "message": "Ocurrió un error inesperado. Intenta de nuevo.",
 }
 SAMPLE = "/api/samples/nomina-004/analysis"
 
