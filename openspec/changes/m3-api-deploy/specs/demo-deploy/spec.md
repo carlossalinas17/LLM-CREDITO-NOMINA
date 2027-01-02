@@ -97,7 +97,7 @@ The deploy MUST use short-lived credentials through OIDC, with no AWS key stored
 | Function | Write its own logs | Lambda |
 | Image repository policy | Pull the image for the one function | The Lambda service |
 
-A wildcard resource MUST appear only for an action that AWS cannot limit to a resource, with a comment that says so. No role may change IAM, create or delete resources, or use a wildcard action. If the zip path is taken, the deploy role MUST lose the image permissions.
+A wildcard resource MUST appear only for an action that AWS cannot limit to a resource, with a comment that says so. No role may change IAM, create or delete resources, or use a wildcard action, with one exception: the function role may create log streams inside its own log group, and nothing else. If the zip path is taken, the deploy role MUST lose the image permissions.
 
 #### Scenario: Role permissions
 
@@ -121,7 +121,7 @@ A wildcard resource MUST appear only for an action that AWS cannot limit to a re
 
 **Slice**: S5b
 
-An AWS budget alert of USD 1 a month, with the user's own address as recipient, MUST exist before any other AWS resource of this project is created. It is applied from `infra/budget.yaml` on 2026-12-31. The address MUST be a parameter and MUST NOT be committed. The creation of resources needs the user's approval at that time. Resources that the published path does not use MUST be deleted.
+An AWS budget alert of USD 3 a month, with the user's own address as recipient, MUST exist before any other AWS resource of this project is created. It is applied from `infra/budget.yaml` on 2026-12-31. The budget covers the whole account (amended 2026-12-30: the account already spends about USD 1.20 a month on resources that are not of this project, so an alert at USD 1 would not be about the demo). The address MUST be a parameter and MUST NOT be committed. The creation of resources needs the user's approval at that time. Resources that the published path does not use MUST be deleted.
 
 #### Scenario: Alert first (manual)
 
@@ -141,7 +141,7 @@ An AWS budget alert of USD 1 a month, with the user's own address as recipient, 
 
 The deploy workflow MUST be separate from CI. It MUST succeed only when the public URL answers the health check with the commit that was deployed, and returns one sample and one listed question. The first run of a new deployment MAY stop, as failed, after it publishes the image, because the function cannot exist before its image. The cold start and the image size MUST be measured and published as measured, with their date.
 
-The workflow MUST start by hand and on a push to `release/**`. The first deploy comes from `release/0.3.0`, cut on 2027-01-01. This assumes that a push runs the workflow file of the pushed branch, which the first run proves. If it does not, the user chooses one of the alternatives in the design.
+The workflow MUST start by hand and on a push to `release/**`. The first deploy comes from `release/0.3.0`, cut on 2027-01-02. This assumes that a push runs the workflow file of the pushed branch, which the first run proves. If it does not, the user chooses one of the alternatives in the design.
 
 #### Scenario: Another version answers
 
@@ -170,8 +170,8 @@ The paths MUST be tried in this order: container image, zip, GitHub Pages. Each 
 | By | Condition | Otherwise |
 |---|---|---|
 | End of 2026-12-31 | Sign-in, payment method and budget alert confirmed in the AWS account | GitHub Pages |
-| 2027-01-01, 17:00 | The container answers through its public URL | Zip only when the cause is established by then as the image or its registry; otherwise GitHub Pages |
-| End of 2027-01-01 | Any AWS path answers through its public URL | GitHub Pages |
+| 2027-01-02, 14:00 | The container answers through its public URL | Zip only when the cause is established by then as the image or its registry; otherwise GitHub Pages |
+| 2027-01-02, 18:00 | Any AWS path answers through its public URL | GitHub Pages |
 
 The zip is a new function with a new URL, not a change of the deployed one. It MUST meet the requirements of this file for the package, the health check, the endpoint, the roles, the cost guard and the verification. No path may weaken the public mode.
 
